@@ -1,0 +1,2525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Propietario del Sistema: Jose Leando molina seijas | Contacto: +584260369795 -->
+  <meta name="author" content="Jose Leando molina seijas (+584260369795)" />
+  <meta name="theme-color" content="#172554" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>CTK Cobros — Punto de Venta Multimoneda</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/estilos.css" />
+  <style id="dynamic-theme-style"></style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== VISOR PÚBLICO DE FACTURA DIGITAL (AL ESCANEAR QR) ==================== -->
+  <div id="public-ticket-viewer" class="fixed inset-0 bg-slate-900/90 backdrop-blur-sm z-[90] hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="p-4 bg-blue-950 text-white text-center">
+        <p class="text-xs font-bold uppercase tracking-wider text-sky-300">Transacción Procesada</p>
+      </div>
+      <div id="public-ticket-content" class="p-5"></div>
+      <div class="p-4 pt-0 space-y-2">
+        <button id="btn-pub-share" type="button" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl">COMPARTIR</button>
+        <button id="btn-pub-close" type="button" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl">CERRAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PANTALLA DE INICIO DE SESIÓN ==================== -->
+  <div id="login-screen" class="fixed inset-0 bg-slate-950/95 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="p-5 bg-blue-950 text-white text-center space-y-1">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-blue-600 flex items-center justify-center font-extrabold text-lg shadow-inner">CTK</div>
+        <h2 class="font-bold text-lg">CTK Cobros</h2>
+        <p id="auth-subtitle" class="text-xs text-blue-200">Inicia sesión para acceder a la caja</p>
+      </div>
+
+      <!-- Vista 1: Login -->
+      <form id="form-login" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Usuario</label>
+          <input id="login-user" type="text" required placeholder="Ingresa tu usuario" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
+          <input id="login-pass" type="password" required placeholder="••••" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <p id="login-error" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition">
+          Entrar al Sistema
+        </button>
+        <div class="flex items-center justify-between pt-1 text-xs">
+          <button type="button" id="btn-go-reset" class="text-blue-600 hover:text-blue-800 font-semibold">¿Olvidaste tu contraseña?</button>
+          <button type="button" id="btn-go-register" class="text-slate-700 hover:text-blue-700 font-semibold">Registrar usuario</button>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-center gap-4">
+          <button type="button" id="btn-go-supervisor-login" class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 hover:text-indigo-900">
+            <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+            <span>Supervisor / Coordinador</span>
+          </button>
+          <span class="text-slate-300">|</span>
+          <button type="button" id="btn-go-admin-login" class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 hover:text-amber-900">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Administrador</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Vista 2: Registro con Código del Programador -->
+      <form id="form-register" class="hidden p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre Completo</label>
+          <input id="reg-name" type="text" required placeholder="Ej. María Pérez" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Usuario</label>
+            <input id="reg-user" type="text" required placeholder="Ej. mperez" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
+            <input id="reg-pass" type="password" required placeholder="••••" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Región / País (Latinoamérica)</label>
+          <select id="reg-country" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          <div id="reg-region-preview" class="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Correo Gmail (para registro y recuperación)</label>
+          <input id="reg-email" type="email" required placeholder="tucorreo@gmail.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div id="reg-otp-box" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
+          <p class="text-[11px] font-semibold text-blue-900">Enviamos un código de 6 dígitos a <strong id="reg-otp-email-lbl"></strong></p>
+          <div class="flex gap-2">
+            <input id="reg-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" class="flex-1 px-3 py-2 text-sm bg-white border border-blue-300 rounded-xl font-mono font-bold text-center tracking-widest" />
+            <button id="btn-reg-resend-otp" type="button" class="px-2.5 py-2 bg-white border border-blue-300 text-blue-700 text-xs font-bold rounded-xl hover:bg-blue-100">Reenviar</button>
+          </div>
+        </div>
+        <p id="reg-error" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button id="btn-reg-submit" type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition">
+          Enviar Código al Gmail y Crear Cuenta
+        </button>
+        <button type="button" id="btn-back-login-1" class="w-full py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800">
+          ← Volver a Iniciar Sesión
+        </button>
+      </form>
+
+      <!-- Vista 3: Restablecer Contraseña por Correo (sin código de verificación) -->
+      <form id="form-reset" class="hidden p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Correo Gmail Registrado</label>
+          <input id="reset-email" type="email" required placeholder="tucorreo@gmail.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nueva Contraseña</label>
+          <input id="reset-new-pass" type="password" required placeholder="Nueva contraseña" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <p id="reset-error" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition">
+          Restablecer Contraseña
+        </button>
+        <button type="button" id="btn-back-login-2" class="w-full py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800">
+          ← Volver a Iniciar Sesión
+        </button>
+      </form>
+
+      <!-- Vista 4: Activar Licencia (si el usuario no tiene licencia activa) -->
+      <form id="form-activate-license" class="hidden p-5 space-y-3">
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+          Tu cuenta requiere una <strong>licencia activa</strong> para usar el programa.
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Clave de Licencia</label>
+          <input id="act-license-key" type="text" required placeholder="CTK-XXXX-XXXX" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono uppercase" />
+        </div>
+        <p id="act-license-err" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl">
+          Activar Licencia y Entrar
+        </button>
+        <button type="button" id="btn-back-login-3" class="w-full py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800">
+          ← Volver a Iniciar Sesión
+        </button>
+      </form>
+
+      <!-- Vista 5: Acceso de Administrador desde Inicio -->
+      <form id="form-login-admin" class="hidden p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Usuario Administrador</label>
+          <input id="login-admin-user" type="text" required placeholder="Usuario administrador" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña Administrador</label>
+          <input id="login-admin-pass" type="password" required placeholder="••••" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <p id="login-admin-err" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm rounded-xl transition">
+          Entrar como Administrador
+        </button>
+        <div class="flex items-center justify-between pt-1 text-xs">
+          <button type="button" id="btn-go-admin-pass" class="text-blue-600 hover:text-blue-800 font-semibold">Cambiar clave administrador</button>
+          <button type="button" id="btn-back-login-4" class="text-slate-500 hover:text-slate-800 font-semibold">← Volver</button>
+        </div>
+      </form>
+
+      <!-- Vista 6: Cambiar Clave de Administrador (solo con código de administrador) -->
+      <form id="form-admin-pass-change" class="hidden p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Código de Administrador</label>
+          <input id="adm-chg-verify" type="password" required placeholder="Código de autorización de administrador" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nueva Clave de Administrador</label>
+          <input id="adm-chg-new" type="password" required placeholder="Nueva clave" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-amber-900">Verificación al correo personal:</span>
+            <button id="btn-adm-send-otp" type="button" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-bold rounded-lg">Enviar código Gmail</button>
+          </div>
+          <input id="adm-otp-input" type="text" inputmode="numeric" maxlength="6" required placeholder="Código de 6 dígitos recibido en Gmail" class="w-full px-3 py-2 text-sm bg-white border border-amber-300 rounded-xl font-mono font-bold text-center tracking-widest" />
+        </div>
+        <p id="adm-chg-err" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl">
+          Verificar y Guardar Nueva Clave
+        </button>
+        <button type="button" id="btn-back-admin-login" class="w-full py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800">
+          ← Volver a Administrador
+        </button>
+      </form>
+
+      <!-- Vista 7: Acceso de Supervisor / Coordinador -->
+      <form id="form-login-supervisor" class="hidden p-5 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Usuario Supervisor / Coordinador</label>
+          <input id="login-supervisor-user" type="text" required placeholder="Usuario supervisor / coordinador" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña Supervisor</label>
+          <input id="login-supervisor-pass" type="password" required placeholder="••••" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <p id="login-supervisor-err" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl transition">
+          Entrar como Supervisor
+        </button>
+        <div class="flex items-center justify-between pt-1 text-xs">
+          <button type="button" id="btn-go-supervisor-reset" class="text-indigo-600 hover:text-indigo-800 font-semibold">Recuperar / Cambiar clave</button>
+          <button type="button" id="btn-back-login-5" class="text-slate-500 hover:text-slate-800 font-semibold">← Volver</button>
+        </div>
+      </form>
+
+      <!-- Vista 8: Recuperar / Cambiar Clave de Supervisor por Correo -->
+      <form id="form-supervisor-reset" class="hidden p-5 space-y-3">
+        <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] text-indigo-800">
+          Ingresa el correo de recuperación del Supervisor para restablecer o cambiar su contraseña.
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Correo de Recuperación</label>
+          <input id="sup-reset-email" type="email" required placeholder="Correo de recuperación" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nueva Contraseña</label>
+          <input id="sup-reset-new-pass" type="password" required placeholder="Nueva contraseña" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Confirmar Contraseña</label>
+          <input id="sup-reset-confirm-pass" type="password" required placeholder="Confirmar contraseña" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-indigo-900">Código al Gmail del Supervisor:</span>
+            <button id="btn-sup-send-otp" type="button" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg">Enviar código Gmail</button>
+          </div>
+          <input id="sup-otp-input" type="text" inputmode="numeric" maxlength="6" required placeholder="Código de 6 dígitos recibido en Gmail" class="w-full px-3 py-2 text-sm bg-white border border-indigo-300 rounded-xl font-mono font-bold text-center tracking-widest" />
+        </div>
+        <p id="sup-reset-err" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl transition">
+          Verificar y Guardar Clave Supervisor
+        </button>
+        <button type="button" id="btn-back-supervisor-login" class="w-full py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800">
+          ← Volver a Supervisor
+        </button>
+      </form>
+
+      <!-- Botón Descargar Aplicación en Login -->
+      <div class="px-5 pb-3 pt-1">
+        <button id="btn-install-login" type="button" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition shadow-sm">
+          <i data-lucide="download" class="w-4 h-4 text-sky-400"></i>
+          <span>Descargar Aplicación (Pantalla de Inicio / App)</span>
+        </button>
+      </div>
+
+      <!-- Propietario del Sistema (Solo lectura, no editable) -->
+      <div class="px-4 py-2.5 bg-slate-100 border-t border-slate-200 text-center text-[11px] text-slate-600 select-none">
+        <p class="font-bold text-slate-800">Propietario: <span id="owner-name-lock">Jose Leando molina seijas</span></p>
+        <p class="font-mono text-slate-500">Contacto: <span id="owner-phone-lock">+584260369795</span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header id="main-header" class="bg-blue-950 text-white shadow-md sticky top-0 z-30 border-b border-blue-900">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <button id="btn-open-drawer" title="Abrir menú" class="p-2 rounded-xl bg-blue-900/70 hover:bg-blue-800 text-white transition">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <div class="w-9 h-9 rounded-xl bg-blue-500 flex items-center justify-center font-extrabold text-white shadow-inner">
+          CTK
+        </div>
+        <div>
+          <h1 id="header-biz-name" class="font-bold text-sm sm:text-base leading-tight">CTK Cobros</h1>
+          <p id="header-active-section" class="text-[11px] text-blue-200">Caja • Facturación Rápida</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Quick Calculator Button -->
+        <button id="btn-open-calc" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition shadow-xs">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Calculadora</span>
+        </button>
+
+        <!-- Cloud Sync Status Badge -->
+        <button id="header-cloud-badge" type="button" title="Estado de sincronización con Supabase" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-400/30 text-emerald-200 text-xs font-semibold">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+          <span id="header-cloud-text">Nube: Local</span>
+        </button>
+
+        <!-- Live Exchange Rate Badge -->
+        <div class="flex items-center gap-2 bg-blue-900/70 border border-blue-800 px-3 py-1.5 rounded-xl text-xs">
+          <span id="header-rate-label" class="text-blue-200 hidden sm:inline">Tasa BCV:</span>
+          <span id="header-rate-bs" class="font-bold text-sky-300">1 $ = 936.35 Bs.</span>
+          <button id="btn-quick-rate" title="Cambiar tasa rápida" class="text-blue-200 hover:text-white ml-0.5">
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Horizontal Top Menu (Tema 3) -->
+    <nav id="top-horizontal-nav" class="hidden max-w-[1440px] mx-auto px-3 sm:px-5 pb-2 flex items-center gap-1.5 overflow-x-auto scrollbar-thin"></nav>
+  </header>
+
+  <!-- Compact Icon Rail (Tema 5) -->
+  <aside id="compact-rail-nav" class="hidden fixed left-0 top-14 bottom-0 w-16 bg-slate-900 text-slate-200 z-20 flex flex-col items-center py-3 gap-2 overflow-y-auto border-r border-slate-800"></aside>
+
+  <!-- Bottom Floating Dock (Tema 4) -->
+  <nav id="bottom-dock-nav" class="hidden fixed bottom-2 left-1/2 -translate-x-1/2 max-w-[96vw] bg-slate-900/95 backdrop-blur-md text-white px-2 py-1.5 rounded-2xl shadow-2xl border border-slate-700 z-30 flex items-center gap-1 overflow-x-auto"></nav>
+
+  <!-- Slide-Out Left Drawer Menu -->
+  <div id="drawer-backdrop" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 hidden"></div>
+  <aside id="side-drawer" class="fixed top-0 left-0 h-full w-72 bg-[#1e2433] text-slate-200 z-50 transform -translate-x-full transition-transform duration-200 ease-out flex flex-col shadow-2xl border-r border-slate-700/60">
+    <div class="p-4 border-b border-slate-700/60 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-extrabold text-white text-xs">CTK</div>
+        <div>
+          <p class="font-bold text-sm text-white leading-tight">CTK Cobros</p>
+          <p class="text-[10px] text-slate-400 uppercase tracking-wider">Menú Principal</p>
+        </div>
+      </div>
+      <button id="btn-close-drawer" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700/60">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <nav id="drawer-nav" class="flex-1 overflow-y-auto p-3 space-y-1 scrollbar-thin">
+      <button data-tab="pos" class="nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition bg-blue-600/25 text-white border border-blue-500/40">
+        <i data-lucide="shopping-cart" class="w-4 h-4 text-blue-400"></i>
+        <span>Caja (Cobro Rápido)</span>
+      </button>
+
+      <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Productos</div>
+      <button data-tab="inventory" class="nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
+        <i data-lucide="package" class="w-4 h-4 text-sky-400"></i>
+        <span>Productos</span>
+      </button>
+      <button id="drawer-add-product" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
+        <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span>Agregar Productos</span>
+      </button>
+      <button id="drawer-edit-products" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
+        <i data-lucide="pencil" class="w-4 h-4 text-amber-400"></i>
+        <span>Editar Productos</span>
+      </button>
+
+      <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Finanzas</div>
+      <button data-tab="annual" class="nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
+        <i data-lucide="calendar-range" class="w-4 h-4 text-blue-400"></i>
+        <span>Ventas del Año</span>
+      </button>
+      <button data-tab="transactions" class="nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
+        <i data-lucide="arrow-left-right" class="w-4 h-4 text-indigo-400"></i>
+        <span>Transacciones</span>
+      </button>
+      <button data-tab="sales" class="nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
+        <i data-lucide="file-check-2" class="w-4 h-4 text-cyan-400"></i>
+        <span>Cierre y Factura</span>
+      </button>
+
+      <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Herramientas y Sistema</div>
+      <button id="drawer-open-calc" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
+        <i data-lucide="calculator" class="w-4 h-4 text-sky-400"></i>
+        <span>Calculadora</span>
+      </button>
+      <button data-tab="profile" class="nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
+        <i data-lucide="user" class="w-4 h-4 text-slate-300"></i>
+        <span>Perfil de Usuario</span>
+      </button>
+      <button data-tab="settings" class="nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
+        <i data-lucide="settings" class="w-4 h-4 text-slate-300"></i>
+        <span>Ajustes del Sistema</span>
+      </button>
+      <button id="drawer-open-admin" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-amber-300 hover:bg-amber-500/15 hover:text-amber-200">
+        <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+        <span>Administrar (Soporte)</span>
+      </button>
+    </nav>
+    <div class="p-3 border-t border-slate-700/60 space-y-2">
+      <button id="btn-install-drawer" type="button" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-sky-300 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 transition">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Descargar Aplicación</span>
+      </button>
+      <button id="btn-logout" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-rose-300 hover:bg-rose-500/15 hover:text-rose-200 transition">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+        <span>Cerrar Sesión</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- MAIN CONTENT -->
+  <main id="main-app-content" class="flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-5">
+    <!-- Banner Modo Soporte Administrador -->
+    <div id="admin-support-banner" class="hidden mb-4 p-3 rounded-2xl bg-indigo-950 text-white shadow-md border border-indigo-700 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs">
+        <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
+        <span>Modo Soporte Administrador activo sobre: <strong id="admin-support-target-name">Usuario</strong></span>
+      </div>
+      <button id="btn-exit-admin-support" type="button" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold rounded-xl transition">
+        Volver al Panel Admin
+      </button>
+    </div>
+
+    <!-- Banner Premium (visible si el usuario aún no activa licencia + código) -->
+    <div id="premium-lock-banner" class="hidden mb-4 p-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-400 text-slate-950 shadow-md border border-amber-300 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-slate-950 text-amber-400 flex items-center justify-center shrink-0">
+          <i data-lucide="crown" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="font-extrabold text-sm leading-tight">Modo Vista Previa — Funciones en Premium</p>
+          <p class="text-xs font-medium text-slate-900/90">Todas las opciones para cobrar, inventario y reportes requieren activar tu licencia y código de autorización.</p>
+        </div>
+      </div>
+      <button id="btn-open-premium-modal" type="button" class="px-4 py-2 bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs transition shrink-0">
+        Activar Licencia Premium
+      </button>
+    </div>
+
+    <!-- ==================== VISTA INICIAL EN BLANCO (SOLO MENÚ HASTA SELECCIONAR APARTADO) ==================== -->
+    <section id="view-home" class="tab-view min-h-[75vh] bg-white rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between p-6 sm:p-10">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 font-medium">
+        <span class="font-bold text-slate-700">Hola, <span id="home-user-greeting">Usuario</span></span>
+        <span id="home-clock" class="font-mono text-slate-500"></span>
+      </div>
+      <div class="my-auto py-12 flex flex-col items-center justify-center text-center space-y-3">
+        <div class="w-16 h-16 rounded-2xl bg-blue-600 text-white font-extrabold text-2xl flex items-center justify-center shadow-md">CTK</div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">CTK Cobros</h2>
+        <p class="text-xs sm:text-sm text-slate-400 max-w-xs">Selecciona un apartado del menú para comenzar</p>
+        <button id="btn-home-open-menu" type="button" class="mt-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-2 transition">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+          <span>Abrir Menú</span>
+        </button>
+      </div>
+      <div class="text-center text-[11px] text-slate-300 font-semibold">Punto de Venta Multimoneda</div>
+    </section>
+
+    <!-- ==================== TAB 1: POS / CAJA ==================== -->
+    <section id="view-pos" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left: Catalog & Search -->
+      <div id="pos-col-catalog" class="lg:col-span-7 xl:col-span-8 flex flex-col gap-3">
+        <!-- Search, Barcode Scanner & View Controls -->
+        <div id="pos-block-search" class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200 flex flex-col gap-2.5">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <div class="relative flex-1 flex items-center gap-1.5">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input
+                  id="pos-search"
+                  type="text"
+                  placeholder="Buscar producto o código de barras (Enter para agregar)..."
+                  class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <button id="btn-open-scanner" title="Escanear código de barras" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
+                <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Escáner</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <select id="pos-currency-display" class="text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="BOTH">Ver $ y Bs.</option>
+                <option value="USD">Solo USD ($)</option>
+                <option value="BS">Solo Bolívares (Bs.)</option>
+              </select>
+
+              <!-- View Switcher: Íconos vs Lista -->
+              <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button id="btn-view-grid" title="Vista Íconos" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 bg-white text-blue-700 shadow-xs transition">
+                  <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                  <span>Íconos</span>
+                </button>
+                <button id="btn-view-list" title="Vista Lista" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 text-slate-600 hover:text-slate-900 transition">
+                  <i data-lucide="list" class="w-3.5 h-3.5"></i>
+                  <span>Lista</span>
+                </button>
+              </div>
+
+              <!-- Multi-Select Toggle -->
+              <button id="btn-toggle-select" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                <span>Seleccionar</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Selection Action Bar (visible only in selectMode) -->
+          <div id="pos-selection-bar" class="hidden bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl flex items-center justify-between gap-2">
+            <span id="pos-selected-count" class="text-xs font-bold text-blue-800">0 producto(s) seleccionado(s)</span>
+            <div class="flex items-center gap-2">
+              <button id="btn-delete-selected" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg flex items-center gap-1 disabled:opacity-40">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Eliminar</span>
+              </button>
+              <button id="btn-cancel-select" class="px-3 py-1.5 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Categories -->
+        <div id="pos-block-cats"><div id="pos-categories" class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin"></div></div>
+
+        <!-- Product Grid -->
+        <div id="pos-product-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+      </div>
+
+      <!-- Right: Active Cart & Checkout (Estilo Orden / SimplitPOS) -->
+      <div id="pos-col-order" class="lg:col-span-5 xl:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:sticky lg:top-20 max-h-[calc(100vh-6.5rem)]">
+        <div class="p-3 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <span class="px-3 py-1 rounded-lg bg-blue-700 text-white text-xs font-bold tracking-wide">ORDEN</span>
+            <span id="cart-count-badge" class="px-2 py-0.5 text-xs font-bold text-slate-700">0</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="pos-active-seller" title="Vendedor activo" class="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700"></select>
+            <button id="btn-clear-cart" class="text-xs text-rose-600 hover:text-rose-700 font-medium flex items-center gap-1 disabled:opacity-40">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Vaciar</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Cart Items (Tarjetas de Orden) -->
+        <div id="pos-cart-items" class="flex-1 overflow-y-auto p-3 space-y-2 min-h-[180px] scrollbar-thin"></div>
+
+        <!-- Barra Rápida de Cantidad Estilo SimplitPOS (- / Cant / + / Papelera) -->
+        <div id="pos-quick-qty-bar" class="px-3.5 py-2 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-sel-minus" type="button" class="w-9 h-8 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-base flex items-center justify-center disabled:opacity-40">-</button>
+            <span id="sel-item-qty" class="w-10 text-center text-sm font-extrabold text-slate-800 border-b-2 border-blue-600">0</span>
+            <button id="btn-sel-plus" type="button" class="w-9 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base flex items-center justify-center disabled:opacity-40">+</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-sel-delete" type="button" title="Quitar renglón seleccionado" class="w-9 h-8 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 flex items-center justify-center disabled:opacity-40">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Totals & Controls -->
+        <div class="p-3.5 bg-slate-50 border-t border-slate-200 rounded-b-2xl space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <label class="flex items-center gap-1.5 cursor-pointer select-none text-slate-700 font-medium">
+              <input id="toggle-iva" type="checkbox" class="rounded text-blue-600 focus:ring-blue-500" checked />
+              <span>Impuesto (<span id="lbl-iva-pct">16</span>%)</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer select-none text-slate-700 font-medium">
+              <input id="toggle-igtf" type="checkbox" class="rounded text-blue-600 focus:ring-blue-500" />
+              <span>I.G.T.F (3%)</span>
+            </label>
+            <div class="flex items-center gap-1">
+              <span class="text-slate-500">Desc.%:</span>
+              <input id="cart-discount" type="number" min="0" max="100" value="0" class="w-12 px-1.5 py-0.5 text-right bg-white border border-slate-200 rounded-lg text-xs font-semibold" />
+            </div>
+          </div>
+
+          <div class="space-y-1 text-sm">
+            <div class="flex justify-between text-slate-500">
+              <span>Monto</span>
+              <span id="cart-subtotal-usd">$0.00</span>
+            </div>
+            <div id="row-discount" class="hidden flex justify-between text-amber-600">
+              <span>Descuento</span>
+              <span id="cart-discount-usd">-$0.00</span>
+            </div>
+            <div class="flex justify-between text-slate-500">
+              <span>Impuesto</span>
+              <span id="cart-iva-usd">$0.00</span>
+            </div>
+            <div id="row-igtf" class="hidden flex justify-between text-slate-500">
+              <span>I.G.T.F</span>
+              <span id="cart-igtf-usd">$0.00</span>
+            </div>
+            <div class="pt-2 border-t border-slate-200 flex justify-between items-baseline">
+              <span class="font-bold text-slate-800 text-base">Total</span>
+              <div class="text-right">
+                <div id="cart-total-usd" class="text-2xl font-extrabold text-blue-700 leading-none">$0.00</div>
+                <div id="cart-total-bs" class="text-xs font-semibold text-slate-500 mt-1">Bs. 0.00</div>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-checkout" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <i data-lucide="credit-card" class="w-4 h-4"></i>
+            <span>Procesar Cobro (F2)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: INVENTARIO ==================== -->
+    <section id="view-inventory" class="tab-view hidden space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Total Productos</p>
+          <p id="inv-kpi-count" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Valor en Inventario (Venta)</p>
+          <p id="inv-kpi-value" class="text-2xl font-extrabold text-blue-600 mt-1">$0.00</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Alertas Stock Bajo</p>
+          <p id="inv-kpi-low" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Importar Inventario desde Excel (.xlsx, .xls, .csv) -->
+      <div id="inv-excel-import-card" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+              <span>Importar Inventario desde Excel (.xlsx / .xls / .csv)</span>
+            </h3>
+            <p class="text-xs text-slate-500">Carga masiva con Código (SKU), Nombre, Categoría, Costo USD, Precio USD y Cantidad/Stock</p>
+          </div>
+          <button id="btn-inv-excel-template" type="button" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Descargar Plantilla Excel</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Categoría por defecto</label>
+            <select id="inv-excel-cat" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold"></select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Si el código ya existe</label>
+            <select id="inv-excel-mode" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+              <option value="upsert">Actualizar producto y sumar/fijar datos</option>
+              <option value="add_only">Omitir existentes (solo nuevos)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Archivo Excel</label>
+            <input id="inv-excel-file" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+          </div>
+          <div class="sm:pt-4">
+            <button id="btn-inv-excel-import" type="button" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">
+              Importar Excel al Inventario
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+              <div class="flex items-center gap-1.5 flex-1 max-w-md">
+                <input id="inv-search" type="text" placeholder="Buscar por nombre, categoría o código SKU..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <button id="btn-scan-inv-search" type="button" title="Escanear código para buscar" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1 shrink-0 transition">
+                  <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+                  <span class="hidden sm:inline">Escáner</span>
+                </button>
+              </div>
+              <select id="inv-cat-select" class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl">
+                <option value="Todas">Todas las categorías</option>
+              </select>
+              <label class="flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer whitespace-nowrap">
+                <input id="inv-filter-low" type="checkbox" class="rounded text-amber-600" />
+                <span>Solo stock bajo</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button id="btn-inv-list" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-xs">Lista</button>
+                <button id="btn-inv-grid" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600">Tarjetas</button>
+              </div>
+              <button id="btn-new-product" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-xl flex items-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Nuevo Producto</span>
+              </button>
+            </div>
+          </div>
+          <!-- Category Pills in Productos -->
+          <div id="inv-categories" class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin"></div>
+        </div>
+
+        <div id="inv-grid-wrap" class="hidden p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+        <div id="inv-table-wrap" class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3">SKU</th>
+                <th class="px-4 py-3">Producto</th>
+                <th class="px-4 py-3">Categoría</th>
+                <th class="px-4 py-3 text-right">Costo ($)</th>
+                <th class="px-4 py-3 text-right">Precio ($)</th>
+                <th class="px-4 py-3 text-right">Precio (Bs.)</th>
+                <th class="px-4 py-3 text-center">Stock</th>
+                <th class="px-4 py-3 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="inv-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: VENTAS Y CIERRE ==================== -->
+    <section id="view-sales" class="tab-view hidden space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Facturas Emitidas</p>
+          <p id="sales-kpi-count" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Total Vendido (USD)</p>
+          <p id="sales-kpi-usd" class="text-2xl font-extrabold text-blue-600 mt-1">$0.00</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Equivalente en Bs.</p>
+          <p id="sales-kpi-bs" class="text-2xl font-extrabold text-slate-800 mt-1">Bs. 0.00</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Utilidad Bruta Est.</p>
+          <p id="sales-kpi-profit" class="text-2xl font-extrabold text-sky-600 mt-1">$0.00</p>
+        </div>
+      </div>
+
+      <!-- Cuadre de Caja (Estilo SimplitPOS con todos los métodos del sistema) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 bg-blue-950 text-white flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm sm:text-base">Cuadre de Caja</h3>
+            <p class="text-xs text-blue-200">Base de caja y montos por cada método de pago configurado</p>
+          </div>
+          <span id="cuadre-time-label" class="text-xs font-mono text-sky-300"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-2.5">Descripción / Método de Pago</th>
+                <th class="px-4 py-2.5 text-right">Sistema</th>
+                <th class="px-4 py-2.5 text-right">Contado / Declarado</th>
+                <th class="px-4 py-2.5 text-right">Diferencia</th>
+              </tr>
+            </thead>
+            <tbody id="cuadre-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Payment Methods Breakdown & Cierre Invoice -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm mb-3">Desglose por Método de Pago</h3>
+            <div id="sales-methods-breakdown" class="space-y-2 text-sm"></div>
+          </div>
+          <button id="btn-generate-cierre" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Generar Factura de Cierre</span>
+          </button>
+        </div>
+
+        <!-- Sales History -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-sm">Historial de Facturas</h3>
+            <button id="btn-export-sales" class="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Exportar CSV</span>
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3">Nro.</th>
+                  <th class="px-4 py-3">Fecha / Hora</th>
+                  <th class="px-4 py-3">Métodos</th>
+                  <th class="px-4 py-3 text-right">Total ($)</th>
+                  <th class="px-4 py-3 text-right">Total (Bs.)</th>
+                  <th class="px-4 py-3 text-right">Ticket</th>
+                </tr>
+              </thead>
+              <tbody id="sales-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: VENTAS DEL AÑO ==================== -->
+    <section id="view-annual" class="tab-view hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-lg text-slate-800">Registro Anual de Ventas</h2>
+          <p class="text-xs text-slate-500">Consolidado de todo lo vendido en el año seleccionado</p>
+        </div>
+        <select id="annual-year-select" class="px-3 py-2 text-sm font-bold bg-slate-50 border border-slate-200 rounded-xl"></select>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Total Vendido en el Año (USD)</p>
+          <p id="annual-kpi-usd" class="text-2xl font-extrabold text-blue-600 mt-1">$0.00</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Total Equivalente (Bs.)</p>
+          <p id="annual-kpi-bs" class="text-2xl font-extrabold text-slate-800 mt-1">Bs. 0.00</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Facturas del Año</p>
+          <p id="annual-kpi-count" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100">
+          <h3 class="font-bold text-slate-800 text-sm">Resumen Mes a Mes</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3">Mes</th>
+                <th class="px-4 py-3 text-center">Facturas</th>
+                <th class="px-4 py-3 text-right">Total USD</th>
+                <th class="px-4 py-3 text-right">Total Bs.</th>
+              </tr>
+            </thead>
+            <tbody id="annual-months-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Calendario del Mes Seleccionado -->
+      <div id="annual-calendar-panel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 id="annual-cal-title" class="font-bold text-slate-800 text-base">Calendario</h3>
+            <p class="text-xs text-slate-500">Haz clic en cualquier día para ver el detalle completo de sus ventas</p>
+          </div>
+          <button id="btn-close-cal" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">Cerrar calendario</button>
+        </div>
+        <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-500 uppercase">
+          <div>Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div>
+        </div>
+        <div id="annual-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+      </div>
+
+      <!-- Detalle de Ventas del Día Seleccionado -->
+      <div id="annual-day-panel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-blue-50/50">
+          <div>
+            <h3 id="annual-day-title" class="font-bold text-slate-800 text-sm sm:text-base">Ventas del Día</h3>
+            <p id="annual-day-summary" class="text-xs text-blue-700 font-semibold"></p>
+          </div>
+        </div>
+        <div id="annual-day-list" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: TRANSACCIONES (BIOPAGO, CASHEA, MÉTODOS) ==================== -->
+    <section id="view-transactions" class="tab-view hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="font-bold text-lg text-slate-800">Transacciones y Métodos de Pago</h2>
+        <p class="text-xs text-slate-500">Resumen de cobros por canal, Biopago y financiamiento Cashea</p>
+      </div>
+
+      <div id="tx-methods-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Simulador Rápido Cashea -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-xs font-extrabold">CASHEA</span>
+            <h3 class="font-bold text-slate-800 text-sm">Calculadora de Cuotas</h3>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">Monto Compra ($)</label>
+              <input id="cashea-total" type="number" step="0.01" min="0" value="100" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">% Inicial</label>
+              <select id="cashea-init-pct" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white font-semibold">
+                <option value="60">Nivel 1 Semilla (60%)</option>
+                <option value="50">Nivel 2 Raíz (50%)</option>
+                <option value="40" selected>Nivel 3+ Base (40%)</option>
+                <option value="30">Nivel 3 Aliado (30%)</option>
+                <option value="25">Nivel 4 Aliado (25%)</option>
+                <option value="20">Nivel 5 Aliado (20%)</option>
+                <option value="0">Nivel 6 Promo (0%)</option>
+              </select>
+            </div>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 p-3 rounded-xl space-y-1 text-xs">
+            <div class="flex justify-between"><span class="text-slate-600">Inicial a pagar hoy:</span><span id="cashea-init-amt" class="font-extrabold text-blue-700">$40.00</span></div>
+            <div class="flex justify-between"><span class="text-slate-600">3 Cuotas quincenales de:</span><span id="cashea-quota-amt" class="font-extrabold text-slate-900">$20.00</span></div>
+            <div class="flex justify-between text-slate-500"><span>Inicial en Bs.:</span><span id="cashea-init-bs">Bs. 0.00</span></div>
+          </div>
+        </div>
+
+        <!-- Historial de Transacciones -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-sm">Registro de Transacciones</h3>
+            <select id="tx-filter-method" class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl font-medium">
+              <option value="TODOS">Todos los métodos</option>
+              <option value="Biopago">Biopago</option>
+              <option value="Cashea (Financiamiento)">Cashea (Financiamiento)</option>
+              <option value="Pago Móvil">Pago Móvil</option>
+              <option value="Punto de Venta">Punto de Venta</option>
+              <option value="Efectivo USD">Efectivo USD</option>
+              <option value="Efectivo Bs.">Efectivo Bs.</option>
+              <option value="Zelle">Zelle</option>
+              <option value="Binance / USDT">Binance / USDT</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                <tr>
+                  <th class="px-4 py-3">Factura</th>
+                  <th class="px-4 py-3">Fecha</th>
+                  <th class="px-4 py-3">Método</th>
+                  <th class="px-4 py-3 text-right">Monto Recibido</th>
+                  <th class="px-4 py-3 text-right">Equiv. USD</th>
+                </tr>
+              </thead>
+              <tbody id="tx-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PERFIL DE USUARIO ==================== -->
+    <section id="view-profile" class="tab-view hidden max-w-2xl mx-auto space-y-4">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center font-extrabold text-lg" id="prof-avatar">AD</div>
+          <div>
+            <h2 class="font-bold text-lg text-slate-800">Perfil de Usuario / Cajero</h2>
+            <p class="text-xs text-slate-500">Estos datos aparecen en los tickets y en la factura de cierre</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre Completo</label>
+            <input id="prof-name" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Cédula / ID</label>
+            <input id="prof-doc" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Cargo / Rol</label>
+            <select id="prof-role" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+              <option value="Administrador">Administrador</option>
+              <option value="Cajero Principal">Cajero Principal</option>
+              <option value="Supervisor">Supervisor</option>
+              <option value="Vendedor">Vendedor</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Turno</label>
+            <select id="prof-shift" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+              <option value="Completo">Completo</option>
+              <option value="Mañana">Mañana</option>
+              <option value="Tarde">Tarde</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Teléfono o Correo de Contacto</label>
+            <input id="prof-contact" type="text" placeholder="Ej. 0414-0000000 / correo@ejemplo.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex justify-end">
+          <button id="btn-save-profile" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl transition">
+            Guardar Perfil
+          </button>
+        </div>
+      </div>
+
+      <!-- Detalles de Cuenta de Supervisor / Coordinador -->
+      <div id="supervisor-account-card" class="hidden bg-white p-5 rounded-2xl border border-indigo-200 shadow-sm space-y-4">
+        <div class="flex items-center gap-3 pb-3 border-b border-indigo-100">
+          <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-base text-slate-800">Detalles de Supervisor / Coordinador</h3>
+            <p class="text-xs text-slate-500">Edita tu usuario, correo de recuperación y contraseña de acceso</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre Completo</label>
+            <input id="sup-det-name" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Usuario de Acceso</label>
+            <input id="sup-det-user" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Correo de Recuperación</label>
+            <input id="sup-det-email" type="email" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nueva Contraseña (opcional)</label>
+            <input id="sup-det-pass" type="password" placeholder="Dejar vacío para mantener actual" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex justify-end">
+          <button id="btn-save-supervisor-details" type="button" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl transition">
+            Guardar Detalles de Supervisor
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: AJUSTES DEL SISTEMA (Monedas e Impuestos) ==================== -->
+    <section id="view-settings" class="tab-view hidden max-w-3xl mx-auto space-y-4">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-slate-800">Región, Moneda Local y Normativa Fiscal</h2>
+            <p id="cfg-region-summary" class="text-xs text-slate-500">Configuración regional activa</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="cfg-country-select" class="px-3 py-1.5 text-xs font-semibold border border-slate-200 rounded-xl bg-slate-50"></select>
+            <button id="btn-apply-country-region" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition">Aplicar País</button>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h2 class="font-bold text-lg text-slate-800">Ajustes de Monedas e Impuestos</h2>
+          <p class="text-xs text-slate-500">El nombre del comercio, RIF e IVA son de solo lectura aquí (editables únicamente en Administración)</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del Comercio (Solo lectura)</label>
+            <input id="cfg-biz-name" type="text" readonly disabled class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-100 text-slate-600 cursor-not-allowed" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">RIF / Identificación Fiscal (Solo lectura)</label>
+            <input id="cfg-biz-rif" type="text" readonly disabled class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-100 text-slate-600 cursor-not-allowed" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tasa de Cambio (Bs. por 1 USD)</label>
+            <input id="cfg-rate-bs" type="number" step="0.01" min="0.01" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-bold text-blue-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Porcentaje IVA % (Solo lectura)</label>
+            <input id="cfg-iva-rate" type="number" readonly disabled class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-100 text-slate-600 cursor-not-allowed" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-save-settings" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl transition">
+              Guardar Configuración
+            </button>
+            <button id="btn-sync-bcv-cfg" type="button" class="px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-semibold text-sm rounded-xl transition">
+              Actualizar BCV Oficial
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-backup-json" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">
+              Descargar Respaldo JSON
+            </button>
+            <button id="btn-reset-demo" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-xl">
+              Restaurar Datos Demo
+            </button>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Descargar Aplicación (Acceso Directo / Ejecutable)</h3>
+          <p class="text-xs text-slate-500">Agrega CTK Cobros a la pantalla de inicio de tu teléfono o descarga el archivo ejecutable HTML para usarlo sin conexión</p>
+        </div>
+        <button id="btn-install-settings" type="button" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center gap-2 transition">
+          <i data-lucide="download" class="w-4 h-4 text-sky-400"></i>
+          <span>Descargar Aplicación</span>
+        </button>
+      </div>
+
+      <!-- Marca de Agua Detallada y Sello de Propiedad (Exclusivo de Ajustes del Sistema) -->
+      <div id="ctk-settings-watermark-card" class="ctk-settings-wm-bg bg-white p-5 rounded-2xl border-2 border-blue-200 shadow-sm space-y-3 select-none">
+        <div class="ctk-settings-wm-overlay" aria-hidden="true">
+          <span>CTK Cobros • Jose Leando molina seijas • +584260369795</span>
+        </div>
+        <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-sm">Marca de Agua y Registro de Propiedad del Sistema</h3>
+            <p class="text-xs text-slate-500">Información oficial protegida contra borrado o modificación</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Protección Anti-Borrado Activa</span>
+        </div>
+        <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-bold uppercase text-blue-700">Sistema</p>
+            <p class="font-bold text-slate-900 mt-0.5">CTK Cobros — Punto de Venta Multimoneda</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-bold uppercase text-blue-700">Propietario y Autor</p>
+            <p id="settings-wm-owner" class="font-bold text-slate-900 mt-0.5">Jose Leando molina seijas</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-bold uppercase text-blue-700">Teléfono de Contacto Oficial</p>
+            <p id="settings-wm-phone" class="font-mono font-bold text-slate-900 mt-0.5">+584260369795</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: DEVOLUCIONES ==================== -->
+    <section id="view-returns" class="tab-view hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-lg text-slate-800">Devoluciones</h2>
+          <p class="text-xs text-slate-500">Busca una factura emitida para procesar su devolución y reingresar el stock al inventario</p>
+        </div>
+        <input id="returns-search" type="text" placeholder="Buscar por Nro. de factura o cliente..." class="w-full sm:w-72 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Facturas disponibles para devolver -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-100">
+            <h3 class="font-bold text-slate-800 text-sm">Facturas Emitidas</h3>
+          </div>
+          <div id="returns-sales-list" class="divide-y divide-slate-100 max-h-96 overflow-y-auto"></div>
+        </div>
+
+        <!-- Historial de Devoluciones -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-100">
+            <h3 class="font-bold text-slate-800 text-sm">Historial de Devoluciones Realizadas</h3>
+          </div>
+          <div id="returns-history-list" class="divide-y divide-slate-100 max-h-96 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: LIBRO DE CONTABILIDAD ==================== -->
+    <section id="view-accounting" class="tab-view hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-lg text-slate-800">Libro de Contabilidad</h2>
+          <p class="text-xs text-slate-500">Control de entradas, salidas y ventas del mes con fecha y día exacto de ingreso</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="acc-month-filter" type="month" class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl" />
+          <button id="btn-acc-export-csv" type="button" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Exportar CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs Contables del Mes -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Ventas del Mes</p>
+          <p id="acc-kpi-sales" class="text-2xl font-extrabold text-blue-600 mt-1">$0.00</p>
+          <p id="acc-kpi-sales-bs" class="text-[11px] text-slate-500">Bs. 0.00</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Total Entradas del Mes</p>
+          <p id="acc-kpi-in" class="text-2xl font-extrabold text-emerald-600 mt-1">$0.00</p>
+          <p id="acc-kpi-in-bs" class="text-[11px] text-slate-500">Bs. 0.00</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Total Salidas / Gastos</p>
+          <p id="acc-kpi-out" class="text-2xl font-extrabold text-rose-600 mt-1">$0.00</p>
+          <p id="acc-kpi-out-bs" class="text-[11px] text-slate-500">Bs. 0.00</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Balance Neto del Mes</p>
+          <p id="acc-kpi-net" class="text-2xl font-extrabold text-slate-900 mt-1">$0.00</p>
+          <p id="acc-kpi-net-bs" class="text-[11px] text-slate-500">Bs. 0.00</p>
+        </div>
+      </div>
+
+      <!-- Formulario de Entrada / Salida -->
+      <form id="form-acc-entry" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <h3 class="font-bold text-slate-800 text-sm">Registrar Entrada o Salida</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+          <select id="acc-type" class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl">
+            <option value="IN">Entrada (+ Ingreso)</option>
+            <option value="OUT">Salida (- Gasto / Egreso)</option>
+          </select>
+          <input id="acc-date" type="date" required class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl" />
+          <input id="acc-desc" type="text" required placeholder="Concepto (Ej. Pago proveedor, Aporte)" class="sm:col-span-2 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+          <div class="flex gap-1.5">
+            <input id="acc-amount-usd" type="number" step="0.01" min="0.01" required placeholder="Monto $" class="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl" />
+            <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shrink-0">Guardar</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Tabla del Libro de Contabilidad -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100">
+          <h3 class="font-bold text-slate-800 text-sm">Movimientos del Mes (Entradas, Salidas y Ventas)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3">Día y Fecha de Ingreso</th>
+                <th class="px-4 py-3">Tipo</th>
+                <th class="px-4 py-3">Concepto / Detalle</th>
+                <th class="px-4 py-3 text-right">Entrada</th>
+                <th class="px-4 py-3 text-right">Salida</th>
+                <th class="px-4 py-3 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="acc-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: APARTADO PERSONALIZADO ==================== -->
+    <section id="view-custom" class="tab-view hidden max-w-3xl mx-auto space-y-4">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+            <i id="custom-view-icon" data-lucide="star" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 id="custom-view-title" class="font-bold text-lg text-slate-800">Apartado Personalizado</h2>
+            <p class="text-xs text-slate-500">Sección creada desde Administración</p>
+          </div>
+        </div>
+        <div id="custom-view-body" class="text-sm text-slate-700 whitespace-pre-wrap"></div>
+        <div id="custom-view-interactive" class="pt-3 border-t border-slate-100 space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB: ADMINISTRAR (SUPERADMIN Truki2005) ==================== -->
+    <section id="view-admin" class="tab-view hidden space-y-4">
+      <div class="bg-blue-950 text-white p-4 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-base sm:text-lg">Panel de Administración y Mantenimiento</h2>
+            <p class="text-xs text-blue-200">Control de negocios, usuarios en base de datos local y edición de ventas</p>
+          </div>
+        </div>
+        <button id="btn-admin-lock" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-xs font-semibold rounded-xl border border-blue-700">
+          Bloquear Panel
+        </button>
+      </div>
+
+      <!-- Submenú interno de Administración (Todo dividido) -->
+      <div class="flex flex-wrap gap-1.5 bg-white p-2 rounded-2xl border border-slate-200 shadow-xs">
+        <button data-admin-sec="all" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white">Todo</button>
+        <button data-admin-sec="licenses" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Licencias y Negocios</button>
+        <button data-admin-sec="themes" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Temas de Menú</button>
+        <button data-admin-sec="colors" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Colores</button>
+        <button data-admin-sec="categories" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Categorías</button>
+        <button data-admin-sec="excel" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Importar Excel</button>
+        <button data-admin-sec="menu" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Editor de Menú</button>
+        <button data-admin-sec="layout" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Diseño y Barras</button>
+        <button data-admin-sec="cloud" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">Nube Supabase</button>
+      </div>
+
+      <!-- KPIs Admin -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Negocios Registrados (Local)</p>
+          <p id="admin-kpi-biz" class="text-2xl font-extrabold text-blue-600 mt-1">1</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Usuarios en Base de Datos</p>
+          <p id="admin-kpi-users" class="text-2xl font-extrabold text-slate-800 mt-1">1</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">Facturas Totales</p>
+          <p id="admin-kpi-sales" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Sincronización en la Nube (Supabase — Solo Administrador) -->
+      <div id="admin-sec-cloud" class="admin-panel-block bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h3 class="font-bold text-base text-slate-800">Sincronización en la Nube (Supabase — Panel Gerencial y Caja Web)</h3>
+          <p class="text-xs text-slate-500">Sincronización bidireccional (PC ↔ Supabase ↔ Celular): sube catálogo/tasa BCV y baja ventas al turno automático 'Caja Web'.</p>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+            <label for="supa-url" class="font-semibold text-slate-700">Supabase Project URL:</label>
+            <input id="supa-url" type="url" placeholder="https://tuproyecto.supabase.co" class="sm:col-span-2 w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+            <label for="supa-key" class="font-semibold text-slate-700">Publishable Key (o anon):</label>
+            <input id="supa-key" type="text" placeholder="sb_publishable_... o eyJ..." class="sm:col-span-2 w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+            <label for="supa-store-code" class="font-semibold text-slate-700">Código de Tienda:</label>
+            <input id="supa-store-code" type="text" placeholder="CTK-TIENDA-01" class="sm:col-span-2 w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+            <label for="supa-sync-key" class="font-semibold text-slate-700">Clave de Sincronización (Sync Key):</label>
+            <input id="supa-sync-key" type="text" placeholder="Ej. CTK-1234" class="sm:col-span-2 w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
+            <label for="supa-web-key" class="font-semibold text-slate-700">Clave Vendedor Caja Web (Opción B):</label>
+            <div class="sm:col-span-2 flex gap-2">
+              <input id="supa-web-key" type="text" placeholder="Ej. ADMIN-VENT" class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="btn-supa-apply-web-key" type="button" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shrink-0 transition">
+                Aplicar Clave Web
+              </button>
+            </div>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+          <input id="supa-auto-sync" type="checkbox" class="rounded text-emerald-600" checked />
+          <span>Sincronizar automáticamente con la nube cada 3 minutos (sube catálogo y baja ventas web)</span>
+        </label>
+        <div class="space-y-0.5 text-[11px] text-slate-500 font-medium">
+          <p id="supa-sync-status">Última sincronización Supabase: Sin sincronizar | Movimientos pendientes en cola: 0</p>
+          <p id="supa-caja-web-status">Caja Web • Catálogo: Sin sincronizar | Ventas Web: Sin ventas web recibidas | Clave Vendedor: Inactiva</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="btn-supa-save" type="button" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition">
+            Guardar Conexión Nube
+          </button>
+          <button id="btn-supa-sync-now" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition">
+            Sincronizar con Nube ahora
+          </button>
+          <button id="btn-supa-show-sql" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
+            Ver SQL para Supabase
+          </button>
+        </div>
+        <div id="supa-sql-box" class="hidden p-3 bg-slate-900 text-emerald-300 rounded-xl text-[11px] font-mono overflow-x-auto space-y-2">
+          <p class="text-slate-300 font-sans text-xs">Pega este SQL una sola vez en <strong>Supabase → SQL Editor</strong>:</p>
+          <pre class="whitespace-pre-wrap select-all">CREATE TABLE IF NOT EXISTS ctk_sync (
+  store_code TEXT PRIMARY KEY,
+  sync_key TEXT DEFAULT '',
+  payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE ctk_sync ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);</pre>
+        </div>
+      </div>
+
+      <!-- Configuración de Correo Gmail (EmailJS — Solo Administrador) -->
+      <div id="admin-sec-emailjs" class="admin-panel-block bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Verificación por Gmail (EmailJS)</h3>
+          <p class="text-xs text-slate-500">Configura tu cuenta de EmailJS para enviar códigos de 6 dígitos al registrar clientes y al cambiar claves de Administrador o Supervisor</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <input id="ejs-service-id" type="text" placeholder="Service ID (ej. service_xxx)" class="px-3 py-2 border border-slate-200 rounded-xl font-mono" />
+          <input id="ejs-template-id" type="text" placeholder="Template ID (ej. template_xxx)" class="px-3 py-2 border border-slate-200 rounded-xl font-mono" />
+          <input id="ejs-public-key" type="text" placeholder="Public Key (ej. xxxxx)" class="px-3 py-2 border border-slate-200 rounded-xl font-mono" />
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[11px] text-slate-500">Variables enviadas a tu plantilla: <code class="bg-slate-100 px-1 rounded">{{email}}</code>, <code class="bg-slate-100 px-1 rounded">{{name}}</code>, <code class="bg-slate-100 px-1 rounded">{{code}}</code></p>
+          <button id="btn-save-emailjs" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shrink-0">Guardar EmailJS</button>
+        </div>
+      </div>
+
+      <!-- Gestión de Licencias de Usuario -->
+      <div id="admin-sec-licenses" class="admin-panel-block bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Gestión de Licencias de Usuario</h3>
+            <p class="text-xs text-slate-500">Genera, asigna o suspende licencias para autorizar el uso del programa</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input id="lic-assign-to" type="text" placeholder="Nombre del negocio o usuario..." class="sm:col-span-2 px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+          <select id="lic-plan" class="px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+            <option value="Mensual">Mensual</option>
+            <option value="Anual">Anual</option>
+            <option value="Permanente">Permanente</option>
+          </select>
+          <button id="btn-gen-license" type="button" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">
+            + Generar Licencia
+          </button>
+        </div>
+        <div id="lic-generated-box" class="hidden flex flex-wrap items-center justify-between gap-2 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-emerald-800 font-semibold">Última licencia generada:</span>
+            <span id="lic-generated-key" class="font-mono font-bold text-emerald-950 bg-white px-2 py-0.5 rounded-lg border border-emerald-200 select-all"></span>
+          </div>
+          <button id="btn-copy-last-lic" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition">
+            Copiar
+          </button>
+        </div>
+        <div id="admin-licenses-list" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
+      </div>
+
+      <div id="admin-sec-biz" class="admin-panel-block grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Negocios que usan el programa -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 text-sm">Negocios / Licencias Activas</h3>
+          </div>
+          <div class="flex gap-2">
+            <input id="admin-new-biz-name" type="text" placeholder="Nombre del negocio..." class="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
+            <input id="admin-new-biz-rif" type="text" placeholder="RIF / Ciudad" class="w-32 px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
+            <button id="btn-admin-add-biz" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">+ Agregar</button>
+          </div>
+          <div id="admin-biz-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+        </div>
+
+        <!-- Usuarios Guardados en Base de Datos -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-800 text-sm">Usuarios Registrados (Local + Supabase)</h3>
+              <p class="text-[11px] text-slate-500">Toca cualquier usuario para entrar con tu código de administrador a sus ventas y datos</p>
+            </div>
+            <button id="btn-admin-sync-users" type="button" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-xl transition">
+              Sincronizar Usuarios
+            </button>
+          </div>
+          <div id="admin-users-list" class="space-y-1.5 max-h-64 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Editar / Anular Mala Venta -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Corregir o Anular Mala Venta</h3>
+            <p class="text-xs text-slate-500">Edita el total/cliente de una factura o anúlala devolviendo los productos al inventario</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="px-4 py-3">Nro.</th>
+                <th class="px-4 py-3">Fecha</th>
+                <th class="px-4 py-3">Cliente</th>
+                <th class="px-4 py-3 text-right">Total ($)</th>
+                <th class="px-4 py-3 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="admin-sales-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 1. Editor General de la Página -->
+      <div id="admin-sec-page" class="admin-panel-block bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <p class="text-xs font-bold text-slate-700">Editor General de la Página (Textos y Fondo)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nombre / Título de la Página</label>
+              <input id="admin-page-title" type="text" class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Texto de Bienvenida en Login</label>
+              <input id="admin-page-login-sub" type="text" class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mensaje al Pie de Facturas / Tickets</label>
+              <input id="admin-page-receipt-foot" type="text" class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Color de Fondo de la Página</label>
+              <select id="admin-page-bg" class="w-full px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl">
+                <option value="#f1f5f9">Gris Claro (Por defecto)</option>
+                <option value="#ffffff">Blanco Puro</option>
+                <option value="#eff6ff">Azul Muy Suave</option>
+                <option value="#e2e8f0">Gris Medio</option>
+                <option value="#fefce8">Crema Suave</option>
+              </select>
+            </div>
+          </div>
+          <button id="btn-admin-save-page" type="button" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">
+            Aplicar Cambios a Toda la Página
+          </button>
+      </div>
+
+      <!-- 1B. Temas de Diseño, Diseños de Barras y Mover Bloques -->
+      <div id="admin-sec-layout" class="admin-panel-block bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Temas de Diseño, Diseños de Barras y Posición de Bloques</h3>
+          <p class="text-xs text-slate-500">Cambia el diseño visual completo de la página, elige el estilo de la barra superior y mueve los apartados</p>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs font-bold text-slate-700">Temas de Diseño de Toda la Página</p>
+          <div id="admin-design-themes" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <div class="space-y-2 pt-3 border-t border-slate-100">
+          <p class="text-xs font-bold text-slate-700">Diseños de Barra Superior</p>
+          <div id="admin-bar-styles" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-100">
+          <div class="space-y-2">
+            <p class="text-xs font-bold text-slate-700">Posición en Caja (Catálogo vs Orden)</p>
+            <select id="admin-pos-layout" class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl">
+              <option value="cat-left">Catálogo Izquierda • Orden Derecha</option>
+              <option value="order-left">Orden Izquierda • Catálogo Derecha</option>
+              <option value="stacked">Orden Arriba • Catálogo Abajo</option>
+            </select>
+          </div>
+          <div class="space-y-2">
+            <p class="text-xs font-bold text-slate-700">Mover Bloques dentro de Caja</p>
+            <div id="admin-pos-blocks-list" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Clases y Temas de Menú (8 Temas) -->
+      <div id="admin-sec-themes" class="admin-panel-block bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Temas y Clases de Menú</h3>
+          <p class="text-xs text-slate-500">Elige entre los 8 diseños disponibles, incluyendo Estilo iOS y Estilo Windows</p>
+        </div>
+        <div id="admin-menu-themes" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      </div>
+
+      <!-- 3. Paletas de Colores -->
+      <div id="admin-sec-colors" class="admin-panel-block bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Paletas de Colores del Sistema</h3>
+            <p class="text-xs text-slate-500">Selecciona una paleta predefinida o cualquier color libre</p>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+            <span>Color Libre:</span>
+            <input id="admin-custom-color" type="color" value="#2563eb" class="w-8 h-6 rounded cursor-pointer border border-slate-200" />
+          </label>
+        </div>
+        <div id="admin-color-swatches" class="flex flex-wrap gap-2"></div>
+
+        <!-- Paleta de Colores Específica del Menú (Fondo, Botón Activo, Texto) -->
+        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-slate-700">Paleta de Colores del Menú</p>
+              <p class="text-[11px] text-slate-500">Personaliza el fondo, botón activo y texto del menú lateral / barras</p>
+            </div>
+            <button id="btn-reset-menu-palette" type="button" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg">
+              Restaurar Menú
+            </button>
+          </div>
+          <div id="admin-menu-palette-presets" class="flex flex-wrap gap-1.5"></div>
+          <div class="grid grid-cols-3 gap-2 max-w-md">
+            <label class="text-[11px] font-semibold text-slate-600">
+              <span>Fondo Menú</span>
+              <input id="pick-menu-bg" type="color" value="#1e2433" class="mt-1 w-full h-8 rounded-lg border border-slate-200 cursor-pointer" />
+            </label>
+            <label class="text-[11px] font-semibold text-slate-600">
+              <span>Botón Activo</span>
+              <input id="pick-menu-accent" type="color" value="#2563eb" class="mt-1 w-full h-8 rounded-lg border border-slate-200 cursor-pointer" />
+            </label>
+            <label class="text-[11px] font-semibold text-slate-600">
+              <span>Texto Menú</span>
+              <input id="pick-menu-text" type="color" value="#e2e8f0" class="mt-1 w-full h-8 rounded-lg border border-slate-200 cursor-pointer" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Categorías de Productos -->
+      <div id="admin-sec-categories" class="admin-panel-block bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Categorías de Productos</h3>
+          <p class="text-xs text-slate-500">Agrega o elimina categorías para clasificar productos en Caja e Inventario</p>
+        </div>
+        <div class="flex gap-2 max-w-md">
+          <input id="admin-new-cat" type="text" placeholder="Nueva categoría (Ej. Ferretería)..." class="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
+          <button id="btn-admin-add-cat" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">+ Agregar</button>
+        </div>
+        <div id="admin-cat-list" class="flex flex-wrap gap-1.5 pt-1"></div>
+      </div>
+
+      <!-- 4b. Importar Inventario desde Excel (Administrador) -->
+      <div id="admin-sec-excel" class="admin-panel-block bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+              <span>Importar Inventario Completo desde Excel (.xlsx / .xls / .csv)</span>
+            </h3>
+            <p class="text-xs text-slate-500">Sube tu hoja de cálculo con Código, Nombre, Categoría, Costo, Precio y Cantidad</p>
+          </div>
+          <button id="btn-admin-excel-template" type="button" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl">
+            Descargar Plantilla Excel
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Categoría por defecto</label>
+            <select id="admin-excel-cat" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold"></select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Si el código ya existe</label>
+            <select id="admin-excel-mode" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+              <option value="upsert">Actualizar producto existente</option>
+              <option value="add_only">Solo agregar productos nuevos</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Archivo Excel</label>
+            <input id="admin-excel-file" type="file" accept=".xlsx,.xls,.csv" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+          </div>
+          <div class="sm:pt-4">
+            <button id="btn-admin-excel-import" type="button" class="w-full py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl">
+              Importar Excel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Editor de Menú (Íconos, PNG, Posiciones y Nuevos Apartados) -->
+      <div id="admin-sec-menu" class="admin-panel-block bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Editor de Apartados del Menú (Íconos, PNG, Posiciones y Eliminar)</h3>
+            <p class="text-xs text-slate-500">Reordena, renombra, elimina apartados existentes o agrega nuevas secciones</p>
+          </div>
+          <button id="btn-admin-restore-menu" type="button" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl">
+            Restaurar Menú Base
+          </button>
+        </div>
+          <div id="admin-menu-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+            <p class="text-xs font-bold text-slate-700">Agregar Nuevo Apartado al Menú (con Ícono PNG opcional y Tipo)</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="admin-menu-new-label" type="text" placeholder="Nombre (Ej. Proveedores)" class="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl" />
+              <select id="admin-menu-new-type" class="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl">
+                <option value="notes">Tipo: Notas / Información</option>
+                <option value="checklist">Tipo: Lista de Tareas / Checklist</option>
+                <option value="contacts">Tipo: Proveedores / Contactos</option>
+                <option value="expenses">Tipo: Control de Gastos ($)</option>
+              </select>
+              <select id="admin-menu-new-icon" class="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl">
+                <option value="star">Ícono: Estrella</option>
+                <option value="truck">Ícono: Camión / Proveedores</option>
+                <option value="wallet">Ícono: Billetera / Gastos</option>
+                <option value="tags">Ícono: Etiquetas / Ofertas</option>
+                <option value="clipboard-list">Ícono: Lista / Tareas</option>
+                <option value="store">Ícono: Tienda</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 cursor-pointer hover:bg-slate-100">
+                <span>Subir Ícono PNG</span>
+                <input id="admin-menu-new-png" type="file" accept="image/png" class="hidden" />
+              </label>
+              <span id="admin-menu-png-name" class="text-[11px] text-slate-500">Sin PNG (usará ícono elegido)</span>
+            </div>
+            <div class="flex gap-2">
+              <input id="admin-menu-new-content" type="text" placeholder="Descripción inicial del apartado..." class="flex-1 px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl" />
+              <button id="btn-admin-add-menu" type="button" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shrink-0">+ Agregar Apartado</button>
+            </div>
+          </div>
+      </div>
+
+      <!-- Importador Parcial de Código (.zip, .txt, .html, .css, .js) con Vista Previa y Retroceso -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Importar Código por Apartado (.zip, .txt, .html, .css, .js)</h3>
+            <p class="text-xs text-slate-500">Edita únicamente el apartado que elijas (sin borrar el resto del programa), pruébalo en la vista previa y retrocede cuando quieras</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-apply-imported-top" type="button" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl disabled:opacity-40" disabled>
+              Aplicar Cambios
+            </button>
+            <button id="btn-code-rollback" type="button" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold rounded-xl disabled:opacity-40">
+              ↩ Retroceder al Código Anterior
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">¿Qué parte del sistema quieres editar?</label>
+            <select id="import-target-scope" class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl">
+              <option value="css">Solo Colores / CSS (sin borrar nada)</option>
+              <option value="header">Solo Barra Superior</option>
+              <option value="menu">Solo Menú Lateral / Estilos de Menú</option>
+              <option value="pos">Solo Caja de Cobro</option>
+              <option value="js">Solo Script / Funciones JS Extra</option>
+              <option value="full">Reemplazar Página Completa (HTML entero)</option>
+            </select>
+          </div>
+          <div class="flex flex-col justify-end pt-4 sm:pt-0">
+            <label class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl cursor-pointer transition text-center">
+              <span>Seleccionar Archivo (.zip / .txt / .html / .css)</span>
+              <input id="input-import-code" type="file" accept=".zip,.rar,.txt,.html,.htm,.css,.js" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <span id="import-code-filename" class="block text-xs text-slate-500">Ningún archivo seleccionado</span>
+
+        <!-- Resultado de Verificación de Errores -->
+        <div id="import-code-status" class="hidden p-3 rounded-xl text-xs font-semibold border"></div>
+
+        <!-- Vista Previa en vivo -->
+        <div id="import-preview-wrap" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Vista Previa de Prueba (Sandbox)</span>
+            <button id="btn-apply-imported-code" type="button" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">
+              Aplicar Cambios
+            </button>
+          </div>
+          <iframe id="import-preview-iframe" class="w-full h-80 rounded-xl border border-slate-300 bg-white" sandbox="allow-scripts allow-forms"></iframe>
+        </div>
+      </div>
+
+      <!-- Descuento Automático por Pago en Efectivo USD ($) -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Descuento Automático en Efectivo USD ($)</h3>
+            <p class="text-xs text-slate-500">Se aplica automáticamente al cobrar con Efectivo USD en Caja (del 5% al 75%)</p>
+          </div>
+          <span id="admin-usd-disc-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0% (Desactivado)</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="admin-usd-discount-pct" class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl">
+            <option value="0">0% (Desactivado)</option>
+            <option value="5">5% de descuento</option>
+            <option value="10">10% de descuento</option>
+            <option value="15">15% de descuento</option>
+            <option value="20">20% de descuento</option>
+            <option value="25">25% de descuento</option>
+            <option value="30">30% de descuento</option>
+            <option value="35">35% de descuento</option>
+            <option value="40">40% de descuento</option>
+            <option value="45">45% de descuento</option>
+            <option value="50">50% de descuento</option>
+            <option value="55">55% de descuento</option>
+            <option value="60">60% de descuento</option>
+            <option value="65">65% de descuento</option>
+            <option value="70">70% de descuento</option>
+            <option value="75">75% de descuento</option>
+          </select>
+          <button id="btn-admin-save-usd-disc" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">
+            Aplicar Descuento USD
+          </button>
+        </div>
+      </div>
+
+      <!-- Gestión de Vendedores y Métodos de Pago -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Vendedores -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Gestión de Vendedores</h3>
+            <p class="text-xs text-slate-500">Agrega o elimina los vendedores que aparecen al cobrar</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="admin-new-seller" type="text" placeholder="Nombre completo del vendedor..." class="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
+            <button id="btn-admin-add-seller" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">+ Agregar</button>
+          </div>
+          <div id="admin-sellers-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+        </div>
+
+        <!-- Métodos de Pago -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Métodos de Pago del Sistema</h3>
+            <p class="text-xs text-slate-500">Se agregan automáticamente en Caja, Transacciones y Cuadre de Cierre</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="admin-new-method-name" type="text" placeholder="Nombre (Ej. Transferencia Bancamiga)" class="flex-1 min-w-[160px] px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
+            <select id="admin-new-method-cur" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-xl bg-white font-semibold">
+              <option value="BS">Bolívares (VES Bs.)</option>
+              <option value="USD">Dólares (USD $)</option>
+            </select>
+            <button id="btn-admin-add-method" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">+ Agregar</button>
+          </div>
+          <div id="admin-methods-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Credenciales del Usuario de Caja y Datos Fiscales (Solo Administrador) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Credenciales de Usuario de Caja</h3>
+            <p class="text-xs text-slate-500">Edita el usuario, contraseña y correo Gmail del acceso principal de caja</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Usuario de Acceso</label>
+              <input id="cfg-auth-user" type="text" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Contraseña de Acceso</label>
+              <input id="cfg-auth-pass" type="text" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Correo Gmail de Recuperación</label>
+              <input id="cfg-auth-email" type="email" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <button id="btn-admin-save-user-creds" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">
+            Guardar Credenciales de Caja
+          </button>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Datos Fiscales del Comercio, IVA y Usuarios</h3>
+            <p class="text-xs text-slate-500">Edita el Nombre, RIF e IVA del comercio y de cada usuario utilizando el sistema</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nombre del Comercio</label>
+              <input id="admin-biz-name" type="text" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">RIF</label>
+              <input id="admin-biz-rif" type="text" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">IVA (%)</label>
+              <input id="admin-iva-rate" type="number" step="0.5" min="0" max="50" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+          <button id="btn-admin-save-fiscal" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">
+            Guardar Datos Fiscales
+          </button>
+
+          <div class="pt-2 border-t border-slate-100 space-y-2">
+            <p class="text-xs font-bold text-slate-700">Usuarios en el Sistema (Editar Nombre, RIF e IVA)</p>
+            <div id="admin-fiscal-users-list" class="space-y-2 max-h-48 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cambiar Clave de Administrador -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Seguridad del Administrador</h3>
+          <p class="text-xs text-slate-500">Actualiza la clave de acceso del panel de administración (Correo principal: josemolinaseijas05@gmail.com)</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="admin-panel-cur-pass" type="password" placeholder="Clave actual" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+          <input id="admin-panel-new-pass" type="password" placeholder="Nueva clave de administrador" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+          <button id="btn-admin-panel-save-pass" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">
+            Cambiar Clave Admin
+          </button>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 space-y-2.5">
+          <div>
+            <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wide">Clave Especial de Administrador</h4>
+            <p class="text-xs text-slate-500">Cambia la clave especial utilizada para autorizar licencias y recuperar acceso. Requiere el correo y la clave del administrador.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <input id="admin-special-email" type="email" placeholder="Correo de administrador" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+            <input id="admin-special-pass" type="password" placeholder="Clave del administrador" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+            <input id="admin-special-new-code" type="text" placeholder="Nueva clave especial" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+            <button id="btn-admin-save-special-code" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl">
+              Cambiar Clave Especial
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conexión Fiscal SENIAT (Imprenta Digital / API para comercios pequeños y grandes) -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Integración Fiscal SENIAT (Imprenta Digital / API)</h3>
+            <p class="text-xs text-slate-500">Conecta tu proveedor autorizado (The Factory, Unidigital, Novus) o usa el Modo Prueba para generar Nro. de Control</p>
+          </div>
+          <span id="admin-fiscal-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Solo Control Interno</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Modo de Facturación</label>
+            <select id="admin-fiscal-mode" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl">
+              <option value="off">Solo Control Interno (Sin Nro. Control)</option>
+              <option value="test">Modo Prueba (Simular Nro. de Control)</option>
+              <option value="api">Imprenta Digital en Línea (API HTTPS)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Proveedor / Medio</label>
+            <select id="admin-fiscal-provider" class="w-full px-3 py-1.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl">
+              <option value="The Factory (Imprenta Digital)">The Factory (Imprenta Digital)</option>
+              <option value="Unidigital">Unidigital</option>
+              <option value="Novus">Novus</option>
+              <option value="Puente Máquina Fiscal">Puente Máquina Fiscal</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">URL del API / Puente Fiscal (HTTPS)</label>
+            <input id="admin-fiscal-url" type="url" placeholder="https://api.tuimprenta.com/v1/facturas" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl font-mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Token / API Key</label>
+            <input id="admin-fiscal-token" type="password" placeholder="Token de autorización" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl font-mono" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-admin-save-fiscal-api" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">
+            Guardar Conexión Fiscal
+          </button>
+          <button id="btn-admin-test-fiscal-api" type="button" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
+            Probar Conexión
+          </button>
+        </div>
+      </div>
+
+      <!-- Mantenimiento del Sistema -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-slate-800 text-sm">Mantenimiento de Base de Datos</h3>
+          <p class="text-xs text-slate-500">Exporta o restaura respaldos completos en formato JSON</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-admin-export-db" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl">Exportar Base de Datos</button>
+          <label class="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold rounded-xl cursor-pointer">
+            <span>Importar Respaldo JSON</span>
+            <input id="input-admin-import-db" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="btn-admin-clear-sales" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-xl">Limpiar Solo Ventas</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: CHECKOUT MULTIMONEDA ==================== -->
+  <div id="modal-checkout" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Cobro Multimoneda</h3>
+          <p class="text-xs text-slate-400">Puedes combinar varios métodos y monedas en una misma factura</p>
+        </div>
+        <button id="btn-close-checkout" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <!-- Datos del Cliente y Vendedor -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-slate-700">Datos del Cliente y Vendedor</p>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-slate-500">Vendedor:</span>
+              <select id="chk-seller" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg"></select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="chk-client-name" type="text" placeholder="Nombre y Apellido" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="chk-client-doc" type="text" placeholder="Cédula / RIF" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="chk-client-phone" type="tel" placeholder="Teléfono" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <!-- Banner Descuento Automático Efectivo USD -->
+        <div id="chk-usd-discount-banner" class="hidden bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl text-xs font-bold text-emerald-800 flex items-center justify-between">
+          <span id="chk-usd-discount-label">Descuento Efectivo USD:</span>
+          <span id="chk-usd-discount-amt">-$0.00</span>
+        </div>
+
+        <!-- Total Summary -->
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div>
+            <span class="text-xs text-slate-500">Total a Cobrar ($)</span>
+            <p id="chk-total-usd" class="text-xl font-extrabold text-slate-900">$0.00</p>
+          </div>
+          <div class="text-right">
+            <span class="text-xs text-slate-500">Total en Bolívares</span>
+            <p id="chk-total-bs" class="text-xl font-extrabold text-blue-600">Bs. 0.00</p>
+          </div>
+        </div>
+
+        <!-- Add Payment Form -->
+        <div class="grid grid-cols-12 gap-2 items-end">
+          <div class="col-span-5">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Método</label>
+            <select id="chk-method" class="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-xl bg-white">
+              <option value="Efectivo USD">Efectivo USD ($)</option>
+              <option value="Efectivo Bs.">Efectivo Bs.</option>
+              <option value="Pago Móvil">Pago Móvil (Bs.)</option>
+              <option value="Punto de Venta">Punto de Venta (Bs.)</option>
+              <option value="Biopago">Biopago (Bs.)</option>
+              <option value="Cashea (Financiamiento)">Cashea (Financiamiento $)</option>
+              <option value="Zelle">Zelle ($)</option>
+              <option value="Binance / USDT">Binance / USDT ($)</option>
+            </select>
+          </div>
+          <div class="col-span-4">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Monto recibido</label>
+            <input id="chk-amount" type="number" step="0.01" min="0" class="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-xl font-bold" />
+          </div>
+          <div class="col-span-3">
+            <button id="btn-add-payment" class="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl">
+              + Abonar
+            </button>
+          </div>
+        </div>
+
+        <!-- Referencia de Pago Móvil (visible cuando se selecciona Pago Móvil) -->
+        <div id="chk-pm-ref-box" class="hidden bg-emerald-50 border border-emerald-200 p-3 rounded-xl space-y-1.5">
+          <label for="chk-pm-ref" class="block text-xs font-extrabold text-emerald-800">Referencia de Pago Móvil (obligatoria)</label>
+          <input id="chk-pm-ref" type="text" inputmode="numeric" maxlength="24" placeholder="Ingresa el número de referencia (ej. 00458921)" class="w-full px-3 py-2 text-sm bg-white border border-emerald-300 rounded-xl font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <!-- Cashea Nivel & Inicial Helper (visible when Cashea selected) -->
+        <div id="chk-cashea-box" class="hidden bg-blue-50 border border-blue-200 p-3 rounded-xl space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-blue-800">Cashea — Cálculo de Inicial por Nivel</span>
+            <select id="chk-cashea-level" class="text-xs font-semibold bg-white border border-blue-200 rounded-lg px-2 py-1">
+              <option value="60">Nivel 1 Semilla (60%)</option>
+              <option value="50">Nivel 2 Raíz (50%)</option>
+              <option value="40">Nivel 3+ Base (40%)</option>
+              <option value="30">Nivel 3 Aliado (30%)</option>
+              <option value="25">Nivel 4 Aliado (25%)</option>
+              <option value="20">Nivel 5 Aliado (20%)</option>
+              <option value="0">Nivel 6 Promo (0%)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-white p-2 rounded-lg border border-blue-100">
+              <span class="text-slate-500">Inicial a cobrar hoy:</span>
+              <p id="chk-cashea-init" class="font-extrabold text-blue-700">$0.00 (Bs. 0.00)</p>
+            </div>
+            <div class="bg-white p-2 rounded-lg border border-blue-100">
+              <span class="text-slate-500">Financiado (3 cuotas):</span>
+              <p id="chk-cashea-fin" class="font-extrabold text-slate-800">$0.00 ($0.00 c/u)</p>
+            </div>
+          </div>
+          <button id="btn-apply-cashea-fin" type="button" class="w-full py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">
+            Aplicar Financiamiento Cashea (dejar solo Inicial por cobrar)
+          </button>
+        </div>
+
+        <!-- Added Payments List -->
+        <div id="chk-payments-list" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
+
+        <!-- Balance / Change -->
+        <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between">
+          <div>
+            <p id="chk-balance-label" class="text-xs font-semibold text-blue-800">Restante por pagar</p>
+            <p id="chk-balance-usd" class="text-lg font-extrabold text-blue-700">$0.00</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs text-blue-700">Equivalente Bs.</p>
+            <p id="chk-balance-bs" class="text-sm font-bold text-blue-800">Bs. 0.00</p>
+          </div>
+        </div>
+
+        <button id="btn-confirm-sale" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition disabled:opacity-40">
+          Finalizar Venta y Emitir Ticket
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PRODUCTO (NUEVO / EDITAR) ==================== -->
+  <div id="modal-product" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-prod-title" class="font-bold text-base text-slate-800">Nuevo Producto</h3>
+        <button id="btn-close-product" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-product" class="p-4 space-y-3">
+        <input id="prod-id" type="hidden" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Código SKU / Barras</label>
+            <div class="flex gap-1">
+              <input id="prod-sku" type="text" required class="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-xl font-mono" />
+              <button id="btn-scan-prod-sku" type="button" title="Escanear código de barras" class="px-2.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl shrink-0">
+                <i data-lucide="scan-barcode" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría</label>
+            <select id="prod-cat" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white"></select>
+          </div>
+        </div>
+        <div id="prod-sku-scan-info" class="hidden px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-xs flex items-center justify-between gap-2">
+          <span class="font-mono font-bold text-blue-800" id="prod-scan-code-lbl"></span>
+          <span class="font-semibold text-slate-700 truncate" id="prod-scan-name-lbl"></span>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del Producto</label>
+          <input id="prod-name" type="text" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Costo ($)</label>
+            <input id="prod-cost" type="number" step="0.01" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Precio Venta ($)</label>
+            <input id="prod-price" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Stock Actual</label>
+            <input id="prod-stock" type="number" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Stock Mínimo (Alerta)</label>
+            <input id="prod-min" type="number" min="0" required value="5" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" id="btn-cancel-product" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Cancelar</button>
+          <button type="submit" class="px-5 py-2 text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-xl">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ACTIVAR LICENCIA PREMIUM ==================== -->
+  <div id="modal-activate-premium" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-amber-200 overflow-hidden">
+      <div class="p-4 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="crown" class="w-5 h-5"></i>
+          <h3 class="font-extrabold text-sm">Función Premium — Activar Sistema</h3>
+        </div>
+        <button id="btn-close-premium-modal" type="button" class="text-slate-800 hover:text-black">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-activate-premium" class="p-5 space-y-3 text-xs">
+        <p class="text-slate-600 leading-relaxed">
+          Esta función está en <strong>Premium</strong>. Ingresa tu <strong>Clave de Licencia</strong> y el <strong>Código de Autorización</strong> para desbloquear todo el sistema.
+        </p>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Clave de Licencia</label>
+          <input id="prem-license-key" type="text" required placeholder="Ej. CTK-XXXX-XXXX" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono uppercase focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Código de Autorización</label>
+          <input id="prem-auth-code" type="password" required placeholder="Código de autorización" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <p id="prem-activate-err" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-2.5 bg-slate-950 hover:bg-slate-800 text-amber-400 font-extrabold text-sm rounded-xl transition">
+          Desbloquear Sistema Premium
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DESCARGAR / INSTALAR APLICACIÓN ==================== -->
+  <div id="modal-install-app" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="p-3.5 bg-blue-950 text-white flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <i data-lucide="smartphone" class="w-5 h-5 text-sky-300"></i>
+          <h3 class="font-bold text-sm">Instalar CTK Cobros</h3>
+        </div>
+        <button id="btn-close-install-modal" type="button" class="text-blue-200 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs text-slate-700">
+        <!-- iPhone / iPad -->
+        <div class="p-3.5 rounded-2xl border-2 border-sky-200 bg-sky-50/40 space-y-1.5">
+          <p class="font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="tablet-smartphone" class="w-4 h-4 text-blue-600"></i>
+            <span>iPhone / iPad</span>
+          </p>
+          <ol class="list-decimal list-inside space-y-1 text-slate-700">
+            <li>Abre este enlace en <strong>Safari</strong>.</li>
+            <li>Toca el botón <strong>Compartir (⎙)</strong> y selecciona <strong>"Agregar a inicio"</strong>.</li>
+          </ol>
+        </div>
+
+        <!-- Android -->
+        <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-1.5">
+          <p class="font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="smartphone" class="w-4 h-4 text-emerald-600"></i>
+            <span>Android (teléfono o tablet)</span>
+          </p>
+          <ol class="list-decimal list-inside space-y-1 text-slate-700">
+            <li>Abre este enlace en <strong>Google Chrome</strong> (o Samsung Internet / Edge).</li>
+            <li>Toca el menú <strong>⋮</strong> (arriba a la derecha).</li>
+            <li>Elige <strong>"Instalar aplicación"</strong> o <strong>"Agregar a pantalla principal"</strong> y confirma con <strong>Instalar</strong>.</li>
+            <li>El ícono <strong>CTK Cobros</strong> aparecerá junto a tus demás aplicaciones.</li>
+          </ol>
+        </div>
+
+        <!-- PC / Laptop -->
+        <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-1.5">
+          <p class="font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="monitor" class="w-4 h-4 text-blue-600"></i>
+            <span>PC / Laptop (Windows, Mac o Linux)</span>
+          </p>
+          <ol class="list-decimal list-inside space-y-1 text-slate-700">
+            <li>Abre este enlace en <strong>Google Chrome</strong> o <strong>Microsoft Edge</strong>.</li>
+            <li>Haz clic en el ícono de <strong>instalar (⊕ / monitor con flecha)</strong> al final de la barra de direcciones. O en el menú <strong>⋮ / ...</strong> → <strong>"Transmitir, guardar y compartir"</strong> → <strong>"Instalar página como aplicación"</strong> (Chrome) o <strong>"Aplicaciones"</strong> → <strong>"Instalar este sitio como aplicación"</strong> (Edge).</li>
+            <li>Confirma con <strong>Instalar</strong>. Se crea un acceso en el escritorio y en el menú Inicio, y abre en su propia ventana como un programa.</li>
+          </ol>
+        </div>
+
+        <p class="text-[11px] text-slate-500 px-1 leading-relaxed">
+          Si no ves la opción de instalar, asegúrate de abrir el enlace directamente en Chrome o Edge (no desde el navegador interno de WhatsApp, Instagram o Facebook).
+        </p>
+
+        <!-- Alternativa offline -->
+        <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+          <p class="font-bold text-slate-900">Alternativa: copia offline en archivo (.html)</p>
+          <p class="text-slate-600">Descarga el programa como archivo para abrirlo con doble clic en cualquier computadora sin depender del enlace.</p>
+          <button id="btn-download-html-app" type="button" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Descargar Archivo (CTK_Cobros_App.html)</span>
+          </button>
+        </div>
+      </div>
+      <div class="p-3 border-t border-slate-100 bg-white shrink-0">
+        <button id="btn-close-install-bottom" type="button" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FACTURA DIGITAL ESTILO BANCAMIGA + QR ==================== -->
+  <div id="modal-receipt" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="p-3.5 bg-blue-950 text-white flex items-center justify-between no-print">
+        <h3 id="receipt-modal-title" class="font-bold text-sm">Transacción Procesada</h3>
+        <div class="flex items-center gap-2">
+          <button id="btn-print-receipt" class="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-xs font-semibold rounded-lg flex items-center gap-1">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Imprimir</span>
+          </button>
+          <button id="btn-close-receipt" class="text-blue-200 hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+      <div id="receipt-print-area" class="p-5 overflow-y-auto text-xs text-slate-800 space-y-3 bg-white"></div>
+      <div class="p-4 pt-2 border-t border-slate-100 space-y-2 no-print bg-white">
+        <button id="btn-share-receipt" type="button" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition">
+          COMPARTIR
+        </button>
+        <button id="btn-close-receipt-bottom" type="button" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl transition">
+          CERRAR
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: QUICK RATE ==================== -->
+  <div id="modal-rate" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-4 shadow-2xl space-y-3">
+      <h3 class="font-bold text-slate-800 text-sm">Actualizar Tasa del Día</h3>
+      <div>
+        <label class="block text-xs text-slate-500 mb-1">Bolívares por 1 USD ($)</label>
+        <input id="quick-rate-input" type="number" step="0.01" min="0.01" class="w-full px-3 py-2 border border-slate-200 rounded-xl font-bold text-blue-700" />
+      </div>
+      <button id="btn-sync-bcv-modal" type="button" class="w-full py-2 px-3 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold rounded-xl transition">
+        Sincronizar Tasa Oficial BCV en línea
+      </button>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-rate" class="px-3 py-1.5 text-xs font-semibold text-slate-600">Cancelar</button>
+        <button id="btn-apply-rate" class="px-4 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-xl">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ESCÁNER DE CÓDIGO DE BARRAS ==================== -->
+  <div id="modal-scanner" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-3.5 bg-blue-950 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="scan-barcode" class="w-4 h-4 text-sky-300"></i>
+          <h3 class="font-bold text-sm">Escáner de Código de Barras</h3>
+        </div>
+        <button id="btn-close-scanner" class="text-blue-200 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="relative bg-slate-900 rounded-xl overflow-hidden aspect-video flex items-center justify-center">
+          <video id="scanner-video" class="w-full h-full object-cover hidden" autoplay playsinline muted></video>
+          <p id="scanner-status" class="text-xs text-slate-300 text-center px-4">Iniciando cámara o esperando pistola USB...</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Pistola USB o Código Manual (Enter)</label>
+          <div class="flex gap-2">
+            <input id="scanner-manual-input" type="text" placeholder="Escanea o escribe el SKU..." class="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="btn-scanner-add" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">Buscar</button>
+          </div>
+        </div>
+        <div id="scanner-result-box" class="hidden p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold uppercase text-slate-500">Código escaneado</span>
+            <span id="scanner-res-sku" class="font-mono font-bold text-blue-700"></span>
+          </div>
+          <div>
+            <span class="text-[10px] font-bold uppercase text-slate-500 block">Producto</span>
+            <p id="scanner-res-name" class="font-extrabold text-slate-900 text-sm leading-tight"></p>
+          </div>
+          <p id="scanner-res-meta" class="text-[11px] font-semibold text-emerald-700"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CALCULADORA INTEGRADA ==================== -->
+  <div id="modal-calc" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-xs w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-3 bg-blue-950 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="calculator" class="w-4 h-4 text-sky-300"></i>
+          <h3 class="font-bold text-sm">Calculadora Rápida</h3>
+        </div>
+        <button id="btn-close-calc" class="text-blue-200 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="bg-slate-900 text-right p-3 rounded-xl">
+          <div id="calc-expr" class="text-xs text-slate-400 h-4 truncate"></div>
+          <div id="calc-display" class="text-2xl font-extrabold text-white truncate">0</div>
+          <div id="calc-bs-preview" class="text-[11px] text-sky-300 mt-0.5">= Bs. 0.00</div>
+        </div>
+        <div class="grid grid-cols-4 gap-2 text-sm font-bold">
+          <button data-calc="C" class="calc-btn py-2.5 rounded-xl bg-rose-100 text-rose-700 hover:bg-rose-200">C</button>
+          <button data-calc="DEL" class="calc-btn py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">⌫</button>
+          <button data-calc="%" class="calc-btn py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200">%</button>
+          <button data-calc="/" class="calc-btn py-2.5 rounded-xl bg-blue-100 text-blue-700 hover:bg-blue-200">÷</button>
+
+          <button data-calc="7" class="calc-btn py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">7</button>
+          <button data-calc="8" class="calc-btn py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">8</button>
+          <button data-calc="9" class="calc-btn py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">9</button>
+          <button data-calc="*" class="calc-btn py-2.5 rounded-xl bg-blue-100 text-blue-700 hover:bg-blue-200">×</button>
+
+          <button data-calc="4" class="calc-btn py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">4</button>
+          <button data-calc="5" class="calc-btn py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">5</button>
+          <button data-calc="6" class="calc-btn py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">6</button>
+          <button data-calc="-" class="calc-btn py-2.5 rounded-xl bg-blue-100 text-blue-700 hover:bg-blue-200">-</button>
+
+          <button data-calc="1" class="calc-btn py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">1</button>
+          <button data-calc="2" class="calc-btn py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">2</button>
+          <button data-calc="3" class="calc-btn py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">3</button>
+          <button data-calc="+" class="calc-btn py-2.5 rounded-xl bg-blue-100 text-blue-700 hover:bg-blue-200">+</button>
+
+          <button data-calc="0" class="calc-btn col-span-2 py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">0</button>
+          <button data-calc="." class="calc-btn py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">.</button>
+          <button data-calc="=" class="calc-btn py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700">=</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CLAVE PARA CIERRE ==================== -->
+  <div id="modal-cierre-auth" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-xs w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-3.5 bg-blue-950 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">Autorizar Cierre de Caja</h3>
+        <button id="btn-close-cierre-auth" class="text-blue-200 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="form-cierre-auth" class="p-4 space-y-3">
+        <p class="text-xs text-slate-600">Ingresa la contraseña de tu usuario para generar la factura de cierre:</p>
+        <input id="cierre-auth-pass" type="password" required placeholder="Contraseña de usuario" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <p id="cierre-auth-err" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl">Confirmar y Generar Cierre</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ACCESO PANEL ADMIN ==================== -->
+  <div id="modal-admin-auth" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-xs w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-3.5 bg-blue-950 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">Acceso Administración</h3>
+        <button id="btn-close-admin-auth" class="text-blue-200 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="form-admin-auth" class="p-4 space-y-3">
+        <input id="admin-auth-user" type="text" required placeholder="Usuario administrador" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        <input id="admin-auth-pass" type="password" required placeholder="Contraseña" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        <p id="admin-auth-err" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl">Entrar a Administración</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDITAR MALA VENTA ==================== -->
+  <div id="modal-edit-sale" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-3.5 bg-blue-950 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">Corregir Factura <span id="edit-sale-num"></span></h3>
+        <button id="btn-close-edit-sale" class="text-blue-200 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="form-edit-sale" class="p-4 space-y-3">
+        <input id="edit-sale-id" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del Cliente</label>
+          <input id="edit-sale-client" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Total Corregido (USD $)</label>
+          <input id="edit-sale-total" type="number" step="0.01" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-bold" />
+        </div>
+        <button type="submit" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl">Guardar Corrección</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Acceso Administrador a Usuario y Sus Ventas -->
+  <div id="modal-admin-inspect-user" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-[70] hidden items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="p-4 bg-blue-950 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">Soporte de Usuario y Ventas</h3>
+          <p id="inspect-user-subtitle" class="text-[11px] text-blue-200">Verificación de Administrador requerida</p>
+        </div>
+        <button id="btn-close-inspect-user" type="button" class="text-blue-200 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <!-- Paso 1: Verificar Código Especial de Administrador -->
+      <form id="inspect-auth-step" class="p-5 space-y-3">
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Ingresa tu <strong>Código Especial de Administrador</strong> para acceder a los datos, cobros y ventas de <strong id="inspect-target-label">este usuario</strong>.
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Código Especial de Administrador</label>
+          <input id="inspect-admin-code" type="password" required placeholder="Código especial de administrador" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <p id="inspect-auth-err" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition">
+          Verificar y Acceder a Datos y Ventas
+        </button>
+      </form>
+
+      <!-- Paso 2: Datos del Usuario y Sus Ventas -->
+      <div id="inspect-data-step" class="hidden p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-slate-700">Datos del Usuario</h4>
+            <button id="btn-inspect-enter-session" type="button" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-xl transition">
+              Entrar a su Caja (Modo Soporte)
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Nombre Completo</label>
+              <input id="insp-u-name" type="text" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Correo Gmail</label>
+              <input id="insp-u-email" type="email" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Licencia Asignada</label>
+              <input id="insp-u-lic" type="text" placeholder="Sin licencia" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white font-mono uppercase" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Nueva Contraseña (opcional)</label>
+              <input id="insp-u-pass" type="password" placeholder="Mantener actual" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="btn-insp-save-user" type="button" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition">
+              Guardar Datos y Sincronizar
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-slate-700">Ventas y Cobros del Usuario</h4>
+            <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+              <input id="insp-show-all-sales" type="checkbox" class="rounded text-blue-600" />
+              <span>Ver todas las ventas</span>
+            </label>
+          </div>
+          <div id="insp-user-sales-list" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <script src="js/config-menu.js"></script>
+  <script src="js/pago-movil.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/excel-inventario.js"></script>
+  <script src="js/nube-supabase.js"></script>
+  <script src="js/email-verificacion.js"></script>
+  <script src="js/regiones-latam.js"></script>
+  <script src="js/soporte-admin.js"></script>
+</body>
+</html>
