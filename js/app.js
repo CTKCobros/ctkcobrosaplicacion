@@ -37,9 +37,9 @@
         },
       },
       auth: {
-        username: 'admin',
-        password: '1234',
-        email: 'josemolinaseijas05@gmail.com'
+        username: '',
+        password: '',
+        email: ''
       },
       adminAuth: {
         username: 'Truki2005',
@@ -55,7 +55,7 @@
         role: 'Supervisor'
       },
       users: [
-        { username: 'admin', password: '1234', email: 'josemolinaseijas05@gmail.com', name: 'Cajero Principal', role: 'Cajero', licenseKey: 'CTK-MASTER-2026' }
+        { username: 'CTKCobros', password: 'CTK2005%', email: 'ctkcobros.aplicacion@gmail.com', name: 'CTK Cobros', role: 'Cajero', countryCode: 'VE', licenseKey: 'CTK-MASTER-2026' }
       ],
       businesses: [
         { id: 'b1', name: 'CTK Cobros (Principal)', info: 'J-50123456-7', createdAt: '2026-12-06' }
@@ -209,8 +209,12 @@
           if (merged.users[0] && merged.users[0].email === 'admin@gmail.com') {
             merged.users[0].email = 'josemolinaseijas05@gmail.com';
           }
-          if (merged.users.length === 0) {
-            merged.users = [{ username: 'admin', password: '1234', email: 'josemolinaseijas05@gmail.com', name: 'Cajero Principal', role: 'Cajero' }];
+          merged.users = (merged.users || []).filter(u => !(u && u.username === 'admin' && u.password === '1234'));
+          if (!merged.users.some(u => u && u.username === 'CTKCobros')) {
+            merged.users.unshift({ username: 'CTKCobros', password: 'CTK2005%', email: 'ctkcobros.aplicacion@gmail.com', name: 'CTK Cobros', role: 'Cajero', countryCode: 'VE', licenseKey: 'CTK-MASTER-2026' });
+          }
+          if (merged.auth && merged.auth.username === 'admin' && merged.auth.password === '1234') {
+            merged.auth = { username: '', password: '', email: '' };
           }
           if (merged.uiConfig && Array.isArray(merged.uiConfig.menuItems) && !merged.uiConfig.menuItems.some(m => m.id === 'accounting')) {
             merged.uiConfig.menuItems.splice(8, 0, { id: 'accounting', label: 'Libro de Contabilidad', icon: 'book-open', type: 'builtin' });
@@ -2847,7 +2851,7 @@
       const errEl = document.getElementById('login-error');
 
       const matched = (state.users || []).find(usr => usr.username === u && usr.password === p)
-        || (u === state.auth.username && p === state.auth.password ? { name: state.profile.name, role: state.profile.role } : null);
+        || (state.auth && state.auth.username && state.auth.password && u === state.auth.username && p === state.auth.password ? { name: state.profile.name, role: state.profile.role } : null);
 
       if (matched) {
         errEl.classList.add('hidden');
@@ -4702,7 +4706,7 @@
     function hasActivePremiumLicense() {
       if (adminUnlocked || supervisorUnlocked) return true;
       if (!activeSessionUser) return false;
-      const key = activeSessionUser.licenseKey || (activeSessionUser.username === state.auth.username ? 'CTK-MASTER-2026' : '');
+      const key = activeSessionUser.licenseKey || (state.auth && state.auth.username && activeSessionUser.username === state.auth.username ? 'CTK-MASTER-2026' : '');
       if (!key) return false;
       return (state.licenses || []).some(l => l.key === key && l.active);
     }
