@@ -1,7 +1,16 @@
-const CACHE_NAME = 'ctk-cobros-pwa-v3';
+const CACHE_NAME = 'ctk-cobros-modular-v5';
 const ASSETS = [
   './',
   './index.html',
+  './css/estilos.css',
+  './js/config-menu.js',
+  './js/pago-movil.js',
+  './js/app.js',
+  './js/excel-inventario.js',
+  './js/nube-supabase.js',
+  './js/email-verificacion.js',
+  './js/regiones-latam.js',
+  './js/soporte-admin.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
