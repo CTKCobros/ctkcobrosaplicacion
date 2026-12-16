@@ -2,9 +2,9 @@
     // VERIFICACIÓN POR GMAIL (EMAILJS: REGISTRO + CAMBIO CLAVE ADMIN/SUPERVISOR)
     // =========================================================================
     const EMAILJS_DEFAULTS = {
-      serviceId: '',
-      templateId: '',
-      publicKey: ''
+      serviceId: 'service_nibyavf',
+      templateId: 'template_y6td5vj',
+      publicKey: 'fXDpVi6_3TMBs0D9_'
     };
     const pendingEmailOtps = {};
 
@@ -112,3 +112,5 @@
         errEl.classList.remove('hidden');
       }
     });
+
+    renderEmailJsAdminUI();

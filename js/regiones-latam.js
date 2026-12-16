@@ -316,12 +316,12 @@
     ];
 
     function getRegionByCode(code) {
-      const c = String(code || (state.settings && state.settings.countryCode) || 'VE').toUpperCase();
+      const c = String(code || (typeof state !== 'undefined' && state.settings && state.settings.countryCode) || 'VE').toUpperCase();
       return LATAM_REGIONS.find(r => r.code === c) || LATAM_REGIONS[0];
     }
 
     function getActiveRegion() {
-      return getRegionByCode((state.settings && state.settings.countryCode) || 'VE');
+      return getRegionByCode((typeof state !== 'undefined' && state.settings && state.settings.countryCode) || 'VE');
     }
 
     function renderRegionPreviewCard(code) {
@@ -354,9 +354,18 @@
       }
       state.paymentMethods = r.paymentMethods.map(m => ({ ...m }));
       saveState();
+      const posCurSel = document.getElementById('pos-currency-view');
+      if (posCurSel) {
+        const optBoth = posCurSel.querySelector('option[value="BOTH"]');
+        const optBs = posCurSel.querySelector('option[value="BS"]');
+        if (optBoth) optBoth.textContent = `Ver $ y ${r.symbol}`;
+        if (optBs) optBs.textContent = r.currencyCode === 'USD' ? 'Solo USD ($)' : `Solo ${r.currencyCode} (${r.symbol})`;
+      }
       if (typeof populatePaymentMethodsUI === 'function') populatePaymentMethodsUI();
       if (typeof renderHeaderAndTotals === 'function') renderHeaderAndTotals();
       if (typeof renderProducts === 'function') renderProducts();
+      if (typeof renderInventory === 'function') renderInventory();
+      if (typeof renderSales === 'function') renderSales();
       if (typeof renderSettings === 'function') renderSettings();
       const cfgSel = document.getElementById('cfg-country-select');
       if (cfgSel) cfgSel.value = r.code;
@@ -371,14 +380,17 @@
       const regSel = document.getElementById('reg-country');
       if (regSel) {
         regSel.innerHTML = optionsHtml;
-        regSel.value = (state.settings && state.settings.countryCode) || 'VE';
+        regSel.value = (typeof state !== 'undefined' && state.settings && state.settings.countryCode) || 'VE';
         renderRegionPreviewCard(regSel.value);
-        regSel.addEventListener('change', () => renderRegionPreviewCard(regSel.value));
+        regSel.addEventListener('change', () => {
+          renderRegionPreviewCard(regSel.value);
+          if (typeof state !== 'undefined') applyCountryRegion(regSel.value, true);
+        });
       }
       const cfgSel = document.getElementById('cfg-country-select');
       if (cfgSel) {
         cfgSel.innerHTML = optionsHtml;
-        cfgSel.value = (state.settings && state.settings.countryCode) || 'VE';
+        cfgSel.value = (typeof state !== 'undefined' && state.settings && state.settings.countryCode) || 'VE';
       }
       const r = getActiveRegion();
       const sumEl = document.getElementById('cfg-region-summary');
@@ -394,4 +406,4 @@
       showToast(`Región actualizada a ${r.flag} ${r.name} (${r.currencyCode}, ${r.taxName} ${r.taxRate}%)`);
     });
 
-    initLatamRegionsUI();
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initLatamRegionsUI); } else { initLatamRegionsUI(); }

@@ -82,12 +82,17 @@
               const saleIds = new Set((state.sales || []).map(s => s.id));
               remote.sales.forEach(rs => { if (!saleIds.has(rs.id)) state.sales.push(rs); });
             }
+            if (remote.emailJs && remote.emailJs.serviceId && remote.emailJs.templateId && remote.emailJs.publicKey) {
+              state.settings.emailJs = { ...remote.emailJs };
+              if (typeof renderEmailJsAdminUI === 'function') renderEmailJsAdminUI();
+            }
           }
         }
 
         const payload = {
           syncKey: cfg.syncKey || '',
           rateBs: state.settings.rateBs,
+          emailJs: state.settings.emailJs || null,
           products: state.products || [],
           users: state.users || [],
           licenses: state.licenses || [],
@@ -165,3 +170,65 @@
     document.getElementById('btn-supa-show-sql')?.addEventListener('click', () => {
       document.getElementById('supa-sql-box')?.classList.toggle('hidden');
     });
+
+    async function testSupabaseConnection() {
+      const box = document.getElementById('supa-diag-box');
+      const baseUrl = String(document.getElementById('supa-url')?.value || getCloudCfg().url || '').trim().replace(/\/+$/, '');
+      const apiKey = String(document.getElementById('supa-key')?.value || getCloudCfg().anonKey || '').trim();
+      const storeCode = String(document.getElementById('supa-store-code')?.value || getCloudCfg().storeCode || 'CTK-TIENDA-01').trim().toUpperCase();
+
+      if (!box) return;
+      box.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold';
+      box.textContent = 'Probando conexión en vivo con Supabase...';
+      box.classList.remove('hidden');
+
+      if (!baseUrl || !apiKey) {
+        box.className = 'p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold';
+        box.textContent = '⚠ Falta la Project URL o la Publishable / Anon Key de Supabase.';
+        return;
+      }
+
+      try {
+        const res = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(storeCode)}&select=store_code,updated_at,payload`, {
+          headers: {
+            'apikey': apiKey,
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        if (res.status === 401 || res.status === 403) {
+          box.className = 'p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-semibold';
+          box.textContent = `✕ Error de permisos (HTTP ${res.status}): verifica tu Publishable/Anon Key y la política RLS de la tabla ctk_sync.`;
+          return;
+        }
+        if (res.status === 404) {
+          box.className = 'p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-semibold';
+          box.textContent = '✕ Conexión con el proyecto OK, pero la tabla ctk_sync no existe. Presiona "Ver SQL para Supabase" y ejecútalo en SQL Editor.';
+          return;
+        }
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+          const p = rows[0].payload;
+          const uCnt = Array.isArray(p.users) ? p.users.length : 0;
+          const pCnt = Array.isArray(p.products) ? p.products.length : 0;
+          const sCnt = Array.isArray(p.sales) ? p.sales.length : 0;
+          const lCnt = Array.isArray(p.licenses) ? p.licenses.length : 0;
+          const upd = rows[0].updated_at ? new Date(rows[0].updated_at).toLocaleString('es-VE') : 'Reciente';
+          box.className = 'p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs space-y-1';
+          box.innerHTML = `<p class="font-bold">✓ CONEXIÓN EXITOSA Y BASE DE DATOS SINCRONIZADA (${storeCode})</p>
+            <p>Último respaldo en Supabase: <strong>${upd}</strong></p>
+            <p>En la nube: <strong>${uCnt}</strong> usuario(s) • <strong>${pCnt}</strong> producto(s) • <strong>${sCnt}</strong> venta(s) • <strong>${lCnt}</strong> licencia(s)</p>`;
+          showToast('Conexión exitosa con Supabase');
+        } else {
+          box.className = 'p-3 rounded-xl border border-blue-300 bg-blue-50 text-blue-900 text-xs font-semibold';
+          box.textContent = `✓ Conexión exitosa con Supabase y tabla ctk_sync lista, pero "${storeCode}" aún no tiene datos subidos. Toca "Sincronizar con Nube ahora".`;
+        }
+      } catch (err) {
+        box.className = 'p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-semibold';
+        box.textContent = `✕ No se pudo conectar con Supabase (${err.message}). Revisa la Project URL y tu internet.`;
+      }
+    }
+
+    document.getElementById('btn-supa-diagnostic')?.addEventListener('click', testSupabaseConnection);

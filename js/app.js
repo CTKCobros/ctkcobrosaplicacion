@@ -377,6 +377,16 @@
       document.getElementById('cart-discount').value = state.discountPct;
       populateSellersSelects();
       populatePaymentMethodsUI();
+      if (typeof getActiveRegion === 'function') {
+        const reg = getActiveRegion();
+        const posCurSel = document.getElementById('pos-currency-view');
+        if (posCurSel) {
+          const optBoth = posCurSel.querySelector('option[value="BOTH"]');
+          const optBs = posCurSel.querySelector('option[value="BS"]');
+          if (optBoth) optBoth.textContent = `Ver $ y ${reg.symbol}`;
+          if (optBs) optBs.textContent = reg.currencyCode === 'USD' ? 'Solo USD ($)' : `Solo ${reg.currencyCode} (${reg.symbol})`;
+        }
+      }
     }
 
     function renderPOS() {
@@ -642,12 +652,107 @@
     // =========================================================================
     // CHECKOUT MULTIMONEDA Y TICKET
     // =========================================================================
-    function openCheckoutModal() {
+    function renderPreCheckoutClientOptions(filterTerm = '') {
+      state.clients = state.clients || [];
+      const sel = document.getElementById('pre-cli-select');
+      if (!sel) return;
+      const q = String(filterTerm || '').trim().toLowerCase();
+      const qDigits = q.replace(/[^a-z0-9]/g, '');
+      const matches = state.clients
+        .map((c, idx) => ({ c, idx }))
+        .filter(({ c }) => {
+          if (!q) return true;
+          const name = String(c.name || '').toLowerCase();
+          const doc = String(c.doc || '').toLowerCase();
+          const phone = String(c.phone || '').toLowerCase();
+          const docNorm = doc.replace(/[^a-z0-9]/g, '');
+          const phoneNorm = phone.replace(/[^0-9]/g, '');
+          return name.includes(q) || doc.includes(q) || phone.includes(q) ||
+            (qDigits && (docNorm.includes(qDigits) || phoneNorm.includes(qDigits)));
+        });
+      sel.innerHTML = '<option value="">— Nuevo cliente / Consumidor Final —</option>' +
+        matches.map(({ c, idx }) => `<option value="${idx}">${c.name}${c.doc ? ' • ' + c.doc : ''}${c.phone ? ' • ' + c.phone : ''}</option>`).join('');
+      if (q && matches.length === 1) {
+        sel.value = String(matches[0].idx);
+        const found = matches[0].c;
+        document.getElementById('pre-cli-name').value = found.name || '';
+        document.getElementById('pre-cli-doc').value = found.doc || '';
+        document.getElementById('pre-cli-phone').value = found.phone || '';
+      }
+    }
+
+    function findDuplicateClient(name, doc, phone) {
+      const clients = state.clients || [];
+      const nName = String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+      const nDoc = String(doc || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+      const nPhone = String(phone || '').trim().replace(/[^0-9]/g, '');
+      return clients.find(c => {
+        const cName = String(c.name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        const cDoc = String(c.doc || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+        const cPhone = String(c.phone || '').trim().replace(/[^0-9]/g, '');
+        return (nDoc && cDoc && cDoc === nDoc) ||
+               (nPhone && cPhone && cPhone === nPhone) ||
+               (nName && cName && cName === nName);
+      }) || null;
+    }
+
+    function openPostLoginCashierModal() {
+      const sellers = state.sellers && state.sellers.length ? state.sellers : ['Vendedor General'];
+      const sel = document.getElementById('post-login-seller-select');
+      const newInp = document.getElementById('post-login-seller-new');
+      if (sel) {
+        sel.innerHTML = sellers.map(s => `<option value="${s}">${s}</option>`).join('');
+        if (state.activeSeller && sellers.includes(state.activeSeller)) {
+          sel.value = state.activeSeller;
+        }
+      }
+      if (newInp) newInp.value = '';
+      document.getElementById('modal-select-cashier')?.classList.replace('hidden', 'flex');
+    }
+
+    document.getElementById('form-post-login-seller')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const customName = document.getElementById('post-login-seller-new')?.value.trim();
+      const selName = document.getElementById('post-login-seller-select')?.value;
+      const chosen = customName || selName || 'Vendedor General';
+      state.sellers = state.sellers && state.sellers.length ? state.sellers : ['Vendedor General'];
+      if (!state.sellers.includes(chosen)) state.sellers.unshift(chosen);
+      state.activeSeller = chosen;
+      saveState();
+      populateSellersSelects();
+      const posSel = document.getElementById('pos-active-seller');
+      const chkSel = document.getElementById('chk-seller');
+      if (posSel) posSel.value = chosen;
+      if (chkSel) chkSel.value = chosen;
+      document.getElementById('modal-select-cashier')?.classList.replace('flex', 'hidden');
+      showToast(`Vendedor en caja: ${chosen}`);
+    });
+
+    function openPreCheckoutClientModal() {
+      if (state.cart.length === 0) return;
+      state.clients = state.clients || [];
+      const searchEl = document.getElementById('pre-cli-search');
+      if (searchEl) searchEl.value = '';
+      renderPreCheckoutClientOptions('');
+      const dupEl = document.getElementById('pre-cli-dup-alert');
+      if (dupEl) dupEl.classList.add('hidden');
+      const docLbl = document.getElementById('pre-cli-doc-lbl');
+      if (docLbl && typeof getActiveRegion === 'function') {
+        docLbl.textContent = getActiveRegion().fiscalDocLabel || 'Cédula / RIF';
+      }
+      ['pre-cli-name', 'pre-cli-doc', 'pre-cli-phone'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      document.getElementById('modal-checkout-client').classList.replace('hidden', 'flex');
+    }
+
+    function openCheckoutModal(prefillClient = null) {
       if (state.cart.length === 0) return;
       checkoutPayments = [];
-      document.getElementById('chk-client-name').value = '';
-      document.getElementById('chk-client-doc').value = '';
-      document.getElementById('chk-client-phone').value = '';
+      document.getElementById('chk-client-name').value = prefillClient && prefillClient.name ? prefillClient.name : '';
+      document.getElementById('chk-client-doc').value = prefillClient && prefillClient.doc ? prefillClient.doc : '';
+      document.getElementById('chk-client-phone').value = prefillClient && prefillClient.phone ? prefillClient.phone : '';
       populateSellersSelects();
       populatePaymentMethodsUI();
       const posSeller = document.getElementById('pos-active-seller').value;
@@ -656,6 +761,7 @@
       renderCheckoutPayments();
       if (document.getElementById('chk-pm-ref')) document.getElementById('chk-pm-ref').value = '';
       updateCheckoutCasheaBox();
+      applyPaymentTheme();
       document.getElementById('modal-checkout').classList.replace('hidden', 'flex');
     }
 
@@ -665,19 +771,32 @@
       return method.includes('Bs.') || method.includes('Biopago') || method.includes('Pago Móvil') || method.includes('Punto');
     }
 
+    function applyPaymentTheme(themeId) {
+      const panel = document.getElementById('chk-payment-panel');
+      const sel = document.getElementById('chk-pay-theme');
+      const t = themeId || (state.uiConfig && state.uiConfig.paymentTheme) || 'classic';
+      if (panel) {
+        panel.classList.remove('pay-theme-emerald-pos', 'pay-theme-midnight', 'pay-theme-royal', 'pay-theme-sunset');
+        if (t !== 'classic') panel.classList.add('pay-theme-' + t);
+      }
+      if (sel) sel.value = t;
+    }
+
     function populateSellersSelects() {
       const sellers = state.sellers && state.sellers.length ? state.sellers : ['Vendedor General'];
+
       const posSel = document.getElementById('pos-active-seller');
       const chkSel = document.getElementById('chk-seller');
+      const defSeller = (state.activeSeller && sellers.includes(state.activeSeller)) ? state.activeSeller : sellers[0];
       if (posSel) {
         const prev = posSel.value;
         posSel.innerHTML = sellers.map(s => `<option value="${s}">${s}</option>`).join('');
-        if (sellers.includes(prev)) posSel.value = prev;
+        posSel.value = sellers.includes(prev) ? prev : defSeller;
       }
       if (chkSel) {
         const prev = chkSel.value;
         chkSel.innerHTML = sellers.map(s => `<option value="${s}">${s}</option>`).join('');
-        if (sellers.includes(prev)) chkSel.value = prev;
+        chkSel.value = sellers.includes(prev) ? prev : defSeller;
       }
     }
 
@@ -2025,7 +2144,68 @@
       renderCart();
     });
 
-    document.getElementById('btn-checkout').addEventListener('click', openCheckoutModal);
+    document.getElementById('btn-checkout').addEventListener('click', openPreCheckoutClientModal);
+    document.getElementById('chk-pay-theme')?.addEventListener('change', (e) => {
+      state.uiConfig = state.uiConfig || {};
+      state.uiConfig.paymentTheme = e.target.value;
+      saveState();
+      applyPaymentTheme(e.target.value);
+    });
+    document.getElementById('btn-close-pre-client')?.addEventListener('click', () => {
+      document.getElementById('modal-checkout-client').classList.replace('flex', 'hidden');
+    });
+    document.getElementById('pre-cli-select')?.addEventListener('change', (e) => {
+      const idx = e.target.value;
+      const c = idx !== '' ? (state.clients || [])[Number(idx)] : null;
+      document.getElementById('pre-cli-name').value = c ? (c.name || '') : '';
+      document.getElementById('pre-cli-doc').value = c ? (c.doc || '') : '';
+      document.getElementById('pre-cli-phone').value = c ? (c.phone || '') : '';
+    });
+    document.getElementById('pre-cli-search')?.addEventListener('input', (e) => {
+      renderPreCheckoutClientOptions(e.target.value);
+      const dupEl = document.getElementById('pre-cli-dup-alert');
+      if (dupEl) dupEl.classList.add('hidden');
+    });
+    document.getElementById('btn-pre-cli-save')?.addEventListener('click', () => {
+      const name = document.getElementById('pre-cli-name').value.trim();
+      const doc = document.getElementById('pre-cli-doc').value.trim();
+      const phone = document.getElementById('pre-cli-phone').value.trim();
+      const dupEl = document.getElementById('pre-cli-dup-alert');
+      if (!name && !doc && !phone) {
+        showToast('Ingresa los datos del cliente o presiona Siguiente', 'warn');
+        return;
+      }
+      state.clients = state.clients || [];
+      const existing = findDuplicateClient(name, doc, phone);
+      if (existing) {
+        document.getElementById('pre-cli-name').value = existing.name || '';
+        document.getElementById('pre-cli-doc').value = existing.doc || '';
+        document.getElementById('pre-cli-phone').value = existing.phone || '';
+        if (dupEl) {
+          dupEl.textContent = `El cliente ya está registrado (${existing.name}${existing.doc ? ' • ' + existing.doc : ''}${existing.phone ? ' • ' + existing.phone : ''}). No se duplicará; presiona "Siguiente" para continuar con el cobro.`;
+          dupEl.classList.remove('hidden');
+        }
+        showToast('El cliente ya está registrado. Presiona Siguiente.', 'warn');
+        return;
+      }
+      if (!name) {
+        showToast('Ingresa el nombre del cliente para registrarlo', 'warn');
+        return;
+      }
+      if (dupEl) dupEl.classList.add('hidden');
+      state.clients.push({ name, doc, phone });
+      saveState();
+      document.getElementById('modal-checkout-client').classList.replace('flex', 'hidden');
+      openCheckoutModal({ name, doc, phone });
+      showToast('Cliente nuevo guardado para la compra');
+    });
+    document.getElementById('btn-pre-cli-next')?.addEventListener('click', () => {
+      const name = document.getElementById('pre-cli-name').value.trim();
+      const doc = document.getElementById('pre-cli-doc').value.trim();
+      const phone = document.getElementById('pre-cli-phone').value.trim();
+      document.getElementById('modal-checkout-client').classList.replace('flex', 'hidden');
+      openCheckoutModal(name ? { name, doc, phone } : null);
+    });
     document.getElementById('btn-close-checkout').addEventListener('click', () => {
       document.getElementById('modal-checkout').classList.replace('flex', 'hidden');
     });
@@ -2859,8 +3039,15 @@
         activeSessionUser = matched;
         if (matched.name) state.profile.name = matched.name;
         if (matched.role) state.profile.role = matched.role;
-        if (matched.countryCode && typeof applyCountryRegion === 'function' && state.settings.countryCode !== matched.countryCode) {
-          applyCountryRegion(matched.countryCode, false);
+        const defaultUserSeller = matched.name || matched.username || state.profile.name;
+        if (defaultUserSeller) {
+          state.sellers = state.sellers && state.sellers.length ? state.sellers : ['Vendedor General'];
+          if (!state.sellers.includes(defaultUserSeller)) state.sellers.unshift(defaultUserSeller);
+          state.activeSeller = defaultUserSeller;
+        }
+        if (matched.countryCode && typeof applyCountryRegion === 'function') {
+          const changedCountry = state.settings.countryCode !== matched.countryCode;
+          applyCountryRegion(matched.countryCode, changedCountry);
         }
         saveState();
         saveActiveSession('home');
@@ -2870,6 +3057,7 @@
         openDrawer();
         updatePremiumLockUI();
         showToast(hasActivePremiumLicense() ? `Bienvenido, ${state.profile.name}` : `Bienvenido, ${state.profile.name} (Modo Vista Previa Premium)`);
+        if (typeof openPostLoginCashierModal === 'function') openPostLoginCashierModal();
         syncOfficialBcvRate(false);
       } else {
         errEl.textContent = 'Usuario o contraseña incorrectos.';
@@ -3081,7 +3269,11 @@
       { id: 'ios',       name: 'iOS Glass',          desc: 'Cristal translúcido y bordes suaves Apple' },
       { id: 'windows',   name: 'Windows 11 Fluent',  desc: 'Superficies Mica y líneas definidas' },
       { id: 'corporate', name: 'Corporativo Recto',  desc: 'Esquinas rectas y contraste ejecutivo' },
-      { id: 'minimal',   name: 'Minimalista Plano',  desc: 'Sin sombras, ultra limpio y ligero' }
+      { id: 'minimal',   name: 'Minimalista Plano',  desc: 'Sin sombras, ultra limpio y ligero' },
+      { id: 'emerald',   name: 'Esmeralda Ejecutivo', desc: 'Fondo menta suave con barra verde esmeralda' },
+      { id: 'amber',     name: 'Ámbar Dorado',        desc: 'Tonos cálidos marfil y dorado elegante' },
+      { id: 'rose',      name: 'Rosa Coral Moderno',  desc: 'Estética boutique con detalles coral' },
+      { id: 'ocean',     name: 'Océano Zafiro',       desc: 'Gradiente azul zafiro cristalino' }
     ];
 
     const BAR_STYLES = [
@@ -3105,6 +3297,11 @@
       const bar = ui.barStyle || 'solid-dark';
       const posLayout = ui.posLayout || 'cat-left';
       const blockOrder = ui.posBlockOrder || ['pos-block-search', 'pos-block-cats', 'pos-product-grid'];
+
+      document.body.classList.remove('theme-emerald', 'theme-amber', 'theme-rose', 'theme-ocean');
+      if (['emerald', 'amber', 'rose', 'ocean'].includes(design)) {
+        document.body.classList.add('theme-' + design);
+      }
 
       // 1. Apply Bar Style to #main-header
       const hdr = document.getElementById('main-header');
