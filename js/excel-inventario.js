@@ -1,7 +1,42 @@
     // =========================================================================
     // IMPORTAR Y EXPORTAR INVENTARIO POR CATEGORÍAS EN EXCEL (.xlsx, .xls, .csv)
     // =========================================================================
+    function syncExcelUserDropdowns() {
+      const users = state.users || [];
+      const activeOwner = String(state.activeWorkspaceOwner || 'ctkcobros').toLowerCase();
+      const wrap = document.getElementById('inv-excel-user-wrap');
+      if (wrap) wrap.classList.toggle('hidden', typeof adminUnlocked === 'undefined' || !adminUnlocked);
+      ['inv-excel-user', 'admin-excel-user'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const prev = sel.value;
+        const opts = users.map(u => {
+          const key = String(u.username || '').toLowerCase();
+          return `<option value="${key}">${u.name || u.username} (${u.username})</option>`;
+        }).join('');
+        sel.innerHTML = opts || `<option value="${activeOwner}">${activeOwner}</option>`;
+        if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+        else if (Array.from(sel.options).some(o => o.value === activeOwner)) sel.value = activeOwner;
+      });
+    }
+
+    function getTargetExcelWorkspace(userSelectId) {
+      const sel = userSelectId ? document.getElementById(userSelectId) : null;
+      const activeOwner = String(state.activeWorkspaceOwner || 'ctkcobros').toLowerCase();
+      const targetKey = (sel && sel.value) ? sel.value.trim().toLowerCase() : activeOwner;
+      const usr = (state.users || []).find(u => String(u.username || '').toLowerCase() === targetKey);
+      if (targetKey === activeOwner) {
+        return { ownerKey: targetKey, isLive: true, ws: state, usr };
+      }
+      state.userWorkspaces = state.userWorkspaces || {};
+      if (!state.userWorkspaces[targetKey] && typeof createBlankWorkspace === 'function') {
+        state.userWorkspaces[targetKey] = createBlankWorkspace(usr || { username: targetKey });
+      }
+      return { ownerKey: targetKey, isLive: false, ws: state.userWorkspaces[targetKey] || state, usr };
+    }
+
     function syncExcelCategoryDropdowns() {
+      syncExcelUserDropdowns();
       const cats = state.categories && state.categories.length ? state.categories : ['Víveres', 'General'];
       ['inv-excel-cat', 'admin-excel-cat'].forEach(id => {
         const sel = document.getElementById(id);
@@ -25,7 +60,7 @@
       return candidate;
     }
 
-    function downloadExcelTemplate() {
+    function downloadExcelTemplate(userSelectId) {
       if (typeof XLSX === 'undefined') {
         showToast('Se requiere conexión para generar la plantilla Excel', 'warn');
         return;
@@ -75,9 +110,7 @@
         XLSX.utils.book_append_sheet(wb, ws, sanitizeExcelSheetName(cat, usedNames));
       });
 
-      const usrTag = (typeof activeSessionUser !== 'undefined' && activeSessionUser && activeSessionUser.username)
-        ? activeSessionUser.username.replace(/[^a-zA-Z0-9_-]/g, '_')
-        : 'Usuario';
+      const usrTag = ((target.usr && target.usr.username) || target.ownerKey || 'Usuario').replace(/[^a-zA-Z0-9_-]/g, '_');
       XLSX.writeFile(wb, `Inventario_CTK_${usrTag}.xlsx`);
       showToast(`Plantilla Excel generada con ${cats.length} categoría(s)`);
     }
@@ -95,7 +128,7 @@
       return '';
     }
 
-    function handleImportExcel(fileInputId, catSelectId, modeSelectId) {
+    function handleImportExcel(fileInputId, catSelectId, modeSelectId, userSelectId) {
       if (typeof XLSX === 'undefined') {
         showToast('Librería Excel no disponible sin conexión', 'error');
         return;
@@ -144,10 +177,10 @@
               const skuRaw = String(pickExcelField(norm, ['codigo', 'sku', 'cod', 'barcode', 'codigobarra', 'id'])).trim().toUpperCase();
               const sku = skuRaw || ('IMP-' + Date.now().toString().slice(-4) + '-' + (idx + 1));
               const rawCat = String(pickExcelField(norm, ['categoria', 'category', 'rubro', 'grupo', 'departamento']) || sheetFallbackCat).trim();
-              const existingCat = (state.categories || []).find(c => normCatCmp(c) === normCatCmp(rawCat));
+              const existingCat = (targetWs.categories || []).find(c => normCatCmp(c) === normCatCmp(rawCat));
               const category = existingCat || toCleanTitle(rawCat) || defaultCat;
-              if (category && !(state.categories || []).some(c => normCatCmp(c) === normCatCmp(category))) {
-                state.categories.push(category);
+              if (category && !(targetWs.categories || []).some(c => normCatCmp(c) === normCatCmp(category))) {
+                targetWs.categories.push(category);
               }
 
               const parseNum = (v, fallback = 0) => {
@@ -159,24 +192,25 @@
 
               let priceUsd = parseNum(pickExcelField(norm, ['preciousd', 'precio', 'price', 'pvp', 'valor', 'precioventa']), 0);
               const priceBs = parseNum(pickExcelField(norm, ['preciobs', 'bs', 'bolivares']), 0);
-              if (priceUsd <= 0 && priceBs > 0 && state.settings.rateBs > 0) {
-                priceUsd = Number((priceBs / state.settings.rateBs).toFixed(2));
+              const wsRate = (targetWs.settings && targetWs.settings.rateBs) || state.settings.rateBs;
+              if (priceUsd <= 0 && priceBs > 0 && wsRate > 0) {
+                priceUsd = Number((priceBs / wsRate).toFixed(2));
               }
               const costUsd = parseNum(pickExcelField(norm, ['costousd', 'costo', 'cost', 'preciocompra']), 0);
               const stock = Math.max(0, Math.round(parseNum(pickExcelField(norm, ['cantidad', 'stock', 'existencia', 'qty', 'unidades']), 0)));
               const minStock = Math.max(0, Math.round(parseNum(pickExcelField(norm, ['stockminimo', 'minstock', 'minimo']), 5)));
 
-              const existing = state.products.find(p => (skuRaw && p.sku.toLowerCase() === sku.toLowerCase()) || p.name.toLowerCase() === name.toLowerCase());
-              if (existing && mode === 'upsert') {
+              const existing = targetWs.products.find(p => (skuRaw && p.sku.toLowerCase() === sku.toLowerCase()) || p.name.toLowerCase() === name.toLowerCase());
+              if (existing && (mode === 'append' || mode === 'upsert')) {
                 existing.name = name;
                 existing.category = category;
                 if (priceUsd > 0) existing.priceUsd = priceUsd;
                 if (costUsd > 0) existing.costUsd = costUsd;
-                existing.stock = stock;
+                existing.stock = mode === 'append' ? (Number(existing.stock || 0) + stock) : stock;
                 existing.minStock = minStock;
                 updated++;
               } else if (!existing) {
-                state.products.push({
+                targetWs.products.push({
                   id: 'p' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 999),
                   sku,
                   name,
@@ -198,7 +232,7 @@
           if (typeof renderAdmin === 'function' && activeTab === 'admin') renderAdmin();
           if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
           fileInput.value = '';
-          showToast(`Excel importado: ${added} nuevos, ${updated} actualizados`);
+          showToast(`Excel anexado a ${target.ownerKey}: ${added} nuevos, ${updated} actualizados`);
         } catch (err) {
           showToast('Error al leer Excel: verifica el formato del archivo', 'error');
         }
@@ -206,20 +240,22 @@
       reader.readAsArrayBuffer(file);
     }
 
-    document.getElementById('btn-inv-excel-template').addEventListener('click', downloadExcelTemplate);
-    document.getElementById('btn-admin-excel-template').addEventListener('click', downloadExcelTemplate);
-    document.getElementById('btn-inv-excel-import').addEventListener('click', () => handleImportExcel('inv-excel-file', 'inv-excel-cat', 'inv-excel-mode'));
-    document.getElementById('btn-admin-excel-import').addEventListener('click', () => handleImportExcel('admin-excel-file', 'admin-excel-cat', 'admin-excel-mode'));
+    document.getElementById('btn-inv-excel-template').addEventListener('click', () => downloadExcelTemplate('inv-excel-user'));
+    document.getElementById('btn-admin-excel-template').addEventListener('click', () => downloadExcelTemplate('admin-excel-user'));
+    document.getElementById('btn-inv-excel-import').addEventListener('click', () => handleImportExcel('inv-excel-file', 'inv-excel-cat', 'inv-excel-mode', 'inv-excel-user'));
+    document.getElementById('btn-admin-excel-import').addEventListener('click', () => handleImportExcel('admin-excel-file', 'admin-excel-cat', 'admin-excel-mode', 'admin-excel-user'));
 
-    function exportFullInventoryExcel() {
+    function exportFullInventoryExcel(userSelectId) {
       if (typeof XLSX === 'undefined') {
         showToast('Se requiere conexión para exportar a Excel', 'warn');
         return;
       }
       const wb = XLSX.utils.book_new();
       const usedNames = new Set();
-      const rate = Number((state.settings && state.settings.rateBs) || 1);
-      const products = (state.products || []).slice().sort((a, b) =>
+      const target = getTargetExcelWorkspace(userSelectId);
+      const targetWs = target.ws;
+      const rate = Number((targetWs.settings && targetWs.settings.rateBs) || (state.settings && state.settings.rateBs) || 1);
+      const products = (targetWs.products || []).slice().sort((a, b) =>
         String(a.category || '').localeCompare(String(b.category || '')) ||
         String(a.name || '').localeCompare(String(b.name || ''))
       );
@@ -241,7 +277,7 @@
         sanitizeExcelSheetName('Inventario_Completo', usedNames)
       );
 
-      const cats = (state.categories && state.categories.length) ? state.categories : ['General'];
+      const cats = (targetWs.categories && targetWs.categories.length) ? targetWs.categories : ['General'];
       cats.forEach(cat => {
         const catRows = allRows.filter(r => String(r.Categoria).toLowerCase() === String(cat).toLowerCase());
         XLSX.utils.book_append_sheet(
@@ -259,5 +295,5 @@
       showToast(`Inventario exportado (${products.length} productos en ${cats.length} categorías)`);
     }
 
-    document.getElementById('btn-inv-excel-export-all')?.addEventListener('click', exportFullInventoryExcel);
-    document.getElementById('btn-admin-excel-export-all')?.addEventListener('click', exportFullInventoryExcel);
+    document.getElementById('btn-inv-excel-export-all')?.addEventListener('click', () => exportFullInventoryExcel('inv-excel-user'));
+    document.getElementById('btn-admin-excel-export-all')?.addEventListener('click', () => exportFullInventoryExcel('admin-excel-user'));

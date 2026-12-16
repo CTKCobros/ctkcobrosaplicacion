@@ -17,7 +17,7 @@
     const SUPABASE_DEFAULTS = {
       url: 'https://bpjjhxqqxwzwlysalhny.supabase.co',
       anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwampoeHFxeHd6d2x5c2FsaG55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODU4NjEsImV4cCI6MjExMjk2MTg2MX0.J6d19jEu34RUW1dyLHqxTwCGoYE0dWgcbh9bS4zGHlk',
-      storeCode: 'CTK-TIENDA-01',
+      storeCode: 'CTK-TIENDA-MASTER',
       syncKey: 'ctk2005',
       webVendorKey: 'CTK2027'
     };
@@ -96,7 +96,7 @@
       const cfg = getCloudCfg();
       const baseUrl = cleanSupaUrl(cfg.url);
       const apiKey = cleanAsciiInput(cfg.anonKey);
-      const storeCode = String(cfg.storeCode || 'CTK-TIENDA-01').trim().toUpperCase();
+      const masterCode = 'CTK-TIENDA-MASTER';
       if (!baseUrl || !apiKey) {
         if (!silent) showToast('Configura la URL y la Publishable/Anon Key de Supabase primero', 'warn');
         return;
@@ -105,9 +105,11 @@
       supaIsSyncing = true;
       try {
         const headers = buildSupaHeaders(apiKey);
-        const getRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(storeCode)}&select=*`, { headers });
-        if (getRes.ok) {
-          const rows = await getRes.json();
+
+        // 1. Sincronizar fila maestra CTK-TIENDA-MASTER (usuarios, licencias, claves admin y EmailJS)
+        const getMaster = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(masterCode)}&select=*`, { headers });
+        if (getMaster.ok) {
+          const rows = await getMaster.json();
           if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
             const remote = rows[0].payload;
             if (remote.syncKey && cfg.syncKey && remote.syncKey !== cfg.syncKey) {
@@ -115,31 +117,14 @@
               return;
             }
             if (Array.isArray(remote.users) && remote.users.length) {
-              const localMap = new Map((state.users || []).map(u => [u.username, u]));
-              remote.users.forEach(ru => { if (!localMap.has(ru.username)) state.users.push(ru); });
+              const localMap = new Map((state.users || []).map(u => [u.username.toLowerCase(), u]));
+              remote.users.forEach(ru => {
+                if (ru && ru.username && !localMap.has(ru.username.toLowerCase())) state.users.push(ru);
+              });
             }
             if (Array.isArray(remote.licenses) && remote.licenses.length) {
               const licMap = new Map((state.licenses || []).map(l => [l.key, l]));
               remote.licenses.forEach(rl => { if (!licMap.has(rl.key)) state.licenses.push(rl); });
-            }
-            if (Array.isArray(remote.sales) && remote.sales.length) {
-              const saleIds = new Set((state.sales || []).map(s => s.id));
-              remote.sales.forEach(rs => { if (!saleIds.has(rs.id)) state.sales.push(rs); });
-            }
-            if (Array.isArray(remote.clients) && remote.clients.length) {
-              state.clients = state.clients || [];
-              remote.clients.forEach(rc => {
-                const rDoc = String(rc.doc || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-                const rPhone = String(rc.phone || '').trim().replace(/[^0-9]/g, '');
-                const rName = String(rc.name || '').trim().replace(/\s+/g, ' ').toLowerCase();
-                const exists = state.clients.some(lc => {
-                  const lDoc = String(lc.doc || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-                  const lPhone = String(lc.phone || '').trim().replace(/[^0-9]/g, '');
-                  const lName = String(lc.name || '').trim().replace(/\s+/g, ' ').toLowerCase();
-                  return (rDoc && lDoc === rDoc) || (rPhone && lPhone === rPhone) || (rName && lName === rName);
-                });
-                if (!exists) state.clients.push(rc);
-              });
             }
             if (remote.emailJs && remote.emailJs.serviceId && remote.emailJs.templateId && remote.emailJs.publicKey) {
               state.settings.emailJs = { ...remote.emailJs };
@@ -148,29 +133,59 @@
           }
         }
 
-        const payload = {
-          syncKey: cfg.syncKey || '',
-          rateBs: state.settings.rateBs,
-          emailJs: state.settings.emailJs || null,
-          products: state.products || [],
-          users: state.users || [],
-          clients: state.clients || [],
-          licenses: state.licenses || [],
-          sales: state.sales || [],
-          updatedAt: new Date().toISOString()
-        };
+        if (typeof adminUnlocked !== 'undefined' && adminUnlocked) {
+          const masterPayload = {
+            syncKey: cfg.syncKey || '',
+            emailJs: state.settings.emailJs || null,
+            users: state.users || [],
+            licenses: state.licenses || [],
+            adminAuth: state.adminAuth || null,
+            updatedAt: new Date().toISOString()
+          };
+          const upMaster = await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
+            method: 'POST',
+            headers: { ...headers, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+            body: JSON.stringify({
+              store_code: masterCode,
+              sync_key: cfg.syncKey || '',
+              payload: masterPayload,
+              updated_at: new Date().toISOString()
+            })
+          });
+          if (!upMaster.ok) throw new Error('HTTP ' + upMaster.status);
+        }
 
-        const upRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
-          method: 'POST',
-          headers: { ...headers, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify({
-            store_code: storeCode,
-            sync_key: cfg.syncKey || '',
-            payload,
-            updated_at: new Date().toISOString()
-          })
-        });
-        if (!upRes.ok) throw new Error('HTTP ' + upRes.status);
+        // 2. Sincronizar fila independiente por cada usuario (CTK-TIENDA-USUARIO)
+        const usersToSync = (typeof adminUnlocked !== 'undefined' && adminUnlocked)
+          ? (state.users || [])
+          : (state.users || []).filter(u => String(u.username || '').toLowerCase() === String(state.activeWorkspaceOwner || 'ctkcobros').toLowerCase());
+
+        if (typeof syncLiveWorkspaceToStore === 'function') syncLiveWorkspaceToStore();
+        for (const usr of usersToSync) {
+          if (!usr || !usr.username) continue;
+          const ownerKey = usr.username.toLowerCase();
+          const uStoreCode = usr.storeCode || (typeof getUserStoreCode === 'function' ? getUserStoreCode(usr.username) : ('CTK-TIENDA-' + usr.username.toUpperCase()));
+          const ws = (state.userWorkspaces && state.userWorkspaces[ownerKey])
+            ? state.userWorkspaces[ownerKey]
+            : (typeof createBlankWorkspace === 'function' ? createBlankWorkspace(usr) : {});
+
+          const upUser = await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
+            method: 'POST',
+            headers: { ...headers, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+            body: JSON.stringify({
+              store_code: uStoreCode,
+              sync_key: cfg.syncKey || '',
+              payload: {
+                owner: usr.username,
+                storeCode: uStoreCode,
+                workspace: ws,
+                updatedAt: new Date().toISOString()
+              },
+              updated_at: new Date().toISOString()
+            })
+          });
+          if (!upUser.ok) throw new Error('HTTP ' + upUser.status);
+        }
 
         (state.users || []).forEach(u => { u.syncedToSupabase = true; });
         const now = new Date();
@@ -203,7 +218,7 @@
       const cfg = getCloudCfg();
       cfg.url = cleanSupaUrl(document.getElementById('supa-url').value);
       cfg.anonKey = cleanAsciiInput(document.getElementById('supa-key').value);
-      cfg.storeCode = (document.getElementById('supa-store-code').value.trim() || 'CTK-TIENDA-01').toUpperCase();
+      cfg.storeCode = (document.getElementById('supa-store-code').value.trim() || 'CTK-TIENDA-MASTER').toUpperCase();
       cfg.syncKey = document.getElementById('supa-sync-key').value.trim();
       cfg.webVendorKey = document.getElementById('supa-web-key').value.trim();
       cfg.autoSync = document.getElementById('supa-auto-sync').checked;
@@ -223,7 +238,7 @@
       const cfg = getCloudCfg();
       cfg.url = cleanSupaUrl(document.getElementById('supa-url').value);
       cfg.anonKey = cleanAsciiInput(document.getElementById('supa-key').value);
-      cfg.storeCode = (document.getElementById('supa-store-code').value.trim() || 'CTK-TIENDA-01').toUpperCase();
+      cfg.storeCode = (document.getElementById('supa-store-code').value.trim() || 'CTK-TIENDA-MASTER').toUpperCase();
       cfg.syncKey = document.getElementById('supa-sync-key').value.trim();
       saveState();
       syncWithSupabaseCloud(false);
@@ -237,7 +252,7 @@
       const box = document.getElementById('supa-diag-box');
       const baseUrl = cleanSupaUrl(document.getElementById('supa-url')?.value || getCloudCfg().url);
       const apiKey = cleanAsciiInput(document.getElementById('supa-key')?.value || getCloudCfg().anonKey);
-      const storeCode = String(document.getElementById('supa-store-code')?.value || getCloudCfg().storeCode || 'CTK-TIENDA-01').trim().toUpperCase();
+      const storeCode = String(document.getElementById('supa-store-code')?.value || getCloudCfg().storeCode || 'CTK-TIENDA-MASTER').trim().toUpperCase();
 
       if (!box) return;
       box.className = 'p-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-xs font-semibold';

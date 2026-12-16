@@ -28,7 +28,7 @@
         cloudSync: {
           url: 'https://bpjjhxqqxwzwlysalhny.supabase.co',
           anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwampoeHFxeHd6d2x5c2FsaG55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODU4NjEsImV4cCI6MjExMjk2MTg2MX0.J6d19jEu34RUW1dyLHqxTwCGoYE0dWgcbh9bS4zGHlk',
-          storeCode: 'CTK-TIENDA-01',
+          storeCode: 'CTK-TIENDA-MASTER',
           syncKey: 'ctk2005',
           webVendorKey: 'CTK2027',
           autoSync: false,
@@ -127,6 +127,9 @@
       sales: [],
       returns: [],
       accounting: [],
+      clients: [],
+      activeWorkspaceOwner: 'ctkcobros',
+      userWorkspaces: {}
     };
 
     let state = loadState();
@@ -153,6 +156,11 @@
       return role === 'administrador' || role === 'supervisor' || role === 'coordinador';
     }
 
+    function getUserStoreCode(username) {
+      const clean = String(username || 'CTKCOBROS').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      return 'CTK-TIENDA-' + (clean || 'USER');
+    }
+
     function saveActiveSession(tabOverride) {
       try {
         if (!activeSessionUser) return;
@@ -160,6 +168,7 @@
           user: activeSessionUser,
           adminUnlocked: !!adminUnlocked,
           supervisorUnlocked: !!supervisorUnlocked,
+          workspaceOwner: state.activeWorkspaceOwner || 'ctkcobros',
           tab: tabOverride || (typeof activeTab !== 'undefined' ? activeTab : 'pos')
         }));
       } catch (e) {}
@@ -222,6 +231,31 @@
           if (merged.uiConfig && Array.isArray(merged.uiConfig.menuItems) && !merged.uiConfig.menuItems.some(m => m.id === 'returns')) {
             merged.uiConfig.menuItems.splice(7, 0, { id: 'returns', label: 'Devoluciones', icon: 'rotate-ccw', type: 'builtin' });
           }
+          merged.userWorkspaces = (parsed.userWorkspaces && typeof parsed.userWorkspaces === 'object') ? parsed.userWorkspaces : {};
+          if (!merged.userWorkspaces.ctkcobros) {
+            const { emailJs, cloudSync, ...userSettings } = merged.settings || {};
+            merged.userWorkspaces.ctkcobros = {
+              settings: structuredClone(userSettings),
+              uiConfig: structuredClone(merged.uiConfig),
+              profile: structuredClone(merged.profile),
+              products: structuredClone(merged.products || []),
+              categories: structuredClone(merged.categories || base.categories),
+              sales: structuredClone(merged.sales || []),
+              returns: structuredClone(merged.returns || []),
+              accounting: structuredClone(merged.accounting || []),
+              clients: structuredClone(merged.clients || []),
+              cart: structuredClone(merged.cart || []),
+              discountPct: merged.discountPct || 0,
+              sellers: structuredClone(merged.sellers || base.sellers),
+              activeSeller: merged.activeSeller || '',
+              cuadreDeclared: structuredClone(merged.cuadreDeclared || {}),
+              paymentMethods: structuredClone(merged.paymentMethods || base.paymentMethods),
+              supervisor: null,
+              vendors: []
+            };
+          }
+          merged.users = (merged.users || []).map(u => ({ ...u, storeCode: u.storeCode || getUserStoreCode(u.username) }));
+          merged.activeWorkspaceOwner = merged.activeWorkspaceOwner || 'ctkcobros';
           return merged;
         }
       } catch (e) {}
@@ -245,7 +279,111 @@
       } catch (e) {}
     }
 
+    function createBlankWorkspace(ownerUser) {
+      const base = structuredClone(DEFAULT_STATE);
+      const { emailJs, cloudSync, ...userSettings } = base.settings;
+      const cc = String((ownerUser && ownerUser.countryCode) || 'VE').toUpperCase();
+      const ownerName = (ownerUser && (ownerUser.name || ownerUser.username)) || 'Mi Negocio';
+      userSettings.countryCode = cc;
+      userSettings.bizName = ownerName;
+      if (typeof getRegionByCode === 'function') {
+        const reg = getRegionByCode(cc);
+        if (reg) {
+          userSettings.rateBs = reg.rate;
+          userSettings.ivaRate = reg.taxRate;
+        }
+      }
+      return {
+        settings: userSettings,
+        uiConfig: structuredClone(base.uiConfig),
+        profile: { name: ownerName, doc: 'V-00000000', role: 'Cajero Principal', shift: 'Completo', contact: (ownerUser && ownerUser.email) || '' },
+        products: [],
+        categories: structuredClone(base.categories),
+        sales: [],
+        returns: [],
+        accounting: [],
+        clients: [],
+        cart: [],
+        discountPct: 0,
+        sellers: [ownerName],
+        activeSeller: ownerName,
+        cuadreDeclared: {},
+        paymentMethods: structuredClone(base.paymentMethods),
+        supervisor: null,
+        vendors: []
+      };
+    }
+
+    function syncLiveWorkspaceToStore() {
+      const owner = String(state.activeWorkspaceOwner || '').trim().toLowerCase();
+      if (!owner) return;
+      state.userWorkspaces = state.userWorkspaces || {};
+      const prev = state.userWorkspaces[owner] || {};
+      const { emailJs, cloudSync, ...userSettings } = state.settings || {};
+      state.userWorkspaces[owner] = {
+        ...prev,
+        settings: structuredClone(userSettings),
+        uiConfig: structuredClone(state.uiConfig || DEFAULT_STATE.uiConfig),
+        profile: structuredClone(state.profile || DEFAULT_STATE.profile),
+        products: state.products || [],
+        categories: state.categories || [],
+        sales: state.sales || [],
+        returns: state.returns || [],
+        accounting: state.accounting || [],
+        clients: state.clients || [],
+        cart: state.cart || [],
+        discountPct: state.discountPct || 0,
+        sellers: state.sellers || [],
+        activeSeller: state.activeSeller || '',
+        cuadreDeclared: state.cuadreDeclared || {},
+        paymentMethods: state.paymentMethods || [],
+        supervisor: prev.supervisor || null,
+        vendors: Array.isArray(prev.vendors) ? prev.vendors : []
+      };
+    }
+
+    function activateUserWorkspace(ownerKey, ownerUser) {
+      const key = String(ownerKey || 'ctkcobros').trim().toLowerCase();
+      if (state.activeWorkspaceOwner && state.activeWorkspaceOwner !== key) {
+        syncLiveWorkspaceToStore();
+      }
+      state.userWorkspaces = state.userWorkspaces || {};
+      if (!state.userWorkspaces[key]) {
+        state.userWorkspaces[key] = createBlankWorkspace(ownerUser || { username: key });
+      }
+      const ws = state.userWorkspaces[key];
+      state.activeWorkspaceOwner = key;
+      const globalEmailJs = state.settings && state.settings.emailJs ? state.settings.emailJs : structuredClone(DEFAULT_STATE.settings.emailJs);
+      const globalCloudSync = state.settings && state.settings.cloudSync ? state.settings.cloudSync : structuredClone(DEFAULT_STATE.settings.cloudSync);
+      state.settings = { ...(ws.settings || {}), emailJs: globalEmailJs, cloudSync: globalCloudSync };
+      state.uiConfig = ws.uiConfig || structuredClone(DEFAULT_STATE.uiConfig);
+      state.profile = ws.profile || structuredClone(DEFAULT_STATE.profile);
+      state.products = Array.isArray(ws.products) ? ws.products : [];
+      state.categories = Array.isArray(ws.categories) && ws.categories.length ? ws.categories : structuredClone(DEFAULT_STATE.categories);
+      state.sales = Array.isArray(ws.sales) ? ws.sales : [];
+      state.returns = Array.isArray(ws.returns) ? ws.returns : [];
+      state.accounting = Array.isArray(ws.accounting) ? ws.accounting : [];
+      state.clients = Array.isArray(ws.clients) ? ws.clients : [];
+      state.cart = Array.isArray(ws.cart) ? ws.cart : [];
+      state.discountPct = ws.discountPct || 0;
+      state.sellers = Array.isArray(ws.sellers) && ws.sellers.length ? ws.sellers : ['Vendedor General'];
+      state.activeSeller = ws.activeSeller || state.sellers[0] || 'Vendedor General';
+      state.cuadreDeclared = ws.cuadreDeclared || {};
+      state.paymentMethods = Array.isArray(ws.paymentMethods) && ws.paymentMethods.length ? ws.paymentMethods : structuredClone(DEFAULT_STATE.paymentMethods);
+      if (typeof applyCountryRegion === 'function') {
+        applyCountryRegion(state.settings.countryCode || 'VE', false);
+      }
+      if (typeof applyThemeColor === 'function') applyThemeColor((state.uiConfig && state.uiConfig.themeColor) || 'blue');
+      if (typeof applyAllSavedPatches === 'function') applyAllSavedPatches();
+      if (typeof renderHeader === 'function') renderHeader();
+      if (typeof renderDrawerMenu === 'function') renderDrawerMenu();
+      if (typeof renderPOS === 'function') renderPOS();
+      if (typeof renderInventory === 'function') renderInventory();
+      if (typeof renderSales === 'function') renderSales();
+    }
+
     function saveState() {
+      syncLiveWorkspaceToStore();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
@@ -2815,11 +2953,29 @@
       const u = document.getElementById('login-supervisor-user').value.trim();
       const p = document.getElementById('login-supervisor-pass').value.trim();
       const errEl = document.getElementById('login-supervisor-err');
-      const sup = state.supervisorAuth || { username: 'Srt01', password: 'Srt1234', email: 'ctkcobros.aplicacion@gmail.com', name: 'Supervisor / Coordinador', role: 'Supervisor' };
-      if (u.toLowerCase() === String(sup.username || '').toLowerCase() && p === sup.password) {
+      let matchedSup = null;
+      let matchedOwnerKey = 'ctkcobros';
+      const workspaces = state.userWorkspaces || {};
+      for (const [oKey, ws] of Object.entries(workspaces)) {
+        if (ws && ws.supervisor && String(ws.supervisor.username || '').toLowerCase() === u.toLowerCase() && ws.supervisor.password === p) {
+          matchedSup = ws.supervisor;
+          matchedOwnerKey = oKey;
+          break;
+        }
+      }
+      if (!matchedSup) {
+        const sup = state.supervisorAuth || { username: 'Srt01', password: 'Srt1234', email: 'ctkcobros.aplicacion@gmail.com', name: 'Supervisor / Coordinador', role: 'Supervisor' };
+        if (u.toLowerCase() === String(sup.username || '').toLowerCase() && p === sup.password) {
+          matchedSup = sup;
+          matchedOwnerKey = 'ctkcobros';
+        }
+      }
+      if (matchedSup) {
+        const ownerUserObj = (state.users || []).find(usr => usr.username.toLowerCase() === matchedOwnerKey);
+        activateUserWorkspace(matchedOwnerKey, ownerUserObj);
         adminUnlocked = false;
         supervisorUnlocked = true;
-        activeSessionUser = { username: sup.username, password: sup.password, name: sup.name || 'Supervisor / Coordinador', role: 'Supervisor', email: sup.email };
+        activeSessionUser = { username: matchedSup.username, password: matchedSup.password, name: matchedSup.name || 'Supervisor / Coordinador', role: 'Supervisor', email: matchedSup.email, ownerKey: matchedOwnerKey, licenseKey: (ownerUserObj && ownerUserObj.licenseKey) || '' };
         state.profile.name = activeSessionUser.name;
         state.profile.role = 'Supervisor';
         saveState();
@@ -2883,14 +3039,27 @@
         showToast('La nueva contraseña debe tener al menos 4 caracteres', 'warn');
         return;
       }
-      state.supervisorAuth = {
-        ...(state.supervisorAuth || {}),
-        name,
-        username,
-        email,
-        role: 'Supervisor',
-        password: newPass || (state.supervisorAuth && state.supervisorAuth.password) || 'Srt1234'
-      };
+      const wsOwner = (activeSessionUser && activeSessionUser.ownerKey) || state.activeWorkspaceOwner || 'ctkcobros';
+      if (wsOwner && wsOwner !== 'ctkcobros' && state.userWorkspaces && state.userWorkspaces[wsOwner]) {
+        const prevSup = state.userWorkspaces[wsOwner].supervisor || {};
+        state.userWorkspaces[wsOwner].supervisor = {
+          ...prevSup,
+          name,
+          username,
+          email,
+          role: 'Supervisor',
+          password: newPass || prevSup.password || '1234'
+        };
+      } else {
+        state.supervisorAuth = {
+          ...(state.supervisorAuth || {}),
+          name,
+          username,
+          email,
+          role: 'Supervisor',
+          password: newPass || (state.supervisorAuth && state.supervisorAuth.password) || 'Srt1234'
+        };
+      }
       if (supervisorUnlocked && activeSessionUser) {
         activeSessionUser.name = name;
         activeSessionUser.username = username;
@@ -3031,13 +3200,36 @@
       const p = document.getElementById('login-pass').value.trim();
       const errEl = document.getElementById('login-error');
 
-      const matched = (state.users || []).find(usr => usr.username === u && usr.password === p)
-        || (state.auth && state.auth.username && state.auth.password && u === state.auth.username && p === state.auth.password ? { name: state.profile.name, role: state.profile.role } : null);
+      let matched = (state.users || []).find(usr => usr.username.toLowerCase() === u.toLowerCase() && usr.password === p);
+      let matchedOwnerKey = matched ? matched.username.toLowerCase() : null;
+      let isWorkspaceVendor = false;
+
+      if (!matched) {
+        const workspaces = state.userWorkspaces || {};
+        for (const [oKey, ws] of Object.entries(workspaces)) {
+          const ven = (ws && Array.isArray(ws.vendors)) ? ws.vendors.find(v => String(v.username || '').toLowerCase() === u.toLowerCase() && v.password === p) : null;
+          if (ven) {
+            const ownerUsr = (state.users || []).find(usr => usr.username.toLowerCase() === oKey);
+            matched = { ...ven, ownerKey: oKey, licenseKey: (ownerUsr && ownerUsr.licenseKey) || '', countryCode: (ownerUsr && ownerUsr.countryCode) || (ws.settings && ws.settings.countryCode) || 'VE' };
+            matchedOwnerKey = oKey;
+            isWorkspaceVendor = true;
+            break;
+          }
+        }
+      }
+
+      if (!matched && state.auth && state.auth.username && state.auth.password && u === state.auth.username && p === state.auth.password) {
+        matched = { username: state.auth.username, name: state.profile.name, role: state.profile.role };
+        matchedOwnerKey = 'ctkcobros';
+      }
 
       if (matched) {
         errEl.classList.add('hidden');
         adminUnlocked = false;
-        activeSessionUser = matched;
+        supervisorUnlocked = false;
+        const ownerUsrObj = (state.users || []).find(usr => usr.username.toLowerCase() === matchedOwnerKey) || matched;
+        activateUserWorkspace(matchedOwnerKey || 'ctkcobros', ownerUsrObj);
+        activeSessionUser = { ...matched, ownerKey: matchedOwnerKey || 'ctkcobros' };
         if (matched.name) state.profile.name = matched.name;
         if (matched.role) state.profile.role = matched.role;
         const defaultUserSeller = matched.name || matched.username || state.profile.name;
@@ -3046,7 +3238,7 @@
           if (!state.sellers.includes(defaultUserSeller)) state.sellers.unshift(defaultUserSeller);
           state.activeSeller = defaultUserSeller;
         }
-        if (matched.countryCode && typeof applyCountryRegion === 'function') {
+        if (matched.countryCode && typeof applyCountryRegion === 'function' && !isWorkspaceVendor) {
           const changedCountry = state.settings.countryCode !== matched.countryCode;
           applyCountryRegion(matched.countryCode, changedCountry);
         }
@@ -3119,6 +3311,7 @@
         name,
         role: 'Cajero',
         licenseKey: '',
+        storeCode: getUserStoreCode(username),
         countryCode,
         registeredAt: new Date().toISOString(),
         syncedToSupabase: false
@@ -4962,7 +5155,86 @@
       document.getElementById('form-activate-premium').reset();
       document.getElementById('modal-activate-premium').classList.replace('flex', 'hidden');
       updatePremiumLockUI();
-      showToast('¡Licencia Premium activada! Todas las funciones desbloqueadas');
+      showToast('¡Licencia Premium activada! Ahora registra tu Supervisor y Vendedor independiente');
+      if (typeof openUserTeamModal === 'function') openUserTeamModal();
+    });
+
+    function openUserTeamModal() {
+      const modal = document.getElementById('modal-register-user-team');
+      if (!modal) return;
+      const ownerKey = (activeSessionUser && activeSessionUser.ownerKey) || state.activeWorkspaceOwner || 'ctkcobros';
+      state.userWorkspaces = state.userWorkspaces || {};
+      const ws = state.userWorkspaces[ownerKey] || createBlankWorkspace(activeSessionUser);
+      const sup = ws.supervisor || {};
+      const ven = (Array.isArray(ws.vendors) && ws.vendors[0]) ? ws.vendors[0] : {};
+      document.getElementById('team-sup-name').value = sup.name || '';
+      document.getElementById('team-sup-user').value = sup.username || '';
+      document.getElementById('team-sup-email').value = sup.email || '';
+      document.getElementById('team-sup-pass').value = sup.password || '';
+      document.getElementById('team-ven-name').value = ven.name || '';
+      document.getElementById('team-ven-user').value = ven.username || '';
+      document.getElementById('team-ven-pass').value = ven.password || '';
+      document.getElementById('team-reg-err').classList.add('hidden');
+      modal.classList.replace('hidden', 'flex');
+    }
+
+    document.getElementById('btn-open-user-team')?.addEventListener('click', openUserTeamModal);
+    document.getElementById('btn-close-user-team')?.addEventListener('click', () => {
+      document.getElementById('modal-register-user-team')?.classList.replace('flex', 'hidden');
+    });
+    document.getElementById('btn-skip-user-team')?.addEventListener('click', () => {
+      document.getElementById('modal-register-user-team')?.classList.replace('flex', 'hidden');
+    });
+
+    document.getElementById('form-register-user-team')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const supName = document.getElementById('team-sup-name').value.trim();
+      const supUser = document.getElementById('team-sup-user').value.trim();
+      const supEmail = document.getElementById('team-sup-email').value.trim().toLowerCase();
+      const supPass = document.getElementById('team-sup-pass').value.trim();
+      const venName = document.getElementById('team-ven-name').value.trim();
+      const venUser = document.getElementById('team-ven-user').value.trim();
+      const venPass = document.getElementById('team-ven-pass').value.trim();
+      const errEl = document.getElementById('team-reg-err');
+
+      if (!supUser || !supPass || !venUser || !venPass) {
+        errEl.textContent = 'Completa usuario y contraseña tanto para el Supervisor como para el Vendedor.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (supUser.toLowerCase() === venUser.toLowerCase()) {
+        errEl.textContent = 'El usuario del Supervisor y el del Vendedor deben ser diferentes.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const ownerKey = (activeSessionUser && activeSessionUser.ownerKey) || state.activeWorkspaceOwner || 'ctkcobros';
+      state.userWorkspaces = state.userWorkspaces || {};
+      if (!state.userWorkspaces[ownerKey]) state.userWorkspaces[ownerKey] = createBlankWorkspace(activeSessionUser);
+      const ws = state.userWorkspaces[ownerKey];
+
+      ws.supervisor = {
+        name: supName || 'Supervisor',
+        username: supUser,
+        email: supEmail || '',
+        password: supPass,
+        role: 'Supervisor'
+      };
+      const vNameFinal = venName || venUser;
+      ws.vendors = [{
+        name: vNameFinal,
+        username: venUser,
+        password: venPass,
+        role: 'Vendedor'
+      }];
+      state.sellers = state.sellers || [];
+      if (!state.sellers.includes(vNameFinal)) state.sellers.push(vNameFinal);
+      ws.sellers = state.sellers;
+
+      saveState();
+      if (typeof renderSellerSelectors === 'function') renderSellerSelectors();
+      document.getElementById('modal-register-user-team').classList.replace('flex', 'hidden');
+      showToast('Supervisor y Vendedor independientes guardados');
     });
 
     // Bloquea cualquier acción operativa en <main> si no hay licencia activa (solo deja navegar o activar)
@@ -5090,6 +5362,8 @@
         if (savedSessRaw) {
           const savedSess = JSON.parse(savedSessRaw);
           if (savedSess && savedSess.user && savedSess.user.username) {
+            const rOwner = savedSess.workspaceOwner || savedSess.user.ownerKey || (savedSess.adminUnlocked ? 'ctkcobros' : savedSess.user.username.toLowerCase());
+            activateUserWorkspace(rOwner, savedSess.user);
             activeSessionUser = savedSess.user;
             adminUnlocked = !!savedSess.adminUnlocked;
             supervisorUnlocked = !!savedSess.supervisorUnlocked;

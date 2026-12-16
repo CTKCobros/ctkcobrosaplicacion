@@ -18,18 +18,27 @@
       lucide.createIcons();
     }
 
+    function getInspectedUserWorkspace(usr) {
+      const ownerKey = String((usr && usr.username) || inspectedUsername || 'ctkcobros').trim().toLowerCase();
+      const activeOwner = String(state.activeWorkspaceOwner || 'ctkcobros').trim().toLowerCase();
+      if (ownerKey === activeOwner) return { ownerKey, isLive: true, ws: state };
+      state.userWorkspaces = state.userWorkspaces || {};
+      if (!state.userWorkspaces[ownerKey] && typeof createBlankWorkspace === 'function') {
+        state.userWorkspaces[ownerKey] = createBlankWorkspace(usr || { username: ownerKey });
+      }
+      return { ownerKey, isLive: false, ws: state.userWorkspaces[ownerKey] || { sales: [], products: [] } };
+    }
+
     function renderInspectUserSales() {
       const usr = (state.users || []).find(u => u.username === inspectedUsername);
       if (!usr) return;
-      const showAll = document.getElementById('insp-show-all-sales').checked;
-      const salesList = (state.sales || []).filter(s => {
-        if (showAll) return true;
-        return (s.cashierUsername && s.cashierUsername.toLowerCase() === usr.username.toLowerCase()) ||
-               (s.cashier && usr.name && s.cashier.toLowerCase() === usr.name.toLowerCase());
-      });
+      const target = getInspectedUserWorkspace(usr);
+      const ws = target.ws;
+      ws.sales = Array.isArray(ws.sales) ? ws.sales : [];
+      const salesList = ws.sales;
       const box = document.getElementById('insp-user-sales-list');
       if (salesList.length === 0) {
-        box.innerHTML = `<p class="p-3 text-center text-slate-400 bg-slate-50 rounded-xl border border-slate-100">Este usuario aún no tiene ventas registradas (marca "Ver todas las ventas" si deseas revisar las de caja general).</p>`;
+        box.innerHTML = `<p class="p-3 text-center text-slate-400 bg-slate-50 rounded-xl border border-slate-100">Este usuario aún no tiene ventas registradas.</p>`;
         return;
       }
       box.innerHTML = salesList.map(s => {
@@ -52,7 +61,7 @@
 
       box.querySelectorAll('.btn-insp-edit-sale').forEach(btn => {
         btn.addEventListener('click', () => {
-          const s = state.sales.find(x => x.id === btn.dataset.inspEditSale);
+          const s = ws.sales.find(x => x.id === btn.dataset.inspEditSale);
           if (!s) return;
           document.getElementById('edit-sale-id').value = s.id;
           document.getElementById('edit-sale-num').textContent = '#' + s.number;
@@ -64,14 +73,14 @@
 
       box.querySelectorAll('.btn-insp-void-sale').forEach(btn => {
         btn.addEventListener('click', () => {
-          const idx = state.sales.findIndex(x => x.id === btn.dataset.inspVoidSale);
+          const idx = ws.sales.findIndex(x => x.id === btn.dataset.inspVoidSale);
           if (idx === -1) return;
-          const sale = state.sales[idx];
+          const sale = ws.sales[idx];
           (sale.items || []).forEach(it => {
-            const pr = state.products.find(x => x.id === it.productId);
+            const pr = (ws.products || []).find(x => x.id === it.productId);
             if (pr) pr.stock += it.qty;
           });
-          state.sales.splice(idx, 1);
+          ws.sales.splice(idx, 1);
           saveState();
           renderInspectUserSales();
           renderAdmin();
@@ -105,7 +114,18 @@
       renderInspectUserSales();
     });
 
-    document.getElementById('insp-show-all-sales')?.addEventListener('change', renderInspectUserSales);
+    document.getElementById('btn-insp-clear-sales')?.addEventListener('click', () => {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      if (!usr) return;
+      const target = getInspectedUserWorkspace(usr);
+      target.ws.sales = [];
+      if (target.isLive) state.sales = [];
+      saveState();
+      renderInspectUserSales();
+      if (typeof renderSales === 'function') renderSales();
+      if (typeof renderAdmin === 'function') renderAdmin();
+      showToast(`Ventas de ${usr.name || usr.username} eliminadas`);
+    });
 
     document.getElementById('btn-insp-save-user')?.addEventListener('click', () => {
       const usr = (state.users || []).find(u => u.username === inspectedUsername);
@@ -128,8 +148,12 @@
       adminSupportReturnBackup = {
         user: activeSessionUser,
         adminUnlocked,
-        supervisorUnlocked
+        supervisorUnlocked,
+        workspaceOwner: state.activeWorkspaceOwner || 'ctkcobros'
       };
+      if (typeof activateUserWorkspace === 'function') {
+        activateUserWorkspace(usr.username.toLowerCase(), usr);
+      }
       activeSessionUser = { ...usr };
       state.profile.name = usr.name || usr.username;
       document.getElementById('modal-admin-inspect-user').classList.replace('flex', 'hidden');
@@ -146,6 +170,9 @@
 
     document.getElementById('btn-exit-admin-support')?.addEventListener('click', () => {
       if (adminSupportReturnBackup) {
+        if (typeof activateUserWorkspace === 'function' && adminSupportReturnBackup.workspaceOwner) {
+          activateUserWorkspace(adminSupportReturnBackup.workspaceOwner);
+        }
         activeSessionUser = adminSupportReturnBackup.user;
         adminUnlocked = adminSupportReturnBackup.adminUnlocked;
         supervisorUnlocked = adminSupportReturnBackup.supervisorUnlocked;
