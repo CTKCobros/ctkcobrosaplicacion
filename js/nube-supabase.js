@@ -205,12 +205,27 @@
       }
     }
 
+    async function deleteSupabaseUserRow(uStoreCode) {
+      const cfg = getCloudCfg();
+      const baseUrl = cleanSupaUrl(cfg.url);
+      const apiKey = cleanAsciiInput(cfg.anonKey);
+      if (!baseUrl || !apiKey || !uStoreCode) return;
+      try {
+        const headers = buildSupaHeaders(apiKey);
+        await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(uStoreCode)}`, {
+          method: 'DELETE',
+          headers
+        });
+        await syncWithSupabaseCloud(true);
+      } catch (e) {}
+    }
+
     function initSupabaseCloudSync() {
       renderSupabaseSettingsUI();
       if (supaAutoTimer) clearInterval(supaAutoTimer);
       const cfg = getCloudCfg();
       if (cfg.autoSync === true && cfg.url && cfg.anonKey) {
-        supaAutoTimer = setInterval(() => syncWithSupabaseCloud(true), 180000);
+        supaAutoTimer = setInterval(() => syncWithSupabaseCloud(true), 10000);
       }
     }
 

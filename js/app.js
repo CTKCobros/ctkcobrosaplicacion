@@ -3911,12 +3911,7 @@
         });
       });
       document.querySelectorAll('.btn-del-user').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.users = state.users.filter(u => u.username !== btn.dataset.delUser);
-          saveState();
-          renderAdmin();
-          showToast('Usuario eliminado de la base de datos');
-        });
+        btn.addEventListener('click', () => openDeleteUserCountdownModal(btn.dataset.delUser));
       });
 
       const tbody = document.getElementById('admin-sales-body');
@@ -5157,6 +5152,79 @@
       updatePremiumLockUI();
       showToast('¡Licencia Premium activada! Ahora registra tu Supervisor y Vendedor independiente');
       if (typeof openUserTeamModal === 'function') openUserTeamModal();
+    });
+
+    let pendingDeleteUsername = null;
+    let delUserTimer = null;
+
+    function closeDeleteUserCountdownModal() {
+      if (delUserTimer) { clearInterval(delUserTimer); delUserTimer = null; }
+      pendingDeleteUsername = null;
+      document.getElementById('modal-confirm-delete-user')?.classList.replace('flex', 'hidden');
+    }
+
+    function openDeleteUserCountdownModal(username) {
+      const usr = (state.users || []).find(u => u.username === username);
+      if (!usr) return;
+      pendingDeleteUsername = usr.username;
+      const storeCode = usr.storeCode || (typeof getUserStoreCode === 'function' ? getUserStoreCode(usr.username) : ('CTK-TIENDA-' + usr.username.toUpperCase()));
+      document.getElementById('del-user-target-label').textContent = `${usr.name || usr.username} (${usr.username})`;
+      document.getElementById('del-user-store-label').textContent = storeCode;
+
+      const confirmBtn = document.getElementById('btn-confirm-del-user');
+      const countText = document.getElementById('del-user-countdown-text');
+      let secs = 8;
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = `Eliminar (${secs}s)`;
+      countText.textContent = `Límite de seguridad: espera ${secs} segundos para eliminar...`;
+
+      if (delUserTimer) clearInterval(delUserTimer);
+      document.getElementById('modal-confirm-delete-user').classList.replace('hidden', 'flex');
+
+      delUserTimer = setInterval(() => {
+        secs--;
+        if (secs > 0) {
+          confirmBtn.textContent = `Eliminar (${secs}s)`;
+          countText.textContent = `Límite de seguridad: espera ${secs} segundos para eliminar...`;
+        } else {
+          clearInterval(delUserTimer);
+          delUserTimer = null;
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = 'Eliminar Todo';
+          countText.textContent = 'Ya puedes confirmar la eliminación definitiva.';
+        }
+      }, 1000);
+    }
+
+    document.getElementById('btn-close-del-user-modal')?.addEventListener('click', closeDeleteUserCountdownModal);
+    document.getElementById('btn-cancel-del-user')?.addEventListener('click', closeDeleteUserCountdownModal);
+    document.getElementById('btn-confirm-del-user')?.addEventListener('click', () => {
+      if (!pendingDeleteUsername) return;
+      const usr = (state.users || []).find(u => u.username === pendingDeleteUsername);
+      if (!usr) { closeDeleteUserCountdownModal(); return; }
+      const ownerKey = usr.username.toLowerCase();
+      const uStoreCode = usr.storeCode || (typeof getUserStoreCode === 'function' ? getUserStoreCode(usr.username) : ('CTK-TIENDA-' + usr.username.toUpperCase()));
+
+      state.users = (state.users || []).filter(u => u.username.toLowerCase() !== ownerKey);
+      if (state.userWorkspaces && state.userWorkspaces[ownerKey]) {
+        delete state.userWorkspaces[ownerKey];
+      }
+      if (Array.isArray(state.licenses)) {
+        state.licenses = state.licenses.filter(l => {
+          const sameKey = usr.licenseKey && l.key === usr.licenseKey;
+          const sameOwner = l.assignedTo && (l.assignedTo.toLowerCase() === (usr.name || '').toLowerCase() || l.assignedTo.toLowerCase() === ownerKey);
+          return !sameKey && !sameOwner;
+        });
+      }
+      if (state.activeWorkspaceOwner === ownerKey && typeof activateUserWorkspace === 'function') {
+        activateUserWorkspace('ctkcobros');
+      }
+      saveState();
+      closeDeleteUserCountdownModal();
+      renderAdmin();
+      if (typeof syncExcelCategoryDropdowns === 'function') syncExcelCategoryDropdowns();
+      if (typeof deleteSupabaseUserRow === 'function') deleteSupabaseUserRow(uStoreCode);
+      showToast(`Usuario ${usr.username}, sus datos y su fila en Supabase eliminados`);
     });
 
     function openUserTeamModal() {
