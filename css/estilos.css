@@ -49,3 +49,54 @@ body {
       white-space: nowrap;
       letter-spacing: 0.05em;
     }
+
+    /* Temas visuales adicionales */
+    body.theme-emerald { background: linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 100%) !important; color: #064e3b; }
+    body.theme-emerald #main-header { background: linear-gradient(90deg, #064e3b 0%, #047857 100%) !important; color: #ffffff !important; }
+    body.theme-amber { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important; color: #451a03; }
+    body.theme-amber #main-header { background: linear-gradient(90deg, #78350f 0%, #b45309 100%) !important; color: #ffffff !important; }
+    body.theme-rose { background: linear-gradient(135deg, #fff1f2 0%, #fdf2f8 100%) !important; color: #4c0519; }
+    body.theme-rose #main-header { background: linear-gradient(90deg, #881337 0%, #be123c 100%) !important; color: #ffffff !important; }
+    body.theme-ocean { background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%) !important; color: #0c4a6e; }
+    body.theme-ocean #main-header { background: linear-gradient(90deg, #0c4a6e 0%, #0284c7 100%) !important; color: #ffffff !important; }
+
+    /* Temas visuales para el panel de Métodos de Pago */
+    #chk-payment-panel.pay-theme-emerald-pos {
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border-color: #6ee7b7;
+      color: #064e3b;
+    }
+    #chk-payment-panel.pay-theme-emerald-pos #btn-add-payment {
+      background-color: #059669;
+    }
+    #chk-payment-panel.pay-theme-midnight {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border-color: #334155;
+      color: #f8fafc;
+    }
+    #chk-payment-panel.pay-theme-midnight label { color: #cbd5e1; }
+    #chk-payment-panel.pay-theme-midnight select,
+    #chk-payment-panel.pay-theme-midnight input {
+      background-color: #0f172a;
+      color: #f8fafc;
+      border-color: #475569;
+    }
+    #chk-payment-panel.pay-theme-midnight #btn-add-payment {
+      background-color: #0284c7;
+    }
+    #chk-payment-panel.pay-theme-royal {
+      background: linear-gradient(135deg, #eff6ff 0%, #e0e7ff 100%);
+      border-color: #93c5fd;
+      color: #1e3a8a;
+    }
+    #chk-payment-panel.pay-theme-royal #btn-add-payment {
+      background-color: #2563eb;
+    }
+    #chk-payment-panel.pay-theme-sunset {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border-color: #fcd34d;
+      color: #78350f;
+    }
+    #chk-payment-panel.pay-theme-sunset #btn-add-payment {
+      background-color: #d97706;
+    }
