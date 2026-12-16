@@ -46,6 +46,16 @@
       }
     }
 
+    function cleanAsciiInput(val) {
+      return String(val || '').replace(/[^\x21-\x7E]/g, '');
+    }
+
+    function cleanSupaUrl(val) {
+      let u = cleanAsciiInput(val).replace(/\/+$/, '');
+      if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u;
+      return u;
+    }
+
     function buildSupaHeaders(apiKey, extra = {}) {
       const headers = { 'apikey': apiKey, 'Content-Type': 'application/json', ...extra };
       if (apiKey && !apiKey.startsWith('sb_publishable_')) {
@@ -56,8 +66,8 @@
 
     async function syncWithSupabaseCloud(silent = false) {
       const cfg = getCloudCfg();
-      const baseUrl = String(cfg.url || '').trim().replace(/\/+$/, '');
-      const apiKey = String(cfg.anonKey || '').trim();
+      const baseUrl = cleanSupaUrl(cfg.url);
+      const apiKey = cleanAsciiInput(cfg.anonKey);
       const storeCode = String(cfg.storeCode || 'CTK-TIENDA-01').trim().toUpperCase();
       if (!baseUrl || !apiKey) {
         if (!silent) showToast('Configura la URL y la Publishable/Anon Key de Supabase primero', 'warn');
@@ -143,8 +153,8 @@
 
     document.getElementById('btn-supa-save')?.addEventListener('click', () => {
       const cfg = getCloudCfg();
-      cfg.url = document.getElementById('supa-url').value.trim();
-      cfg.anonKey = document.getElementById('supa-key').value.trim();
+      cfg.url = cleanSupaUrl(document.getElementById('supa-url').value);
+      cfg.anonKey = cleanAsciiInput(document.getElementById('supa-key').value);
       cfg.storeCode = (document.getElementById('supa-store-code').value.trim() || 'CTK-TIENDA-01').toUpperCase();
       cfg.syncKey = document.getElementById('supa-sync-key').value.trim();
       cfg.webVendorKey = document.getElementById('supa-web-key').value.trim();
@@ -163,8 +173,8 @@
 
     document.getElementById('btn-supa-sync-now')?.addEventListener('click', () => {
       const cfg = getCloudCfg();
-      cfg.url = document.getElementById('supa-url').value.trim();
-      cfg.anonKey = document.getElementById('supa-key').value.trim();
+      cfg.url = cleanSupaUrl(document.getElementById('supa-url').value);
+      cfg.anonKey = cleanAsciiInput(document.getElementById('supa-key').value);
       cfg.storeCode = (document.getElementById('supa-store-code').value.trim() || 'CTK-TIENDA-01').toUpperCase();
       cfg.syncKey = document.getElementById('supa-sync-key').value.trim();
       saveState();
@@ -177,8 +187,8 @@
 
     async function testSupabaseConnection() {
       const box = document.getElementById('supa-diag-box');
-      const baseUrl = String(document.getElementById('supa-url')?.value || getCloudCfg().url || '').trim().replace(/\/+$/, '');
-      const apiKey = String(document.getElementById('supa-key')?.value || getCloudCfg().anonKey || '').trim();
+      const baseUrl = cleanSupaUrl(document.getElementById('supa-url')?.value || getCloudCfg().url);
+      const apiKey = cleanAsciiInput(document.getElementById('supa-key')?.value || getCloudCfg().anonKey);
       const storeCode = String(document.getElementById('supa-store-code')?.value || getCloudCfg().storeCode || 'CTK-TIENDA-01').trim().toUpperCase();
 
       if (!box) return;
@@ -189,6 +199,11 @@
       if (!baseUrl || !apiKey) {
         box.className = 'p-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-semibold';
         box.textContent = '⚠ Falta la Project URL o la Publishable / Anon Key de Supabase.';
+        return;
+      }
+      if (apiKey.length < 25) {
+        box.className = 'p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-semibold';
+        box.textContent = `✕ La clave API está incompleta (solo tiene ${apiKey.length} caracteres). Cópiala completa desde Supabase.`;
         return;
       }
 
