@@ -1359,7 +1359,7 @@
         </div>
         <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
           <input id="supa-auto-sync" type="checkbox" class="rounded text-emerald-600" />
-          <span>Sincronizar automáticamente con la nube cada 3 minutos (sube catálogo y baja ventas web)</span>
+          <span>Sincronizar automáticamente con la nube cada 10 segundos (respaldo y ventas)</span>
         </label>
         <div class="space-y-0.5 text-[11px] text-slate-500 font-medium">
           <p id="supa-sync-status">Última sincronización Supabase: Sin sincronizar | Movimientos pendientes en cola: 0</p>
@@ -2291,6 +2291,34 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CONFIRMAR ELIMINACIÓN DE USUARIO (8 SEGUNDOS) ==================== -->
+  <div id="modal-confirm-delete-user" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[75] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-rose-200 overflow-hidden">
+      <div class="p-4 bg-rose-600 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Eliminar Usuario y Todos sus Datos</h3>
+          <p class="text-[11px] text-rose-100">Esta acción borra todo en local y en Supabase</p>
+        </div>
+        <button id="btn-close-del-user-modal" type="button" class="p-1 rounded-lg hover:bg-white/15 text-white">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-1">
+          <p>Usuario a eliminar: <strong id="del-user-target-label" class="font-mono"></strong></p>
+          <p>Se borrará su <strong>inventario, ventas, clientes, supervisor, vendedor, claves, licencia</strong> y su registro <strong id="del-user-store-label" class="font-mono"></strong> en Supabase.</p>
+        </div>
+        <p class="text-center font-bold text-slate-700" id="del-user-countdown-text">Espera 8 segundos para habilitar el borrado...</p>
+        <div class="flex gap-2">
+          <button id="btn-cancel-del-user" type="button" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl">
+            Cancelar
+          </button>
+          <button id="btn-confirm-del-user" type="button" disabled class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold rounded-xl transition">
+            Eliminar (8s)
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
