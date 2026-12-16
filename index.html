@@ -646,6 +646,14 @@
             </button>
           </div>
         </div>
+        <div id="inv-excel-user-wrap" class="hidden">
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Usuario destino (Inventario Independiente)</label>
+          <select id="inv-excel-user" class="w-full px-3 py-2 text-xs bg-blue-50 border border-blue-200 rounded-xl font-semibold text-blue-900"></select>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Usuario Registrado (Importar / Exportar su Inventario)</label>
+          <select id="admin-excel-user" class="w-full px-3 py-2 text-xs bg-blue-50 border border-blue-200 rounded-xl font-semibold text-blue-900"></select>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
           <div>
             <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Categoría por defecto</label>
@@ -654,6 +662,7 @@
           <div>
             <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Si el código ya existe</label>
             <select id="inv-excel-mode" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+              <option value="append">Anexar al inventario (sumar stock y agregar nuevos)</option>
               <option value="upsert">Actualizar producto y sumar/fijar datos</option>
               <option value="add_only">Omitir existentes (solo nuevos)</option>
             </select>
@@ -998,7 +1007,10 @@
             <input id="prof-contact" type="text" placeholder="Ej. 0414-0000000 / correo@ejemplo.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
           </div>
         </div>
-        <div class="pt-2 border-t border-slate-100 flex justify-end">
+        <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-open-user-team" type="button" class="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-xs rounded-xl transition">
+            Mi Equipo Independiente (Supervisor y Vendedor)
+          </button>
           <button id="btn-save-profile" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl transition">
             Guardar Perfil
           </button>
@@ -1639,6 +1651,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
           <div>
             <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Si el código ya existe</label>
             <select id="admin-excel-mode" class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+              <option value="append">Anexar al inventario (sumar stock y agregar nuevos)</option>
               <option value="upsert">Actualizar producto existente</option>
               <option value="add_only">Solo agregar productos nuevos</option>
             </select>
@@ -2238,6 +2251,49 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
     </div>
   </div>
 
+  <!-- ==================== MODAL: REGISTRAR SUPERVISOR Y VENDEDOR INDEPENDIENTE ==================== -->
+  <div id="modal-register-user-team" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-[68] hidden items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-4">
+      <div class="p-4 bg-gradient-to-r from-indigo-900 to-blue-900 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Equipo Independiente de Tu Cuenta</h3>
+          <p class="text-[11px] text-blue-200">Registra tu propio Supervisor/Coordinador y Vendedor (datos 100% independientes)</p>
+        </div>
+        <button id="btn-close-user-team" type="button" class="p-1.5 rounded-lg hover:bg-white/15 text-white">✕</button>
+      </div>
+      <form id="form-register-user-team" class="p-4 space-y-4">
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2.5">
+          <p class="text-xs font-bold text-indigo-900">1. Supervisor / Coordinador de este usuario</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="team-sup-name" type="text" placeholder="Nombre del Supervisor" class="px-3 py-2 text-xs bg-white border border-indigo-200 rounded-xl" />
+            <input id="team-sup-user" type="text" placeholder="Usuario Supervisor (ej. sup_tienda)" class="px-3 py-2 text-xs bg-white border border-indigo-200 rounded-xl" />
+            <input id="team-sup-email" type="email" placeholder="Correo Gmail del Supervisor" class="px-3 py-2 text-xs bg-white border border-indigo-200 rounded-xl" />
+            <input id="team-sup-pass" type="password" placeholder="Contraseña Supervisor" class="px-3 py-2 text-xs bg-white border border-indigo-200 rounded-xl" />
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+          <p class="text-xs font-bold text-emerald-900">2. Vendedor / Cajero de este usuario</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="team-ven-name" type="text" placeholder="Nombre del Vendedor" class="sm:col-span-2 px-3 py-2 text-xs bg-white border border-emerald-200 rounded-xl" />
+            <input id="team-ven-user" type="text" placeholder="Usuario Vendedor (ej. vend_caja1)" class="px-3 py-2 text-xs bg-white border border-emerald-200 rounded-xl" />
+            <input id="team-ven-pass" type="password" placeholder="Contraseña Vendedor" class="px-3 py-2 text-xs bg-white border border-emerald-200 rounded-xl" />
+          </div>
+        </div>
+
+        <p id="team-reg-err" class="hidden text-xs font-semibold text-rose-600"></p>
+        <div class="flex gap-2">
+          <button id="btn-skip-user-team" type="button" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl">
+            Configurar después
+          </button>
+          <button type="submit" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl">
+            Guardar Equipo
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: ACTIVAR LICENCIA PREMIUM ==================== -->
   <div id="modal-activate-premium" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-amber-200 overflow-hidden">
@@ -2588,12 +2644,11 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
         </div>
 
         <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="font-bold text-xs uppercase tracking-wider text-slate-700">Ventas y Cobros del Usuario</h4>
-            <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
-              <input id="insp-show-all-sales" type="checkbox" class="rounded text-blue-600" />
-              <span>Ver todas las ventas</span>
-            </label>
+            <button id="btn-insp-clear-sales" type="button" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-bold transition">
+              Eliminar Ventas
+            </button>
           </div>
           <div id="insp-user-sales-list" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
         </div>
