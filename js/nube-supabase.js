@@ -2,11 +2,39 @@
     // SINCRONIZACIÓN EN LA NUBE (SUPABASE)
     // =========================================================================
     let supaAutoTimer = null;
+    let supaDebounceTimer = null;
+    let supaIsSyncing = false;
+
+    function scheduleSupaAutoSync() {
+      const cfg = getCloudCfg();
+      if (supaIsSyncing || cfg.autoSync !== true || !cfg.url || !cfg.anonKey) return;
+      if (supaDebounceTimer) clearTimeout(supaDebounceTimer);
+      supaDebounceTimer = setTimeout(() => {
+        if (!supaIsSyncing) syncWithSupabaseCloud(true);
+      }, 2500);
+    }
+
+    const SUPABASE_DEFAULTS = {
+      url: 'https://bpjjhxqqxwzwlysalhny.supabase.co',
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwampoeHFxeHd6d2x5c2FsaG55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODU4NjEsImV4cCI6MjExMjk2MTg2MX0.J6d19jEu34RUW1dyLHqxTwCGoYE0dWgcbh9bS4zGHlk',
+      storeCode: 'CTK-TIENDA-01',
+      syncKey: 'ctk2005',
+      webVendorKey: 'CTK2027'
+    };
 
     function getCloudCfg() {
       state.settings.cloudSync = state.settings.cloudSync || {
-        url: '', anonKey: '', storeCode: 'CTK-TIENDA-01', syncKey: '', webVendorKey: '', autoSync: true, lastSync: '', pendingCount: 0
+        url: SUPABASE_DEFAULTS.url,
+        anonKey: SUPABASE_DEFAULTS.anonKey,
+        storeCode: SUPABASE_DEFAULTS.storeCode,
+        syncKey: SUPABASE_DEFAULTS.syncKey,
+        webVendorKey: SUPABASE_DEFAULTS.webVendorKey,
+        autoSync: false,
+        lastSync: '',
+        pendingCount: 0
       };
+      if (!state.settings.cloudSync.url) state.settings.cloudSync.url = SUPABASE_DEFAULTS.url;
+      if (!state.settings.cloudSync.anonKey) state.settings.cloudSync.anonKey = SUPABASE_DEFAULTS.anonKey;
       return state.settings.cloudSync;
     }
 
@@ -23,7 +51,7 @@
       const elWeb = document.getElementById('supa-web-key');
       if (elWeb) elWeb.value = cfg.webVendorKey || '';
       const elAuto = document.getElementById('supa-auto-sync');
-      if (elAuto) elAuto.checked = cfg.autoSync !== false;
+      if (elAuto) elAuto.checked = cfg.autoSync === true;
 
       const statusEl = document.getElementById('supa-sync-status');
       if (statusEl) {
@@ -73,6 +101,8 @@
         if (!silent) showToast('Configura la URL y la Publishable/Anon Key de Supabase primero', 'warn');
         return;
       }
+      if (supaIsSyncing) return;
+      supaIsSyncing = true;
       try {
         const headers = buildSupaHeaders(apiKey);
         const getRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(storeCode)}&select=*`, { headers });
@@ -96,6 +126,21 @@
               const saleIds = new Set((state.sales || []).map(s => s.id));
               remote.sales.forEach(rs => { if (!saleIds.has(rs.id)) state.sales.push(rs); });
             }
+            if (Array.isArray(remote.clients) && remote.clients.length) {
+              state.clients = state.clients || [];
+              remote.clients.forEach(rc => {
+                const rDoc = String(rc.doc || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+                const rPhone = String(rc.phone || '').trim().replace(/[^0-9]/g, '');
+                const rName = String(rc.name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+                const exists = state.clients.some(lc => {
+                  const lDoc = String(lc.doc || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+                  const lPhone = String(lc.phone || '').trim().replace(/[^0-9]/g, '');
+                  const lName = String(lc.name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+                  return (rDoc && lDoc === rDoc) || (rPhone && lPhone === rPhone) || (rName && lName === rName);
+                });
+                if (!exists) state.clients.push(rc);
+              });
+            }
             if (remote.emailJs && remote.emailJs.serviceId && remote.emailJs.templateId && remote.emailJs.publicKey) {
               state.settings.emailJs = { ...remote.emailJs };
               if (typeof renderEmailJsAdminUI === 'function') renderEmailJsAdminUI();
@@ -109,6 +154,7 @@
           emailJs: state.settings.emailJs || null,
           products: state.products || [],
           users: state.users || [],
+          clients: state.clients || [],
           licenses: state.licenses || [],
           sales: state.sales || [],
           updatedAt: new Date().toISOString()
@@ -139,6 +185,8 @@
         saveState();
         renderSupabaseSettingsUI();
         if (!silent) showToast('No se pudo conectar a Supabase (verifica URL, Key y tabla ctk_sync)', 'error');
+      } finally {
+        supaIsSyncing = false;
       }
     }
 
@@ -146,7 +194,7 @@
       renderSupabaseSettingsUI();
       if (supaAutoTimer) clearInterval(supaAutoTimer);
       const cfg = getCloudCfg();
-      if (cfg.autoSync !== false && cfg.url && cfg.anonKey) {
+      if (cfg.autoSync === true && cfg.url && cfg.anonKey) {
         supaAutoTimer = setInterval(() => syncWithSupabaseCloud(true), 180000);
       }
     }
@@ -212,8 +260,11 @@
           headers: buildSupaHeaders(apiKey)
         });
         if (res.status === 401 || res.status === 403) {
-          box.className = 'p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-semibold';
-          box.textContent = `✕ Error de permisos (HTTP ${res.status}): verifica tu Publishable/Anon Key y la política RLS de la tabla ctk_sync.`;
+          let detail = '';
+          try { detail = await res.text(); } catch (e) {}
+          box.className = 'p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-semibold space-y-1';
+          box.innerHTML = `<p>✕ Error de permisos (HTTP ${res.status}) — largo clave: ${apiKey.length} caracteres.</p>` +
+            (detail ? `<p class="font-mono text-[11px] break-all">${detail}</p>` : '');
           return;
         }
         if (res.status === 404) {
@@ -227,6 +278,7 @@
         if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
           const p = rows[0].payload;
           const uCnt = Array.isArray(p.users) ? p.users.length : 0;
+          const cCnt = Array.isArray(p.clients) ? p.clients.length : 0;
           const pCnt = Array.isArray(p.products) ? p.products.length : 0;
           const sCnt = Array.isArray(p.sales) ? p.sales.length : 0;
           const lCnt = Array.isArray(p.licenses) ? p.licenses.length : 0;
@@ -234,7 +286,7 @@
           box.className = 'p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs space-y-1';
           box.innerHTML = `<p class="font-bold">✓ CONEXIÓN EXITOSA Y BASE DE DATOS SINCRONIZADA (${storeCode})</p>
             <p>Último respaldo en Supabase: <strong>${upd}</strong></p>
-            <p>En la nube: <strong>${uCnt}</strong> usuario(s) • <strong>${pCnt}</strong> producto(s) • <strong>${sCnt}</strong> venta(s) • <strong>${lCnt}</strong> licencia(s)</p>`;
+            <p>En la nube: <strong>${uCnt}</strong> usuario(s) • <strong>${cCnt}</strong> cliente(s) • <strong>${pCnt}</strong> producto(s) • <strong>${sCnt}</strong> venta(s) • <strong>${lCnt}</strong> licencia(s)</p>`;
           showToast('Conexión exitosa con Supabase');
         } else {
           box.className = 'p-3 rounded-xl border border-blue-300 bg-blue-50 text-blue-900 text-xs font-semibold';

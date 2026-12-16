@@ -26,12 +26,12 @@
           publicKey: ''
         },
         cloudSync: {
-          url: '',
-          anonKey: '',
+          url: 'https://bpjjhxqqxwzwlysalhny.supabase.co',
+          anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJwampoeHFxeHd6d2x5c2FsaG55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODU4NjEsImV4cCI6MjExMjk2MTg2MX0.J6d19jEu34RUW1dyLHqxTwCGoYE0dWgcbh9bS4zGHlk',
           storeCode: 'CTK-TIENDA-01',
-          syncKey: '',
-          webVendorKey: '',
-          autoSync: true,
+          syncKey: 'ctk2005',
+          webVendorKey: 'CTK2027',
+          autoSync: false,
           lastSync: '',
           pendingCount: 0
         },
@@ -250,6 +250,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
       saveToIndexedDB(state);
+      if (typeof scheduleSupaAutoSync === 'function') scheduleSupaAutoSync();
     }
 
     // =========================================================================
