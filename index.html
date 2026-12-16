@@ -57,7 +57,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
-          <input id="login-pass" type="password" required placeholder="••••" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="login-pass" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <p id="login-error" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition">
@@ -93,7 +93,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
-            <input id="reg-pass" type="password" required placeholder="••••" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="reg-pass" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
         </div>
         <div>
@@ -108,7 +108,7 @@
         <div id="reg-otp-box" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
           <p class="text-[11px] font-semibold text-blue-900">Enviamos un código de 6 dígitos a <strong id="reg-otp-email-lbl"></strong></p>
           <div class="flex gap-2">
-            <input id="reg-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" class="flex-1 px-3 py-2 text-sm bg-white border border-blue-300 rounded-xl font-mono font-bold text-center tracking-widest" />
+            <input id="reg-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="" class="flex-1 px-3 py-2 text-sm bg-white border border-blue-300 rounded-xl font-mono font-bold text-center tracking-widest" />
             <button id="btn-reg-resend-otp" type="button" class="px-2.5 py-2 bg-white border border-blue-300 text-blue-700 text-xs font-bold rounded-xl hover:bg-blue-100">Reenviar</button>
           </div>
         </div>
@@ -129,7 +129,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Nueva Contraseña</label>
-          <input id="reset-new-pass" type="password" required placeholder="Nueva contraseña" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="reset-new-pass" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <p id="reset-error" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition">
@@ -147,7 +147,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Clave de Licencia</label>
-          <input id="act-license-key" type="text" required placeholder="CTK-XXXX-XXXX" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono uppercase" />
+          <input id="act-license-key" type="text" required placeholder="ej. CTK-XXXX-XXXX" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono uppercase" />
         </div>
         <p id="act-license-err" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl">
@@ -166,7 +166,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña Administrador</label>
-          <input id="login-admin-pass" type="password" required placeholder="••••" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="login-admin-pass" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <p id="login-admin-err" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm rounded-xl transition">
@@ -182,18 +182,18 @@
       <form id="form-admin-pass-change" class="hidden p-5 space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Código de Administrador</label>
-          <input id="adm-chg-verify" type="password" required placeholder="Código de autorización de administrador" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono" />
+          <input id="adm-chg-verify" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Nueva Clave de Administrador</label>
-          <input id="adm-chg-new" type="password" required placeholder="Nueva clave" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          <input id="adm-chg-new" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
         </div>
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-semibold text-amber-900">Verificación al correo personal:</span>
             <button id="btn-adm-send-otp" type="button" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-bold rounded-lg">Enviar código Gmail</button>
           </div>
-          <input id="adm-otp-input" type="text" inputmode="numeric" maxlength="6" required placeholder="Código de 6 dígitos recibido en Gmail" class="w-full px-3 py-2 text-sm bg-white border border-amber-300 rounded-xl font-mono font-bold text-center tracking-widest" />
+          <input id="adm-otp-input" type="text" inputmode="numeric" maxlength="6" required placeholder="" class="w-full px-3 py-2 text-sm bg-white border border-amber-300 rounded-xl font-mono font-bold text-center tracking-widest" />
         </div>
         <p id="adm-chg-err" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl">
@@ -212,7 +212,7 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña Supervisor</label>
-          <input id="login-supervisor-pass" type="password" required placeholder="••••" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="login-supervisor-pass" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <p id="login-supervisor-err" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl transition">
@@ -235,18 +235,18 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Nueva Contraseña</label>
-          <input id="sup-reset-new-pass" type="password" required placeholder="Nueva contraseña" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="sup-reset-new-pass" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Confirmar Contraseña</label>
-          <input id="sup-reset-confirm-pass" type="password" required placeholder="Confirmar contraseña" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="sup-reset-confirm-pass" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] font-semibold text-indigo-900">Código al Gmail del Supervisor:</span>
             <button id="btn-sup-send-otp" type="button" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-lg">Enviar código Gmail</button>
           </div>
-          <input id="sup-otp-input" type="text" inputmode="numeric" maxlength="6" required placeholder="Código de 6 dígitos recibido en Gmail" class="w-full px-3 py-2 text-sm bg-white border border-indigo-300 rounded-xl font-mono font-bold text-center tracking-widest" />
+          <input id="sup-otp-input" type="text" inputmode="numeric" maxlength="6" required placeholder="" class="w-full px-3 py-2 text-sm bg-white border border-indigo-300 rounded-xl font-mono font-bold text-center tracking-widest" />
         </div>
         <p id="sup-reset-err" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl transition">
@@ -304,7 +304,7 @@
 
         <!-- Live Exchange Rate Badge -->
         <div class="flex items-center gap-2 bg-blue-900/70 border border-blue-800 px-3 py-1.5 rounded-xl text-xs">
-          <span id="header-rate-label" class="text-blue-200 hidden sm:inline">Tasa BCV:</span>
+          <span id="header-rate-label" class="text-blue-200 font-medium">Tasa BCV:</span>
           <span id="header-rate-bs" class="font-bold text-sky-300">1 $ = 936.35 Bs.</span>
           <button id="btn-quick-rate" title="Cambiar tasa rápida" class="text-blue-200 hover:text-white ml-0.5">
             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
@@ -635,10 +635,16 @@
             </h3>
             <p class="text-xs text-slate-500">Carga masiva con Código (SKU), Nombre, Categoría, Costo USD, Precio USD y Cantidad/Stock</p>
           </div>
-          <button id="btn-inv-excel-template" type="button" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Descargar Plantilla Excel</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-inv-excel-template" type="button" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Descargar Plantilla Excel</span>
+            </button>
+            <button id="btn-inv-excel-export-all" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition shadow-xs">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+              <span>Exportar Todo el Inventario (Excel)</span>
+            </button>
+          </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
           <div>
@@ -1025,7 +1031,7 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Nueva Contraseña (opcional)</label>
-            <input id="sup-det-pass" type="password" placeholder="Dejar vacío para mantener actual" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+            <input id="sup-det-pass" type="password" placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
           </div>
         </div>
         <div class="pt-2 border-t border-slate-100 flex justify-end">
@@ -1319,20 +1325,20 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
             <label for="supa-key" class="font-semibold text-slate-700">Publishable Key (o anon):</label>
-            <input id="supa-key" type="text" placeholder="sb_publishable_... o eyJ..." class="sm:col-span-2 w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="supa-key" type="text" placeholder="ej. sb_publishable_xxx..." class="sm:col-span-2 w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
             <label for="supa-store-code" class="font-semibold text-slate-700">Código de Tienda:</label>
-            <input id="supa-store-code" type="text" placeholder="CTK-TIENDA-01" class="sm:col-span-2 w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="supa-store-code" type="text" placeholder="ej. TIENDA-01" class="sm:col-span-2 w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
             <label for="supa-sync-key" class="font-semibold text-slate-700">Clave de Sincronización (Sync Key):</label>
-            <input id="supa-sync-key" type="text" placeholder="Ej. CTK-1234" class="sm:col-span-2 w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input id="supa-sync-key" type="text" placeholder="ej. clave-sincronizacion" class="sm:col-span-2 w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2">
             <label for="supa-web-key" class="font-semibold text-slate-700">Clave Vendedor Caja Web (Opción B):</label>
             <div class="sm:col-span-2 flex gap-2">
-              <input id="supa-web-key" type="text" placeholder="Ej. ADMIN-VENT" class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input id="supa-web-key" type="text" placeholder="ej. VENDEDOR-01" class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl bg-slate-50 font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
               <button id="btn-supa-apply-web-key" type="button" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shrink-0 transition">
                 Aplicar Clave Web
               </button>
@@ -1354,10 +1360,14 @@
           <button id="btn-supa-sync-now" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition">
             Sincronizar con Nube ahora
           </button>
+          <button id="btn-supa-diagnostic" type="button" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition">
+            Diagnóstico de Conexión
+          </button>
           <button id="btn-supa-show-sql" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
             Ver SQL para Supabase
           </button>
         </div>
+        <div id="supa-diag-box" class="hidden p-3 rounded-xl border text-xs"></div>
         <div id="supa-sql-box" class="hidden p-3 bg-slate-900 text-emerald-300 rounded-xl text-[11px] font-mono overflow-x-auto space-y-2">
           <p class="text-slate-300 font-sans text-xs">Pega este SQL una sola vez en <strong>Supabase → SQL Editor</strong>:</p>
           <pre class="whitespace-pre-wrap select-all">CREATE TABLE IF NOT EXISTS ctk_sync (
@@ -1612,9 +1622,14 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
             </h3>
             <p class="text-xs text-slate-500">Sube tu hoja de cálculo con Código, Nombre, Categoría, Costo, Precio y Cantidad</p>
           </div>
-          <button id="btn-admin-excel-template" type="button" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl">
-            Descargar Plantilla Excel
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-admin-excel-template" type="button" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold rounded-xl">
+              Descargar Plantilla Excel
+            </button>
+            <button id="btn-admin-excel-export-all" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">
+              Exportar Todo el Inventario (Excel)
+            </button>
+          </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
           <div>
@@ -1869,8 +1884,8 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
           <p class="text-xs text-slate-500">Actualiza la clave de acceso del panel de administración (Correo principal: josemolinaseijas05@gmail.com)</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input id="admin-panel-cur-pass" type="password" placeholder="Clave actual" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
-          <input id="admin-panel-new-pass" type="password" placeholder="Nueva clave de administrador" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+          <input id="admin-panel-cur-pass" type="password" placeholder="" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+          <input id="admin-panel-new-pass" type="password" placeholder="" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
           <button id="btn-admin-panel-save-pass" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">
             Cambiar Clave Admin
           </button>
@@ -1882,9 +1897,9 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
             <p class="text-xs text-slate-500">Cambia la clave especial utilizada para autorizar licencias y recuperar acceso. Requiere el correo y la clave del administrador.</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-            <input id="admin-special-email" type="email" placeholder="Correo de administrador" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
-            <input id="admin-special-pass" type="password" placeholder="Clave del administrador" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
-            <input id="admin-special-new-code" type="text" placeholder="Nueva clave especial" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+            <input id="admin-special-email" type="email" placeholder="" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+            <input id="admin-special-pass" type="password" placeholder="" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
+            <input id="admin-special-new-code" type="text" placeholder="" class="px-3 py-2 text-xs border border-slate-200 rounded-xl" />
             <button id="btn-admin-save-special-code" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl">
               Cambiar Clave Especial
             </button>
@@ -1925,7 +1940,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-600 mb-1">Token / API Key</label>
-            <input id="admin-fiscal-token" type="password" placeholder="Token de autorización" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl font-mono" />
+            <input id="admin-fiscal-token" type="password" placeholder="" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl font-mono" />
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -1957,6 +1972,74 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
 
   </main>
 
+  <!-- ==================== MODAL: SELECCIONAR VENDEDOR / CAJERO POST-LOGIN ==================== -->
+  <div id="modal-select-cashier" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-[65] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 bg-blue-950 text-white">
+        <h3 class="font-bold text-base">Vendedor / Cajero a Cargo</h3>
+        <p class="text-xs text-blue-200">Selecciona quién estará a cargo de la caja en este turno</p>
+      </div>
+      <form id="form-post-login-seller" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Seleccionar Vendedor / Cajero</label>
+          <select id="post-login-seller-select" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">O escribir otro nombre (opcional)</label>
+          <input id="post-login-seller-new" type="text" placeholder="Ej. Ana Gómez" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition">
+          Confirmar y Entrar a Caja
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REGISTRO DE CLIENTE PREVIO AL COBRO ==================== -->
+  <div id="modal-checkout-client" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 bg-blue-950 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Datos del Cliente</h3>
+          <p class="text-xs text-blue-200">Registra al cliente para la factura o presiona Siguiente si no desea dar datos</p>
+        </div>
+        <button id="btn-close-pre-client" type="button" class="text-blue-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Buscar Cliente Registrado (Cédula / Teléfono / Nombre)</label>
+          <input id="pre-cli-search" type="search" placeholder="Escribe cédula, teléfono o nombre..." class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 mb-2" />
+          <select id="pre-cli-select" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white">
+            <option value="">— Nuevo cliente / Consumidor Final —</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-600 mb-1">Nombre o Razón Social</label>
+          <input id="pre-cli-name" type="text" placeholder="Ej. María Pérez" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label id="pre-cli-doc-lbl" class="block font-bold text-slate-600 mb-1">Cédula / RIF</label>
+            <input id="pre-cli-doc" type="text" placeholder="Ej. V-12345678" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 mb-1">Teléfono</label>
+            <input id="pre-cli-phone" type="text" placeholder="Ej. 0414-0000000" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+          </div>
+        </div>
+        <div id="pre-cli-dup-alert" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-semibold text-[11px]"></div>
+        <div class="flex gap-2 pt-2">
+          <button id="btn-pre-cli-save" type="button" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition">
+            Guardar Cliente
+          </button>
+          <button id="btn-pre-cli-next" type="button" class="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition">
+            Siguiente
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: CHECKOUT MULTIMONEDA ==================== -->
   <div id="modal-checkout" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
@@ -1971,20 +2054,13 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
       </div>
 
       <div class="p-4 space-y-4">
-        <!-- Datos del Cliente y Vendedor -->
-        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <p class="text-xs font-bold text-slate-700">Datos del Cliente y Vendedor</p>
-            <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-semibold text-slate-500">Vendedor:</span>
-              <select id="chk-seller" class="px-2 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg"></select>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <input id="chk-client-name" type="text" placeholder="Nombre y Apellido" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <input id="chk-client-doc" type="text" placeholder="Cédula / RIF" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <input id="chk-client-phone" type="tel" placeholder="Teléfono" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
+        <!-- Cajero / Vendedor a Cargo -->
+        <div class="bg-slate-50 px-3 py-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+          <p class="text-xs font-bold text-slate-700">Cajero / Vendedor a cargo</p>
+          <select id="chk-seller" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg"></select>
+          <input id="chk-client-name" type="hidden" />
+          <input id="chk-client-doc" type="hidden" />
+          <input id="chk-client-phone" type="hidden" />
         </div>
 
         <!-- Banner Descuento Automático Efectivo USD -->
@@ -2006,6 +2082,17 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
         </div>
 
         <!-- Add Payment Form -->
+        <div id="chk-payment-panel" class="p-3 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5 transition-all">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider opacity-80">Métodos de Pago</span>
+            <select id="chk-pay-theme" class="px-2 py-1 text-[11px] font-semibold rounded-lg border border-slate-200 bg-white text-slate-700">
+              <option value="classic">Tema: Clásico</option>
+              <option value="emerald-pos">Tema: Esmeralda</option>
+              <option value="midnight">Tema: Nocturno</option>
+              <option value="royal">Tema: Zafiro Pro</option>
+              <option value="sunset">Tema: Ámbar Dorado</option>
+            </select>
+          </div>
         <div class="grid grid-cols-12 gap-2 items-end">
           <div class="col-span-5">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Método</label>
@@ -2029,6 +2116,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
               + Abonar
             </button>
           </div>
+        </div>
         </div>
 
         <!-- Referencia de Pago Móvil (visible cuando se selecciona Pago Móvil) -->
@@ -2168,11 +2256,11 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
         </p>
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Clave de Licencia</label>
-          <input id="prem-license-key" type="text" required placeholder="Ej. CTK-XXXX-XXXX" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono uppercase focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <input id="prem-license-key" type="text" required placeholder="ej. CTK-XXXX-XXXX" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono uppercase focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Código de Autorización</label>
-          <input id="prem-auth-code" type="password" required placeholder="Código de autorización" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <input id="prem-auth-code" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
         <p id="prem-activate-err" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2.5 bg-slate-950 hover:bg-slate-800 text-amber-400 font-extrabold text-sm rounded-xl transition">
@@ -2394,7 +2482,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
       </div>
       <form id="form-cierre-auth" class="p-4 space-y-3">
         <p class="text-xs text-slate-600">Ingresa la contraseña de tu usuario para generar la factura de cierre:</p>
-        <input id="cierre-auth-pass" type="password" required placeholder="Contraseña de usuario" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <input id="cierre-auth-pass" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
         <p id="cierre-auth-err" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl">Confirmar y Generar Cierre</button>
       </form>
@@ -2410,7 +2498,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
       </div>
       <form id="form-admin-auth" class="p-4 space-y-3">
         <input id="admin-auth-user" type="text" required placeholder="Usuario administrador" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
-        <input id="admin-auth-pass" type="password" required placeholder="Contraseña" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        <input id="admin-auth-pass" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
         <p id="admin-auth-err" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl">Entrar a Administración</button>
       </form>
@@ -2457,7 +2545,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Código Especial de Administrador</label>
-          <input id="inspect-admin-code" type="password" required placeholder="Código especial de administrador" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input id="inspect-admin-code" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <p id="inspect-auth-err" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition">
@@ -2489,7 +2577,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
             </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Nueva Contraseña (opcional)</label>
-              <input id="insp-u-pass" type="password" placeholder="Mantener actual" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white" />
+              <input id="insp-u-pass" type="password" placeholder="" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white" />
             </div>
           </div>
           <div class="flex flex-wrap gap-2 pt-1">
@@ -2515,11 +2603,11 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
 
     <script src="js/config-menu.js"></script>
   <script src="js/pago-movil.js"></script>
+  <script src="js/regiones-latam.js"></script>
   <script src="js/app.js"></script>
   <script src="js/excel-inventario.js"></script>
   <script src="js/nube-supabase.js"></script>
   <script src="js/email-verificacion.js"></script>
-  <script src="js/regiones-latam.js"></script>
   <script src="js/soporte-admin.js"></script>
   <script src="js/diagnostico-sintaxis.js"></script>
 </body>
