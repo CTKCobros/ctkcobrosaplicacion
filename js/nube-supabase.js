@@ -46,6 +46,14 @@
       }
     }
 
+    function buildSupaHeaders(apiKey, extra = {}) {
+      const headers = { 'apikey': apiKey, 'Content-Type': 'application/json', ...extra };
+      if (apiKey && !apiKey.startsWith('sb_publishable_')) {
+        headers['Authorization'] = `Bearer ${apiKey}`;
+      }
+      return headers;
+    }
+
     async function syncWithSupabaseCloud(silent = false) {
       const cfg = getCloudCfg();
       const baseUrl = String(cfg.url || '').trim().replace(/\/+$/, '');
@@ -56,11 +64,7 @@
         return;
       }
       try {
-        const headers = {
-          'apikey': apiKey,
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json'
-        };
+        const headers = buildSupaHeaders(apiKey);
         const getRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(storeCode)}&select=*`, { headers });
         if (getRes.ok) {
           const rows = await getRes.json();
@@ -190,11 +194,7 @@
 
       try {
         const res = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(storeCode)}&select=store_code,updated_at,payload`, {
-          headers: {
-            'apikey': apiKey,
-            'Authorization': `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-          }
+          headers: buildSupaHeaders(apiKey)
         });
         if (res.status === 401 || res.status === 403) {
           box.className = 'p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-xs font-semibold';
