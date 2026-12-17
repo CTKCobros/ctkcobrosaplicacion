@@ -129,7 +129,8 @@
       accounting: [],
       clients: [],
       activeWorkspaceOwner: 'ctkcobros',
-      userWorkspaces: {}
+      userWorkspaces: {},
+      deletedUsers: []
     };
 
     let state = loadState();
@@ -254,7 +255,10 @@
               vendors: []
             };
           }
-          merged.users = (merged.users || []).map(u => ({ ...u, storeCode: u.storeCode || getUserStoreCode(u.username) }));
+          merged.deletedUsers = Array.isArray(parsed.deletedUsers) ? parsed.deletedUsers.map(x => String(x || '').toLowerCase()).filter(Boolean) : [];
+          const _delSet = new Set(merged.deletedUsers);
+          merged.users = (merged.users || []).filter(u => u && u.username && !_delSet.has(u.username.toLowerCase()));
+          merged.users = merged.users.map(u => ({ ...u, storeCode: u.storeCode || getUserStoreCode(u.username) }));
           merged.activeWorkspaceOwner = merged.activeWorkspaceOwner || 'ctkcobros';
           return merged;
         }
@@ -3232,14 +3236,15 @@
       const p = document.getElementById('login-pass').value.trim();
       const errEl = document.getElementById('login-error');
 
-      let matched = (state.users || []).find(usr => usr.username.toLowerCase() === u.toLowerCase() && usr.password === p);
+      const uLow = u.toLowerCase();
+      let matched = (state.users || []).find(usr => usr && (String(usr.username || '').toLowerCase() === uLow || String(usr.email || '').toLowerCase() === uLow) && usr.password === p);
       let matchedOwnerKey = matched ? matched.username.toLowerCase() : null;
       let isWorkspaceVendor = false;
 
       if (!matched) {
         const workspaces = state.userWorkspaces || {};
         for (const [oKey, ws] of Object.entries(workspaces)) {
-          const ven = (ws && Array.isArray(ws.vendors)) ? ws.vendors.find(v => String(v.username || '').toLowerCase() === u.toLowerCase() && v.password === p) : null;
+          const ven = (ws && Array.isArray(ws.vendors)) ? ws.vendors.find(v => (String(v.username || '').toLowerCase() === uLow || String(v.email || '').toLowerCase() === uLow) && v.password === p) : null;
           if (ven) {
             const ownerUsr = (state.users || []).find(usr => usr.username.toLowerCase() === oKey);
             matched = { ...ven, ownerKey: oKey, licenseKey: (ownerUsr && ownerUsr.licenseKey) || '', countryCode: (ownerUsr && ownerUsr.countryCode) || (ws.settings && ws.settings.countryCode) || 'VE' };
@@ -3250,7 +3255,7 @@
         }
       }
 
-      if (!matched && state.auth && state.auth.username && state.auth.password && u === state.auth.username && p === state.auth.password) {
+      if (!matched && state.auth && (state.auth.username || state.auth.email) && state.auth.password && (uLow === String(state.auth.username || '').toLowerCase() || uLow === String(state.auth.email || '').toLowerCase()) && p === state.auth.password) {
         matched = { username: state.auth.username, name: state.profile.name, role: state.profile.role };
         matchedOwnerKey = 'ctkcobros';
       }
@@ -3403,9 +3408,11 @@
         errEl.classList.remove('hidden');
         return;
       }
-      const usr = (state.users || []).find(u => (u.email || '').toLowerCase() === email);
-      const isMainEmail = (state.auth.email || '').toLowerCase() === email;
-      if (!usr && !isMainEmail) {
+      const matchedUsers = (state.users || []).filter(u => (u.email || '').trim().toLowerCase() === email);
+      const usr = matchedUsers[0] || null;
+      const isMainEmail = (state.auth.email || '').trim().toLowerCase() === email;
+      const isAdminEmail = ((state.adminAuth && state.adminAuth.email) || '').trim().toLowerCase() === email;
+      if (matchedUsers.length === 0 && !isMainEmail && !isAdminEmail) {
         errEl.textContent = 'No existe ningún usuario registrado con ese correo.';
         errEl.classList.remove('hidden');
         return;
@@ -3438,10 +3445,19 @@
         return;
       }
 
-      if (usr) usr.password = newPass;
-      if (isMainEmail || (usr && usr.username === state.auth.username)) state.auth.password = newPass;
+      matchedUsers.forEach(u => { u.password = newPass; });
+      if (isMainEmail || matchedUsers.some(u => u.username === state.auth.username)) {
+        state.auth.password = newPass;
+      }
+      if (isAdminEmail && state.adminAuth) {
+        state.adminAuth.password = newPass;
+      }
       saveState();
-      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
+      if (typeof pushMasterUsersToSupabase === 'function') {
+        await pushMasterUsersToSupabase();
+      } else if (typeof syncWithSupabaseCloud === 'function') {
+        syncWithSupabaseCloud(true);
+      }
       document.getElementById('form-reset').reset();
       if (otpBox) otpBox.classList.add('hidden');
       if (otpInput) otpInput.required = false;

@@ -116,10 +116,25 @@
               if (!silent) showToast('La Sync Key no coincide con la de la nube', 'error');
               return;
             }
+            if (Array.isArray(remote.deletedUsers) && remote.deletedUsers.length) {
+              state.deletedUsers = Array.isArray(state.deletedUsers) ? state.deletedUsers : [];
+              remote.deletedUsers.forEach(du => {
+                const k = String(du || '').toLowerCase();
+                if (k && !state.deletedUsers.includes(k)) state.deletedUsers.push(k);
+              });
+            }
+            const deletedSet = new Set((state.deletedUsers || []).map(x => String(x || '').toLowerCase()));
+            if (deletedSet.size > 0) {
+              state.users = (state.users || []).filter(u => !deletedSet.has(String(u.username || '').toLowerCase()));
+              if (state.userWorkspaces) {
+                deletedSet.forEach(dk => { delete state.userWorkspaces[dk]; });
+              }
+            }
             if (Array.isArray(remote.users) && remote.users.length) {
               const localMap = new Map((state.users || []).map(u => [u.username.toLowerCase(), u]));
               remote.users.forEach(ru => {
-                if (ru && ru.username && !localMap.has(ru.username.toLowerCase())) state.users.push(ru);
+                const rk = ru && ru.username ? ru.username.toLowerCase() : '';
+                if (rk && !deletedSet.has(rk) && !localMap.has(rk)) state.users.push(ru);
               });
             }
             if (Array.isArray(remote.licenses) && remote.licenses.length) {
@@ -138,6 +153,7 @@
             syncKey: cfg.syncKey || '',
             emailJs: state.settings.emailJs || null,
             users: state.users || [],
+            deletedUsers: state.deletedUsers || [],
             licenses: state.licenses || [],
             adminAuth: state.adminAuth || null,
             updatedAt: new Date().toISOString()
@@ -205,18 +221,68 @@
       }
     }
 
-    async function deleteSupabaseUserRow(uStoreCode) {
+    async function pushMasterUsersToSupabase() {
       const cfg = getCloudCfg();
       const baseUrl = cleanSupaUrl(cfg.url);
       const apiKey = cleanAsciiInput(cfg.anonKey);
-      if (!baseUrl || !apiKey || !uStoreCode) return;
+      if (!baseUrl || !apiKey) return;
       try {
         const headers = buildSupaHeaders(apiKey);
-        await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(uStoreCode)}`, {
-          method: 'DELETE',
-          headers
+        const masterPayload = {
+          syncKey: cfg.syncKey || '',
+          emailJs: state.settings.emailJs || null,
+          users: state.users || [],
+          deletedUsers: state.deletedUsers || [],
+          licenses: state.licenses || [],
+          adminAuth: state.adminAuth || null,
+          updatedAt: new Date().toISOString()
+        };
+        await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
+          method: 'POST',
+          headers: { ...headers, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({
+            store_code: 'CTK-TIENDA-MASTER',
+            sync_key: cfg.syncKey || '',
+            payload: masterPayload,
+            updated_at: new Date().toISOString()
+          })
         });
-        await syncWithSupabaseCloud(true);
+      } catch (e) {}
+    }
+
+    async function deleteSupabaseUserRow(uStoreCode, deletedUsername) {
+      const cfg = getCloudCfg();
+      const baseUrl = cleanSupaUrl(cfg.url);
+      const apiKey = cleanAsciiInput(cfg.anonKey);
+      if (!baseUrl || !apiKey) return;
+      try {
+        const headers = buildSupaHeaders(apiKey);
+        if (uStoreCode) {
+          await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(uStoreCode)}`, {
+            method: 'DELETE',
+            headers
+          });
+        }
+        // Actualizar directamente CTK-TIENDA-MASTER sin volver a fusionar el usuario borrado
+        const masterPayload = {
+          syncKey: cfg.syncKey || '',
+          emailJs: state.settings.emailJs || null,
+          users: state.users || [],
+          deletedUsers: state.deletedUsers || [],
+          licenses: state.licenses || [],
+          adminAuth: state.adminAuth || null,
+          updatedAt: new Date().toISOString()
+        };
+        await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
+          method: 'POST',
+          headers: { ...headers, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({
+            store_code: 'CTK-TIENDA-MASTER',
+            sync_key: cfg.syncKey || '',
+            payload: masterPayload,
+            updated_at: new Date().toISOString()
+          })
+        });
       } catch (e) {}
     }
 
