@@ -2716,6 +2716,13 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
               <input id="insp-u-lic" type="text" placeholder="Sin licencia" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white font-mono uppercase" />
             </div>
             <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Clave Actual del Usuario</label>
+              <div class="flex gap-1.5">
+                <input id="insp-u-cur-pass" type="password" readonly class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg bg-slate-100 font-mono text-slate-700" />
+                <button id="btn-insp-toggle-pass" type="button" class="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold rounded-lg text-[11px]">Ver</button>
+              </div>
+            </div>
+            <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Nueva Contraseña (opcional)</label>
               <input id="insp-u-pass" type="password" placeholder="" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white" />
             </div>
@@ -2726,6 +2733,39 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
             </button>
             <button id="btn-insp-delete-user" type="button" class="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl transition">
               Eliminar Usuario
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <h4 class="font-bold text-xs uppercase tracking-wider text-indigo-900">Supervisor / Coordinador de este Usuario</h4>
+            <span id="insp-sup-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200">Sin crear</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-indigo-800 mb-0.5">Nombre del Supervisor</label>
+              <input id="insp-sup-name" type="text" placeholder="Ej. Ana Gómez" class="w-full px-2.5 py-1.5 border border-indigo-200 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-indigo-800 mb-0.5">Usuario Supervisor</label>
+              <input id="insp-sup-user" type="text" placeholder="Ej. sup_tienda" class="w-full px-2.5 py-1.5 border border-indigo-200 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-indigo-800 mb-0.5">Correo Gmail Supervisor</label>
+              <input id="insp-sup-email" type="email" placeholder="tucorreo@gmail.com" class="w-full px-2.5 py-1.5 border border-indigo-200 rounded-lg bg-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-indigo-800 mb-0.5">Clave del Supervisor</label>
+              <div class="flex gap-1.5">
+                <input id="insp-sup-pass" type="password" placeholder="" class="flex-1 px-2.5 py-1.5 border border-indigo-200 rounded-lg bg-white font-mono" />
+                <button id="btn-insp-toggle-sup-pass" type="button" class="px-2.5 py-1.5 bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 font-bold rounded-lg text-[11px]">Ver</button>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-0.5">
+            <button id="btn-insp-save-sup" type="button" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition">
+              Guardar Supervisor del Usuario
             </button>
           </div>
         </div>
