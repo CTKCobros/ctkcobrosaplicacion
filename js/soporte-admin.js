@@ -110,7 +110,31 @@
       document.getElementById('insp-u-name').value = usr.name || '';
       document.getElementById('insp-u-email').value = usr.email || '';
       document.getElementById('insp-u-lic').value = usr.licenseKey || '';
+      const curPassEl = document.getElementById('insp-u-cur-pass');
+      if (curPassEl) {
+        curPassEl.value = usr.password || '';
+        curPassEl.type = 'password';
+      }
+      const togBtn = document.getElementById('btn-insp-toggle-pass');
+      if (togBtn) togBtn.textContent = 'Ver';
       document.getElementById('insp-u-pass').value = '';
+
+      const targetWsObj = getInspectedUserWorkspace(usr);
+      const uSup = (targetWsObj && targetWsObj.ws && targetWsObj.ws.supervisor) ? targetWsObj.ws.supervisor : null;
+      const supStatus = document.getElementById('insp-sup-status');
+      if (supStatus) {
+        supStatus.textContent = (uSup && uSup.username) ? `Activo (${uSup.username})` : 'Sin crear';
+      }
+      document.getElementById('insp-sup-name').value = (uSup && uSup.name) || '';
+      document.getElementById('insp-sup-user').value = (uSup && uSup.username) || '';
+      document.getElementById('insp-sup-email').value = (uSup && uSup.email) || '';
+      const supPassEl = document.getElementById('insp-sup-pass');
+      if (supPassEl) {
+        supPassEl.value = (uSup && uSup.password) || '';
+        supPassEl.type = 'password';
+      }
+      const supTogBtn = document.getElementById('btn-insp-toggle-sup-pass');
+      if (supTogBtn) supTogBtn.textContent = 'Ver';
       document.getElementById('inspect-auth-step').classList.add('hidden');
       document.getElementById('inspect-data-step').classList.remove('hidden');
       renderInspectUserSales();
@@ -136,7 +160,12 @@
       usr.email = document.getElementById('insp-u-email').value.trim().toLowerCase() || usr.email;
       usr.licenseKey = document.getElementById('insp-u-lic').value.trim().toUpperCase();
       const newPass = document.getElementById('insp-u-pass').value.trim();
-      if (newPass) usr.password = newPass;
+      if (newPass) {
+        usr.password = newPass;
+        const curPassEl = document.getElementById('insp-u-cur-pass');
+        if (curPassEl) curPassEl.value = newPass;
+        document.getElementById('insp-u-pass').value = '';
+      }
       usr.syncedToSupabase = false;
       saveState();
       renderAdmin();
@@ -200,4 +229,56 @@
       if (typeof openDeleteUserCountdownModal === 'function') {
         openDeleteUserCountdownModal(inspectedUsername);
       }
+    });
+
+    document.getElementById('btn-insp-toggle-pass')?.addEventListener('click', () => {
+      const inp = document.getElementById('insp-u-cur-pass');
+      const btn = document.getElementById('btn-insp-toggle-pass');
+      if (!inp || !btn) return;
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      btn.textContent = isPass ? 'Ocultar' : 'Ver';
+    });
+
+    document.getElementById('btn-insp-toggle-sup-pass')?.addEventListener('click', () => {
+      const inp = document.getElementById('insp-sup-pass');
+      const btn = document.getElementById('btn-insp-toggle-sup-pass');
+      if (!inp || !btn) return;
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      btn.textContent = isPass ? 'Ocultar' : 'Ver';
+    });
+
+    document.getElementById('btn-insp-save-sup')?.addEventListener('click', () => {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      if (!usr) return;
+      const sName = document.getElementById('insp-sup-name')?.value.trim() || 'Supervisor';
+      const sUser = document.getElementById('insp-sup-user')?.value.trim();
+      const sEmail = document.getElementById('insp-sup-email')?.value.trim().toLowerCase() || '';
+      const sPass = document.getElementById('insp-sup-pass')?.value.trim();
+      if (!sUser || !sPass) {
+        showToast('Ingresa usuario y clave para el Supervisor', 'warn');
+        return;
+      }
+      if (sPass.length < 4) {
+        showToast('La clave del Supervisor debe tener al menos 4 caracteres', 'warn');
+        return;
+      }
+      const target = getInspectedUserWorkspace(usr);
+      target.ws.supervisor = {
+        name: sName,
+        username: sUser,
+        email: sEmail,
+        password: sPass,
+        role: 'Supervisor'
+      };
+      if (!target.isLive) {
+        state.userWorkspaces = state.userWorkspaces || {};
+        state.userWorkspaces[target.ownerKey] = target.ws;
+      }
+      const supStatus = document.getElementById('insp-sup-status');
+      if (supStatus) supStatus.textContent = `Activo (${sUser})`;
+      saveState();
+      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
+      showToast(`Supervisor ${sUser} guardado para ${usr.name || usr.username}`);
     });
