@@ -3150,6 +3150,38 @@
       showToast('Datos fiscales e IVA actualizados');
     });
 
+
+    document.getElementById('btn-adm-cfg-toggle-pass')?.addEventListener('click', () => {
+      const inp = document.getElementById('adm-cfg-cur-pass');
+      const btn = document.getElementById('btn-adm-cfg-toggle-pass');
+      if (!inp || !btn) return;
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      btn.textContent = isPass ? 'Ocultar' : 'Ver';
+    });
+
+    document.getElementById('btn-adm-cfg-save')?.addEventListener('click', () => {
+      const newUser = document.getElementById('adm-cfg-user')?.value.trim();
+      const newEmail = document.getElementById('adm-cfg-email')?.value.trim().toLowerCase();
+      const newPass = document.getElementById('adm-cfg-new-pass')?.value.trim();
+      if (!newUser) {
+        showToast('El usuario administrador no puede estar vacío', 'warn');
+        return;
+      }
+      if (newPass && newPass.length < 4) {
+        showToast('La nueva clave debe tener al menos 4 caracteres', 'warn');
+        return;
+      }
+      state.adminAuth = state.adminAuth || {};
+      state.adminAuth.username = newUser;
+      if (newEmail) state.adminAuth.email = newEmail;
+      if (newPass) state.adminAuth.password = newPass;
+      saveState();
+      if (document.getElementById('adm-cfg-new-pass')) document.getElementById('adm-cfg-new-pass').value = '';
+      renderAdmin();
+      showToast('Datos y clave del Administrador actualizados');
+    });
+
     document.getElementById('btn-admin-panel-save-pass').addEventListener('click', () => {
       const cur = document.getElementById('admin-panel-cur-pass').value.trim();
       const next = document.getElementById('admin-panel-new-pass').value.trim();
@@ -3356,11 +3388,15 @@
       syncOfficialBcvRate(false);
     });
 
-    document.getElementById('form-reset').addEventListener('submit', (e) => {
+    document.getElementById('form-reset').addEventListener('submit', async (e) => {
       e.preventDefault();
       const email = document.getElementById('reset-email').value.trim().toLowerCase();
       const newPass = document.getElementById('reset-new-pass').value.trim();
       const errEl = document.getElementById('reset-error');
+      const otpBox = document.getElementById('reset-otp-box');
+      const otpInput = document.getElementById('reset-otp-input');
+      const submitBtn = document.getElementById('btn-reset-submit');
+
       if (!email.endsWith('@gmail.com')) {
         errEl.textContent = 'Ingresa un correo @gmail.com válido.';
         errEl.classList.remove('hidden');
@@ -3378,10 +3414,37 @@
         errEl.classList.remove('hidden');
         return;
       }
+
+      if (otpBox && otpBox.classList.contains('hidden')) {
+        errEl.classList.add('hidden');
+        const sent = await sendEmailOtp('reset', email, (usr && (usr.name || usr.username)) || 'Usuario');
+        if (!sent.ok) {
+          errEl.textContent = sent.error;
+          errEl.classList.remove('hidden');
+          return;
+        }
+        document.getElementById('reset-otp-email-lbl').textContent = email;
+        otpBox.classList.remove('hidden');
+        otpInput.required = true;
+        if (submitBtn) submitBtn.textContent = 'Verificar Código y Restablecer';
+        showToast('Código de 6 dígitos enviado a tu Gmail');
+        return;
+      }
+
+      if (!verifyEmailOtp('reset', otpInput ? otpInput.value.trim() : '')) {
+        errEl.textContent = 'El código ingresado no es correcto.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
       if (usr) usr.password = newPass;
       if (isMainEmail || (usr && usr.username === state.auth.username)) state.auth.password = newPass;
       saveState();
+      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
       document.getElementById('form-reset').reset();
+      if (otpBox) otpBox.classList.add('hidden');
+      if (otpInput) otpInput.required = false;
+      if (submitBtn) submitBtn.textContent = 'Enviar Código al Gmail y Restablecer';
       showAuthView('login');
       showToast('Contraseña restablecida con éxito');
     });
@@ -3913,6 +3976,36 @@
       document.querySelectorAll('.btn-del-user').forEach(btn => {
         btn.addEventListener('click', () => openDeleteUserCountdownModal(btn.dataset.delUser));
       });
+
+      const admObj = state.adminAuth || { username: 'Truki2005', password: '2005%', email: '' };
+      const elAdmBadge = document.getElementById('adm-cfg-cur-badge');
+      if (elAdmBadge) elAdmBadge.textContent = `Usuario: ${admObj.username || ''}`;
+      const elAdmUser = document.getElementById('adm-cfg-user');
+      if (elAdmUser) elAdmUser.value = admObj.username || '';
+      const elAdmEmail = document.getElementById('adm-cfg-email');
+      if (elAdmEmail) elAdmEmail.value = admObj.email || '';
+      const elAdmCurPass = document.getElementById('adm-cfg-cur-pass');
+      if (elAdmCurPass) elAdmCurPass.value = admObj.password || '';
+      const elAdmCount = document.getElementById('adm-cfg-users-count');
+      if (elAdmCount) elAdmCount.textContent = `${usersList.length} usuario${usersList.length === 1 ? '' : 's'}`;
+      const elAdmOverview = document.getElementById('adm-cfg-users-overview');
+      if (elAdmOverview) {
+        elAdmOverview.innerHTML = usersList.map(u => {
+          const sc = u.storeCode || (typeof getUserStoreCode === 'function' ? getUserStoreCode(u.username) : ('CTK-TIENDA-' + String(u.username || '').toUpperCase()));
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="min-w-[160px] flex-1">
+                <p class="font-bold text-slate-800">${u.name || u.username} <span class="font-mono text-indigo-600">(${u.username})</span></p>
+                <p class="text-[11px] text-slate-500">${u.email || 'Sin correo'} • ${sc} • Lic: ${u.licenseKey || 'Sin licencia'}</p>
+              </div>
+              <button type="button" data-inspect-user="${u.username}" class="btn-adm-cfg-inspect px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Ver</button>
+            </div>
+          `;
+        }).join('') || '<p class="text-xs text-slate-400 text-center py-2">Sin usuarios registrados.</p>';
+        elAdmOverview.querySelectorAll('.btn-adm-cfg-inspect').forEach(btn => {
+          btn.addEventListener('click', () => openInspectUserModal(btn.dataset.inspectUser));
+        });
+      }
 
       const tbody = document.getElementById('admin-sales-body');
       if (state.sales.length === 0) {

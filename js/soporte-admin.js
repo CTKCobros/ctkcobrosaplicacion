@@ -14,6 +14,8 @@
       document.getElementById('inspect-auth-err').classList.add('hidden');
       document.getElementById('inspect-auth-step').classList.remove('hidden');
       document.getElementById('inspect-data-step').classList.add('hidden');
+      const delBtn = document.getElementById('btn-insp-delete-user');
+      if (delBtn) delBtn.classList.toggle('hidden', usr.username.toLowerCase() === 'ctkcobros');
       document.getElementById('modal-admin-inspect-user').classList.replace('hidden', 'flex');
       lucide.createIcons();
     }
@@ -186,4 +188,16 @@
 
     document.getElementById('btn-admin-sync-users')?.addEventListener('click', () => {
       if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
+    });
+
+    document.getElementById('btn-insp-delete-user')?.addEventListener('click', () => {
+      if (!inspectedUsername) return;
+      if (inspectedUsername.toLowerCase() === 'ctkcobros') {
+        showToast('El usuario principal no se puede eliminar', 'warn');
+        return;
+      }
+      document.getElementById('modal-admin-inspect-user')?.classList.replace('flex', 'hidden');
+      if (typeof openDeleteUserCountdownModal === 'function') {
+        openDeleteUserCountdownModal(inspectedUsername);
+      }
     });

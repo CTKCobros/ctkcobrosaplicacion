@@ -114,3 +114,11 @@
     });
 
     renderEmailJsAdminUI();
+
+    document.getElementById('btn-reset-resend-otp')?.addEventListener('click', async () => {
+      const email = document.getElementById('reset-email').value.trim().toLowerCase();
+      const usr = (state.users || []).find(u => (u.email || '').toLowerCase() === email);
+      const res = await sendEmailOtp('reset', email, (usr && (usr.name || usr.username)) || 'Usuario');
+      if (res.ok) showToast('Nuevo código enviado a ' + email);
+      else showToast(res.error, 'error');
+    });
