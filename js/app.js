@@ -3335,6 +3335,7 @@
       }
 
       state.users = state.users || [];
+      if (Array.isArray(state.deletedUsers)) state.deletedUsers = state.deletedUsers.filter(x => x !== username.toLowerCase());
       const countryCode = (document.getElementById('reg-country')?.value || 'VE').toUpperCase();
       state.users.push({
         username,
@@ -5298,6 +5299,8 @@
       const ownerKey = usr.username.toLowerCase();
       const uStoreCode = usr.storeCode || (typeof getUserStoreCode === 'function' ? getUserStoreCode(usr.username) : ('CTK-TIENDA-' + usr.username.toUpperCase()));
 
+      state.deletedUsers = Array.isArray(state.deletedUsers) ? state.deletedUsers : [];
+      if (!state.deletedUsers.includes(ownerKey)) state.deletedUsers.push(ownerKey);
       state.users = (state.users || []).filter(u => u.username.toLowerCase() !== ownerKey);
       if (state.userWorkspaces && state.userWorkspaces[ownerKey]) {
         delete state.userWorkspaces[ownerKey];
@@ -5316,7 +5319,7 @@
       closeDeleteUserCountdownModal();
       renderAdmin();
       if (typeof syncExcelCategoryDropdowns === 'function') syncExcelCategoryDropdowns();
-      if (typeof deleteSupabaseUserRow === 'function') deleteSupabaseUserRow(uStoreCode);
+      if (typeof deleteSupabaseUserRow === 'function') deleteSupabaseUserRow(uStoreCode, ownerKey);
       showToast(`Usuario ${usr.username}, sus datos y su fila en Supabase eliminados`);
     });
 
