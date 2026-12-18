@@ -1,0 +1,17 @@
+ACUERDO DE LICENCIA Y TÉRMINOS DE USO — CTK COBROS (ctksistech.com)
+
+Por favor, lee atentamente los siguientes términos antes de instalar CTK Cobros en tu equipo.
+
+1. PROPIEDAD Y USO
+CTK Cobros es una aplicación de punto de venta multimoneda, inventario, clientes y sincronización en la nube desarrollada por CTK Cobros (ctksistech.com). El uso del sistema requiere una licencia válida o las credenciales autorizadas por el administrador.
+
+2. ALMACENAMIENTO LOCAL Y EN LA NUBE
+Durante la instalación podrás elegir la carpeta del disco duro donde se copiarán los archivos del programa (por defecto C:\CTK_Cobros). Los datos locales del equipo se guardarán en la subcarpeta datos_locales y se mantendrán sincronizados con tu base de datos en la nube (Supabase) cuando configures tu conexión.
+
+3. AVISOS DE SEGURIDAD DE WINDOWS
+Al tratarse de un instalador independiente sin firma digital comercial, Windows puede mostrar una advertencia de "Editor desconocido" al iniciar la instalación. Si descargaste este archivo directamente desde tu repositorio oficial en GitHub o desde ctksistech.com, puedes continuar con la instalación.
+
+4. GARANTÍA Y RESPONSABILIDAD
+Este software se entrega "tal cual". Se recomienda realizar respaldos periódicos de tus datos y mantener protegidas tus credenciales de acceso.
+
+Al seleccionar "Acepto el acuerdo" y continuar con la instalación, confirmas que estás de acuerdo con estos términos de uso.

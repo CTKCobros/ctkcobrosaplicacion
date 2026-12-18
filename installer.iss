@@ -11,27 +11,30 @@ UsePreviousAppDir=yes
 DefaultGroupName=CTK Cobros
 DisableProgramGroupPage=yes
 AllowNoIcons=yes
+LicenseFile=LICENCIA_CTK_COBROS.txt
 OutputDir=dist
 OutputBaseFilename=CTK_Cobros_Instalador
 SetupIconFile=ctk_cobros.ico
+WizardSmallImageFile=wizard_small.bmp
 UninstallDisplayIcon={app}\ctk_cobros.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Dirs]
-Name: "{app}\datos_locales"; Flags: uninsneveruninstall
+Name: "{app}\datos_locales"; Permissions: users-modify; Flags: uninsneveruninstall
 
 [Files]
 Source: "dist\CTK_Cobros.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ctk_cobros.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "LICENCIA_CTK_COBROS.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "index.html"; DestDir: "{app}\web"; Flags: ignoreversion
 Source: "manifest.json"; DestDir: "{app}\web"; Flags: ignoreversion
 Source: "sw.js"; DestDir: "{app}\web"; Flags: ignoreversion

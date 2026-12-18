@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ctk-cobros-modular-v28';
+const CACHE_NAME = 'ctk-cobros-modular-v30';
 const ASSETS = [
   './',
   './index.html',
@@ -19,7 +19,7 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
   );
   self.skipWaiting();
 });
@@ -34,9 +34,50 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  // No interceptar POST/PUT/DELETE ni peticiones externas (Supabase, EmailJS, CDNs)
+  if (req.method !== 'GET') return;
+  let reqUrl;
+  try {
+    reqUrl = new URL(req.url);
+  } catch (e) {
+    return;
+  }
+  if (reqUrl.origin !== self.location.origin) return;
+
+  // Network-first para HTML y manifest.json (evita caché vieja al instalar/actualizar)
+  const isNavOrManifest =
+    req.mode === 'navigate' ||
+    reqUrl.pathname.endsWith('.html') ||
+    reqUrl.pathname.endsWith('manifest.json') ||
+    reqUrl.pathname === '/';
+
+  if (isNavOrManifest) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Cache-first para estáticos locales (JS, CSS, iconos)
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      return cached || fetch(event.request).catch(() => caches.match('./index.html'));
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      });
     })
   );
 });
