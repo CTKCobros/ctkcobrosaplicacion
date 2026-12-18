@@ -131,15 +131,58 @@
               }
             }
             if (Array.isArray(remote.users) && remote.users.length) {
-              const localMap = new Map((state.users || []).map(u => [u.username.toLowerCase(), u]));
+              const localMap = new Map((state.users || []).map(u => [String(u.username || '').toLowerCase(), u]));
               remote.users.forEach(ru => {
-                const rk = ru && ru.username ? ru.username.toLowerCase() : '';
-                if (rk && !deletedSet.has(rk) && !localMap.has(rk)) state.users.push(ru);
+                const rk = ru && ru.username ? String(ru.username).toLowerCase() : '';
+                if (!rk || deletedSet.has(rk)) return;
+                if (!localMap.has(rk)) {
+                  state.users.push(ru);
+                } else {
+                  const lu = localMap.get(rk);
+                  // Si no hay un cambio local pendiente por subir, actualizar credenciales y licencia desde la nube
+                  if (lu.syncedToSupabase !== false) {
+                    if (ru.password) lu.password = ru.password;
+                    if (ru.email) lu.email = ru.email;
+                    if (ru.name) lu.name = ru.name;
+                    if (ru.licenseKey !== undefined) lu.licenseKey = ru.licenseKey;
+                    if (ru.role) lu.role = ru.role;
+                    if (ru.storeCode) lu.storeCode = ru.storeCode;
+                    if (ru.countryCode) lu.countryCode = ru.countryCode;
+                    lu.syncedToSupabase = true;
+                  }
+                }
               });
             }
+            if (Array.isArray(remote.deletedLicenses) && remote.deletedLicenses.length) {
+              state.deletedLicenses = Array.isArray(state.deletedLicenses) ? state.deletedLicenses : [];
+              remote.deletedLicenses.forEach(dk => {
+                const k = String(dk || '').toUpperCase();
+                if (k && !state.deletedLicenses.includes(k)) state.deletedLicenses.push(k);
+              });
+            }
+            const deletedLicSet = new Set((state.deletedLicenses || []).map(x => String(x || '').toUpperCase()));
+            if (deletedLicSet.size > 0) {
+              state.licenses = (state.licenses || []).filter(l => !deletedLicSet.has(String(l.key || '').toUpperCase()));
+            }
             if (Array.isArray(remote.licenses) && remote.licenses.length) {
-              const licMap = new Map((state.licenses || []).map(l => [l.key, l]));
-              remote.licenses.forEach(rl => { if (!licMap.has(rl.key)) state.licenses.push(rl); });
+              const licMap = new Map((state.licenses || []).map(l => [String(l.key || '').toUpperCase(), l]));
+              remote.licenses.forEach(rl => {
+                const lk = rl && rl.key ? String(rl.key).toUpperCase() : '';
+                if (!lk || deletedLicSet.has(lk)) return;
+                if (!licMap.has(lk)) {
+                  state.licenses.push(rl);
+                } else {
+                  const ll = licMap.get(lk);
+                  if (rl.active !== undefined) ll.active = rl.active;
+                  if (rl.assignedTo !== undefined) ll.assignedTo = rl.assignedTo;
+                  if (rl.plan !== undefined) ll.plan = rl.plan;
+                  if (rl.expiresAt !== undefined) ll.expiresAt = rl.expiresAt;
+                  if (rl.note !== undefined) ll.note = rl.note;
+                }
+              });
+            }
+            if (remote.adminAuth && remote.adminAuth.username && remote.adminAuth.password) {
+              state.adminAuth = { ...(state.adminAuth || {}), ...remote.adminAuth };
             }
             if (remote.emailJs && remote.emailJs.serviceId && remote.emailJs.templateId && remote.emailJs.publicKey) {
               state.settings.emailJs = { ...remote.emailJs };
@@ -161,6 +204,7 @@
             emailJs: state.settings.emailJs || null,
             users: state.users || [],
             deletedUsers: state.deletedUsers || [],
+            deletedLicenses: state.deletedLicenses || [],
             licenses: state.licenses || [],
             adminAuth: state.adminAuth || null,
             appIcon: (state.uiConfig && state.uiConfig.appIcon) || 'azul-real',
@@ -241,6 +285,7 @@
           emailJs: state.settings.emailJs || null,
           users: state.users || [],
           deletedUsers: state.deletedUsers || [],
+            deletedLicenses: state.deletedLicenses || [],
           licenses: state.licenses || [],
           adminAuth: state.adminAuth || null,
           updatedAt: new Date().toISOString()
@@ -277,6 +322,7 @@
           emailJs: state.settings.emailJs || null,
           users: state.users || [],
           deletedUsers: state.deletedUsers || [],
+            deletedLicenses: state.deletedLicenses || [],
           licenses: state.licenses || [],
           adminAuth: state.adminAuth || null,
           updatedAt: new Date().toISOString()
@@ -438,5 +484,78 @@
         saveState();
       } catch (e) {
         if (typeof showToast === 'function') showToast('Guardado local; revisa conexión Supabase para subir Supervisor', 'warn');
+      }
+    }
+
+    async function pullLatestAuthFromSupabase(targetUsername) {
+      try {
+        const cfg = getCloudCfg();
+        if (!cfg || !cfg.url || !cfg.anonKey) return false;
+        const baseUrl = cleanSupaUrl(cfg.url);
+        const masterCode = 'CTK-TIENDA-MASTER';
+        const headers = buildSupabaseHeaders(cfg.anonKey);
+        const res = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(masterCode)}&select=payload&limit=1`, { headers });
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows[0] && rows[0].payload) {
+            const remote = rows[0].payload;
+            const deletedSet = new Set((remote.deletedUsers || state.deletedUsers || []).map(x => String(x || '').toLowerCase()));
+            if (Array.isArray(remote.users) && remote.users.length) {
+              state.users = Array.isArray(state.users) ? state.users : [];
+              const localMap = new Map(state.users.map(u => [String(u.username || '').toLowerCase(), u]));
+              remote.users.forEach(ru => {
+                const rk = ru && ru.username ? String(ru.username).toLowerCase() : '';
+                if (!rk || deletedSet.has(rk)) return;
+                if (!localMap.has(rk)) {
+                  state.users.push({ ...ru, syncedToSupabase: true });
+                } else {
+                  const lu = localMap.get(rk);
+                  if (ru.password) lu.password = ru.password;
+                  if (ru.email) lu.email = ru.email;
+                  if (ru.name) lu.name = ru.name;
+                  if (ru.licenseKey !== undefined) lu.licenseKey = ru.licenseKey;
+                  if (ru.role) lu.role = ru.role;
+                  if (ru.storeCode) lu.storeCode = ru.storeCode;
+                  if (ru.countryCode) lu.countryCode = ru.countryCode;
+                  lu.syncedToSupabase = true;
+                }
+              });
+            }
+            if (Array.isArray(remote.licenses) && remote.licenses.length) {
+              state.licenses = Array.isArray(state.licenses) ? state.licenses : [];
+              const licMap = new Map(state.licenses.map(l => [String(l.key || '').toUpperCase(), l]));
+              remote.licenses.forEach(rl => {
+                const lk = rl && rl.key ? String(rl.key).toUpperCase() : '';
+                if (!lk) return;
+                if (!licMap.has(lk)) state.licenses.push(rl);
+                else {
+                  const ll = licMap.get(lk);
+                  if (rl.active !== undefined) ll.active = rl.active;
+                  if (rl.assignedTo !== undefined) ll.assignedTo = rl.assignedTo;
+                }
+              });
+            }
+            if (remote.adminAuth && remote.adminAuth.username && remote.adminAuth.password) {
+              state.adminAuth = { ...(state.adminAuth || {}), ...remote.adminAuth };
+            }
+          }
+        }
+        // Si hay un usuario específico, intentar traer su workspace (supervisor / vendedores)
+        if (targetUsername) {
+          const cleanU = String(targetUsername).trim();
+          const uStore = 'CTK-TIENDA-' + cleanU.toUpperCase();
+          const wsRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(uStore)}&select=payload&limit=1`, { headers });
+          if (wsRes.ok) {
+            const wsRows = await wsRes.json();
+            if (Array.isArray(wsRows) && wsRows[0] && wsRows[0].payload && wsRows[0].payload.workspace) {
+              state.userWorkspaces = state.userWorkspaces || {};
+              state.userWorkspaces[cleanU.toLowerCase()] = wsRows[0].payload.workspace;
+            }
+          }
+        }
+        if (typeof saveState === 'function') saveState();
+        return true;
+      } catch (e) {
+        return false;
       }
     }

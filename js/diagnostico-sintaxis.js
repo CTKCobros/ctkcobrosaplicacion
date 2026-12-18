@@ -3,7 +3,7 @@
 // Se actualiza cada vez que se agrega un nuevo apartado o código al sistema.
 // =========================================================================
 (function () {
-  const DIAG_VERSION = 'v43';
+  const DIAG_VERSION = 'v45';
 
   function ensureDiagnosticModal() {
     if (document.getElementById('modal-diagnostico-sintaxis')) return;
@@ -106,7 +106,7 @@
     const requiredIds = [
       'login-screen', 'form-login', 'form-register', 'reg-country',
       'view-pos', 'view-inventory', 'view-settings', 'view-admin',
-      'modal-checkout', 'modal-admin-inspect-user', 'modal-admin-quick-license', 'modal-admin-code-confirm', 'acc-code-input', 'btn-insp-activate-lic', 'cfg-usd-discount-pct', 'btn-cfg-save-usd-disc', 'btn-cfg-quick-add-product', 'insp-usd-discount-pct', 'insp-user-sellers-list', 'insp-user-methods-list', 'insp-fiscal-mode', 'btn-insp-save-fiscal', 'btn-back-inspect-user', 'reg-pair-box', 'reg-pair-user', 'reg-pair-pass',
+      'modal-checkout', 'modal-admin-inspect-user', 'modal-admin-quick-license', 'modal-admin-code-confirm', 'acc-code-input', 'btn-insp-activate-lic', 'cfg-usd-discount-pct', 'btn-cfg-save-usd-disc', 'btn-cfg-quick-add-product', 'insp-usd-discount-pct', 'insp-user-sellers-list', 'insp-user-methods-list', 'insp-fiscal-mode', 'btn-insp-save-fiscal', 'btn-back-inspect-user', 'drawer-whatsapp-link', 'ql-plan', 'reg-trial-notice', 'reg-pair-box', 'reg-pair-user', 'reg-pair-pass',
       'form-admin-quick-license', 'insp-user-cats-list', 'btn-insp-add-cat',
       'admin-app-icons', 'btn-apply-app-icon', 'admin-design-themes', 'admin-users-list',
       'adm-cfg-users-overview', 'login-logo-img', 'header-logo-img', 'drawer-logo-img'

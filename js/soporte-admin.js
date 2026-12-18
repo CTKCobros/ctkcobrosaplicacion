@@ -778,6 +778,8 @@
       errEl.classList.add('hidden');
       const username = document.getElementById('ql-target-username').value;
       const licKey = document.getElementById('ql-license-key').value.trim().toUpperCase();
+      const plan = (document.getElementById('ql-plan')?.value) || 'Mensual';
+      const expiresAt = typeof computeLicenseExpiry === 'function' ? computeLicenseExpiry(plan) : new Date(Date.now() + 30 * 86400000).toISOString();
       const code = document.getElementById('ql-admin-code').value.trim();
 
       if (!licKey || licKey.length < 4) {
@@ -796,14 +798,21 @@
 
       state.licenses = Array.isArray(state.licenses) ? state.licenses : [];
       let lic = state.licenses.find(l => String(l.key || '').toUpperCase() === licKey);
+      if (Array.isArray(state.deletedLicenses)) {
+        state.deletedLicenses = state.deletedLicenses.filter(k => k !== licKey);
+      }
       if (lic) {
         lic.active = true;
+        lic.plan = plan;
+        lic.expiresAt = expiresAt;
         lic.assignedTo = usr.username;
       } else {
         lic = {
           key: licKey,
           active: true,
-          note: `Activada para ${usr.username} desde Admin`,
+          plan,
+          expiresAt,
+          note: `Activada (${plan}) para ${usr.username} desde Admin`,
           assignedTo: usr.username,
           createdAt: new Date().toISOString()
         };

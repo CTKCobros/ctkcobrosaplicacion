@@ -60,6 +60,7 @@
       businesses: [
         { id: 'b1', name: 'CTK Cobros (Principal)', info: 'J-50123456-7', createdAt: '2026-12-06' }
       ],
+      deletedLicenses: [],
       licenses: [
         { key: 'CTK-MASTER-2026', assignedTo: 'Administrador Principal', plan: 'Permanente', active: true, createdAt: '2026-12-06' }
       ],
@@ -3323,7 +3324,7 @@
       showToast('Clave especial de administrador actualizada con éxito');
     });
 
-    document.getElementById('form-login').addEventListener('submit', (e) => {
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
       e.preventDefault();
       const u = document.getElementById('login-user').value.trim();
       const p = document.getElementById('login-pass').value.trim();
@@ -3351,6 +3352,31 @@
       if (!matched && state.auth && (state.auth.username || state.auth.email) && state.auth.password && (uLow === String(state.auth.username || '').toLowerCase() || uLow === String(state.auth.email || '').toLowerCase()) && p === state.auth.password) {
         matched = { username: state.auth.username, name: state.profile.name, role: state.profile.role };
         matchedOwnerKey = 'ctkcobros';
+      }
+
+      if (!matched && typeof pullLatestAuthFromSupabase === 'function') {
+        const pulled = await pullLatestAuthFromSupabase(u);
+        if (pulled) {
+          matched = (state.users || []).find(usr => usr && (String(usr.username || '').toLowerCase() === uLow || String(usr.email || '').toLowerCase() === uLow) && usr.password === p);
+          matchedOwnerKey = matched ? matched.username.toLowerCase() : null;
+          if (!matched) {
+            const workspaces2 = state.userWorkspaces || {};
+            for (const [oKey, ws] of Object.entries(workspaces2)) {
+              const ven = (ws && Array.isArray(ws.vendors)) ? ws.vendors.find(v => (String(v.username || '').toLowerCase() === uLow || String(v.email || '').toLowerCase() === uLow) && v.password === p) : null;
+              if (ven) {
+                const ownerUsr = (state.users || []).find(usr => usr.username.toLowerCase() === oKey);
+                matched = { ...ven, ownerKey: oKey, licenseKey: (ownerUsr && ownerUsr.licenseKey) || '', countryCode: (ownerUsr && ownerUsr.countryCode) || (ws.settings && ws.settings.countryCode) || 'VE' };
+                matchedOwnerKey = oKey;
+                isWorkspaceVendor = true;
+                break;
+              }
+            }
+          }
+          if (!matched && state.auth && (state.auth.username || state.auth.email) && state.auth.password && (uLow === String(state.auth.username || '').toLowerCase() || uLow === String(state.auth.email || '').toLowerCase()) && p === state.auth.password) {
+            matched = { username: state.auth.username, name: state.profile.name, role: state.profile.role };
+            matchedOwnerKey = 'ctkcobros';
+          }
+        }
       }
 
       if (matched) {
@@ -3510,6 +3536,8 @@
         name: sellerObj.name || sellerObj.username,
         role: 'Cajero',
         licenseKey: '',
+        trialDays: 5,
+        trialEndsAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
         storeCode: getUserStoreCode(sellerObj.username),
         countryCode,
         registeredAt: new Date().toISOString(),
@@ -3549,7 +3577,7 @@
       submitBtn.textContent = 'Enviar Código al Gmail y Crear Cuenta';
       showAuthView('login');
       document.getElementById('login-user').value = sellerObj.username;
-      showToast(`Listo: Vendedor (${sellerObj.username}) entra en inicio normal y Supervisor (${supObj.username}) entra en Supervisión`);
+      showToast(`¡Registro exitoso! Este es un modo prueba por 5 días. Vendedor: ${sellerObj.username} | Supervisor: ${supObj.username}`);
     });
 
 
@@ -4506,7 +4534,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
           <div>
             <p class="font-mono font-bold text-slate-900">${lic.key} <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] ${lic.active ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${lic.active ? 'Activa' : 'Suspendida'}</span></p>
-            <p class="text-[11px] text-slate-500">Para: ${lic.assignedTo} • Plan: ${lic.plan} • ${lic.createdAt}</p>
+            <p class="text-[11px] text-slate-500">Para: ${lic.assignedTo || 'Sin asignar'} • Plan: ${lic.plan || 'Mensual'}${lic.expiresAt ? ' • Vence: ' + String(lic.expiresAt).slice(0, 10) : ''} • ${lic.createdAt ? String(lic.createdAt).slice(0, 10) : ''}</p>
           </div>
           <div class="flex items-center gap-2">
             <button data-copy-lic="${lic.key}" type="button" class="btn-copy-lic px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 font-semibold">Copiar</button>
@@ -4532,9 +4560,25 @@
       });
       document.querySelectorAll('.btn-del-lic').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.licenses.splice(Number(btn.dataset.delLic), 1);
+          const idx = Number(btn.dataset.delLic);
+          const removed = state.licenses[idx];
+          if (!removed) return;
+          const remKey = String(removed.key || '').toUpperCase();
+          state.deletedLicenses = Array.isArray(state.deletedLicenses) ? state.deletedLicenses : [];
+          if (remKey && !state.deletedLicenses.includes(remKey)) state.deletedLicenses.push(remKey);
+          state.licenses.splice(idx, 1);
+          (state.users || []).forEach(u => {
+            if (String(u.licenseKey || '').toUpperCase() === remKey) {
+              u.licenseKey = '';
+              u.syncedToSupabase = false;
+            }
+          });
           saveState();
           renderAdmin();
+          if (typeof updatePremiumLockUI === 'function') updatePremiumLockUI();
+          if (typeof pushMasterUsersToSupabase === 'function') pushMasterUsersToSupabase();
+          if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
+          showToast(`Licencia ${remKey} eliminada permanentemente`);
         });
       });
 
@@ -5562,12 +5606,41 @@
     // =========================================================================
     // CONTROL DE ACCESO PREMIUM (LICENCIA + CÓDIGO DE AUTORIZACIÓN)
     // =========================================================================
+    function getLicensePlanDays(plan) {
+      const p = String(plan || '').toLowerCase();
+      if (p.includes('quincen')) return 15;
+      if (p.includes('3 mes') || p.includes('trimest')) return 90;
+      if (p.includes('anual') || p.includes('año')) return 365;
+      if (p.includes('permanen')) return 36500;
+      return 30;
+    }
+
+    function computeLicenseExpiry(plan) {
+      const days = getLicensePlanDays(plan);
+      return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+    }
+
+    function getUserTrialDaysLeft(usr) {
+      if (!usr || !usr.trialEndsAt) return 0;
+      const diff = new Date(usr.trialEndsAt).getTime() - Date.now();
+      return diff > 0 ? Math.ceil(diff / (24 * 60 * 60 * 1000)) : 0;
+    }
+
     function hasActivePremiumLicense() {
       if (adminUnlocked || supervisorUnlocked) return true;
       if (!activeSessionUser) return false;
       const key = activeSessionUser.licenseKey || (state.auth && state.auth.username && activeSessionUser.username === state.auth.username ? 'CTK-MASTER-2026' : '');
-      if (!key) return false;
-      return (state.licenses || []).some(l => l.key === key && l.active);
+      if (key) {
+        const licOk = (state.licenses || []).some(l => {
+          if (!l || l.key !== key || !l.active) return false;
+          if (l.expiresAt && new Date(l.expiresAt).getTime() <= Date.now()) return false;
+          return true;
+        });
+        if (licOk) return true;
+      }
+      const ownerUsr = (state.users || []).find(u => String(u.username || '').toLowerCase() === String(activeSessionUser.ownerKey || activeSessionUser.username || '').toLowerCase()) || activeSessionUser;
+      if (getUserTrialDaysLeft(ownerUsr) > 0) return true;
+      return false;
     }
 
     function openPremiumActivateModal() {
