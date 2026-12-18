@@ -108,6 +108,51 @@
           <label class="block text-xs font-semibold text-slate-600 mb-1">Correo Gmail (para registro y recuperación)</label>
           <input id="reg-email" type="email" required placeholder="tucorreo@gmail.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-700">¿Quieres elegir estos datos como Usuario (Supervisor) o Vendedor?</label>
+            <p class="text-[10px] text-slate-500">El correo Gmail de arriba servirá para recuperar ambos accesos.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="reg-role-mode" value="vendedor" checked class="sr-only peer" />
+              <div class="p-2 rounded-xl border-2 border-slate-200 bg-white text-center text-xs font-bold text-slate-600 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 transition">
+                Vendedor (Caja)
+                <span class="block text-[10px] font-normal text-slate-500">Inicio normal</span>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="reg-role-mode" value="usuario" class="sr-only peer" />
+              <div class="p-2 rounded-xl border-2 border-slate-200 bg-white text-center text-xs font-bold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition">
+                Usuario (Supervisor)
+                <span class="block text-[10px] font-normal text-slate-500">Entra por Supervisión</span>
+              </div>
+            </label>
+          </div>
+          <div id="reg-pair-box" class="pt-2 border-t border-slate-200 space-y-2">
+            <div>
+              <p id="reg-pair-title" class="text-xs font-bold text-indigo-800">Datos de inicio del Usuario (Supervisor)</p>
+              <p id="reg-pair-subtitle" class="text-[10px] text-slate-500">Este acceso entrará directamente por el apartado de Supervisión</p>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Nombre completo (opcional)</label>
+              <input id="reg-pair-name" type="text" placeholder="Ej. Supervisor de Tienda" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label id="reg-pair-user-lbl" class="block text-[10px] font-semibold text-slate-600 mb-0.5">Usuario Supervisor</label>
+                <input id="reg-pair-user" type="text" required placeholder="Ej. sup_tienda" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label id="reg-pair-pass-lbl" class="block text-[10px] font-semibold text-slate-600 mb-0.5">Clave Supervisor</label>
+                <div class="relative flex items-center">
+                  <input id="reg-pair-pass" type="password" required placeholder="" class="pr-9 w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <button type="button" data-toggle-eye="reg-pair-pass" title="Mostrar / ocultar clave" class="absolute right-2 text-slate-400 hover:text-blue-600 p-0.5"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div id="reg-otp-box" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
           <p class="text-[11px] font-semibold text-blue-900">Enviamos un código de 6 dígitos a <strong id="reg-otp-email-lbl"></strong></p>
           <div class="flex gap-2">
@@ -1114,6 +1159,64 @@
       </div>
 
 
+      <!-- Descuento Automático en Efectivo USD ($) -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Descuento Automático en Efectivo USD ($)</h3>
+            <p class="text-xs text-slate-500">Se aplica automáticamente al cobrar con Efectivo USD en Caja (del 5% al 75%)</p>
+          </div>
+          <span id="cfg-usd-disc-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0% (Desactivado)</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="cfg-usd-discount-pct" class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl">
+            <option value="0">0% (Desactivado)</option>
+            <option value="5">5% de descuento</option>
+            <option value="10">10% de descuento</option>
+            <option value="15">15% de descuento</option>
+            <option value="20">20% de descuento</option>
+            <option value="25">25% de descuento</option>
+            <option value="30">30% de descuento</option>
+            <option value="35">35% de descuento</option>
+            <option value="40">40% de descuento</option>
+            <option value="45">45% de descuento</option>
+            <option value="50">50% de descuento</option>
+            <option value="55">55% de descuento</option>
+            <option value="60">60% de descuento</option>
+            <option value="65">65% de descuento</option>
+            <option value="70">70% de descuento</option>
+            <option value="75">75% de descuento</option>
+          </select>
+          <button id="btn-cfg-save-usd-disc" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition">
+            Aplicar Descuento USD
+          </button>
+        </div>
+      </div>
+
+      <!-- Agregar Producto Rápido -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Agregar Productos</h3>
+            <p class="text-xs text-slate-500">Agrega un producto directamente a tu inventario sin salir de Ajustes</p>
+          </div>
+          <button id="btn-cfg-open-inventory" type="button" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+            Ir a Inventario
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+          <input id="cfg-qp-name" type="text" placeholder="Nombre del producto" class="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50" />
+          <select id="cfg-qp-category" class="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50"></select>
+          <input id="cfg-qp-price" type="number" step="0.01" min="0" placeholder="Precio USD ($)" class="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50" />
+          <input id="cfg-qp-stock" type="number" step="1" min="0" value="1" placeholder="Stock inicial" class="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50" />
+        </div>
+        <div class="flex justify-end">
+          <button id="btn-cfg-quick-add-product" type="button" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">
+            + Agregar Producto
+          </button>
+        </div>
+      </div>
+
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="font-bold text-slate-800 text-sm">Descargar Aplicación (Acceso Directo / Ejecutable)</h3>
@@ -1457,67 +1560,61 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
           <div id="admin-biz-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
         </div>
 
-        <!-- Usuarios Guardados en Base de Datos -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <!-- Apartado Unificado: Usuarios Registrados (Local + Supabase) y Configuración de Administrador -->
+        <div id="admin-sec-users-config" class="admin-panel-block bg-white p-4 rounded-2xl border border-indigo-200 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="font-bold text-slate-800 text-sm">Usuarios Registrados (Local + Supabase)</h3>
-              <p class="text-[11px] text-slate-500">Toca cualquier usuario para entrar con tu código de administrador a sus ventas y datos</p>
+              <h3 class="font-bold text-slate-800 text-sm">Usuarios Registrados (Local + Supabase) y Configuración de Administrador</h3>
+              <p class="text-[11px] text-slate-500">Gestiona y sincroniza todos los usuarios registrados, entra a sus ventas o actualiza el usuario y la clave del Administrador</p>
             </div>
-            <button id="btn-admin-sync-users" type="button" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-xl transition">
-              Sincronizar Usuarios
-            </button>
+            <div class="flex items-center gap-2">
+              <span id="adm-cfg-users-count" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">0 usuarios</span>
+              <button id="btn-admin-sync-users" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-xl transition">
+                Sincronizar Usuarios
+              </button>
+            </div>
           </div>
-          <div id="admin-users-list" class="space-y-1.5 max-h-64 overflow-y-auto text-xs"></div>
-        </div>
-      </div>
 
-      <!-- Apartado: Usuarios Registrados y Configuraciones del Administrador -->
-      <div id="admin-sec-users-config" class="admin-panel-block bg-white p-4 rounded-2xl border border-indigo-200 shadow-sm space-y-4">
-        <div>
-          <h3 class="font-bold text-slate-800 text-sm">Usuarios Registrados y Configuración de Administrador</h3>
-          <p class="text-xs text-slate-500">Consulta todos los usuarios registrados y gestiona o actualiza el usuario y la clave del Administrador</p>
-        </div>
-
-        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h4 class="font-bold text-xs text-amber-900 uppercase tracking-wider">Registrar / Actualizar Administrador</h4>
-            <span id="adm-cfg-cur-badge" class="text-[11px] font-mono bg-white border border-amber-200 text-amber-800 px-2 py-0.5 rounded-lg">Usuario: —</span>
+          <div class="space-y-2">
+            <div id="admin-users-list" class="space-y-1.5 max-h-72 overflow-y-auto text-xs"></div>
+            <div id="adm-cfg-users-overview" class="hidden"></div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-            <div>
-              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Usuario Administrador</label>
-              <input id="adm-cfg-user" type="text" placeholder="Usuario administrador" class="w-full px-3 py-2 bg-white border border-amber-200 rounded-xl font-semibold" />
+
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-bold text-xs text-amber-900 uppercase tracking-wider">Registrar / Actualizar Administrador</h4>
+              <span id="adm-cfg-cur-badge" class="text-[11px] font-mono bg-white border border-amber-200 text-amber-800 px-2 py-0.5 rounded-lg">Usuario: —</span>
             </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Correo Gmail Administrador</label>
-              <input id="adm-cfg-email" type="email" placeholder="tucorreo@gmail.com" class="w-full px-3 py-2 bg-white border border-amber-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Clave Actual</label>
-              <div class="flex gap-1.5">
-                <div class="relative flex items-center"><input id="adm-cfg-cur-pass" type="password" readonly class="pr-10 flex-1 px-3 py-2 bg-slate-100 border border-amber-200 rounded-xl font-mono text-slate-700" /><button type="button" data-toggle-eye="adm-cfg-cur-pass" title="Mostrar / ocultar clave" class="absolute right-2.5 text-slate-400 hover:text-blue-600 p-1"><i data-lucide="eye" class="w-4 h-4"></i></button></div>
-                <button id="btn-adm-cfg-toggle-pass" type="button" class="px-2.5 py-2 bg-white border border-amber-200 hover:bg-amber-100 text-amber-800 font-bold rounded-xl">Ver</button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Usuario Administrador</label>
+                <input id="adm-cfg-user" type="text" placeholder="Usuario administrador" class="w-full px-3 py-2 bg-white border border-amber-200 rounded-xl font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Correo Gmail Administrador</label>
+                <input id="adm-cfg-email" type="email" placeholder="tucorreo@gmail.com" class="w-full px-3 py-2 bg-white border border-amber-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Clave Actual</label>
+                <div class="relative flex items-center">
+                  <input id="adm-cfg-cur-pass" type="password" readonly class="pr-10 w-full px-3 py-2 bg-slate-100 border border-amber-200 rounded-xl font-mono text-slate-700" />
+                  <button type="button" data-toggle-eye="adm-cfg-cur-pass" title="Mostrar / ocultar clave" class="absolute right-2.5 text-slate-400 hover:text-blue-600 p-1"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Nueva Clave (opcional para actualizar)</label>
+                <div class="relative flex items-center">
+                  <input id="adm-cfg-new-pass" type="password" placeholder="" class="pr-10 w-full px-3 py-2 bg-white border border-amber-200 rounded-xl" />
+                  <button type="button" data-toggle-eye="adm-cfg-new-pass" title="Mostrar / ocultar clave" class="absolute right-2.5 text-slate-400 hover:text-blue-600 p-1"><i data-lucide="eye" class="w-4 h-4"></i></button>
+                </div>
               </div>
             </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Nueva Clave (opcional para actualizar)</label>
-              <input id="adm-cfg-new-pass" type="password" placeholder="" class="w-full px-3 py-2 bg-white border border-amber-200 rounded-xl" />
+            <div class="flex justify-end">
+              <button id="btn-adm-cfg-save" type="button" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition">
+                Guardar / Actualizar Administrador
+              </button>
             </div>
           </div>
-          <div class="flex justify-end">
-            <button id="btn-adm-cfg-save" type="button" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition">
-              Guardar / Actualizar Administrador
-            </button>
-          </div>
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <h4 class="font-bold text-xs text-slate-700 uppercase tracking-wider">Lista de Usuarios Registrados</h4>
-            <span id="adm-cfg-users-count" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">0 usuarios</span>
-          </div>
-          <div id="adm-cfg-users-overview" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
         </div>
       </div>
 
@@ -2682,24 +2779,30 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
   </div>
 
   <!-- Modal Acceso Administrador a Usuario y Sus Ventas -->
-  <div id="modal-admin-inspect-user" class="fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-[70] hidden items-center justify-center p-3 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
-      <div class="p-4 bg-blue-950 text-white flex items-center justify-between">
-        <div>
-          <h3 class="font-bold text-sm">Soporte de Usuario y Ventas</h3>
-          <p id="inspect-user-subtitle" class="text-[11px] text-blue-200">Verificación de Administrador requerida</p>
+  <div id="modal-admin-inspect-user" class="fixed inset-0 bg-slate-50 z-[70] hidden flex-col w-screen h-[100dvh] overflow-hidden">
+    <div class="bg-slate-50 w-full h-full flex flex-col overflow-hidden">
+      <div class="shrink-0 px-3 sm:px-6 py-3 bg-blue-950 text-white flex items-center justify-between gap-2 shadow-md">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="btn-back-inspect-user" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1 shrink-0 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Atrás</span>
+          </button>
+          <div class="min-w-0">
+            <h3 class="font-bold text-sm truncate">Soporte de Usuario y Ventas</h3>
+            <p id="inspect-user-subtitle" class="text-[11px] text-blue-200 truncate">Verificación de Administrador requerida</p>
+          </div>
         </div>
-        <button id="btn-close-inspect-user" type="button" class="text-blue-200 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        <button id="btn-close-inspect-user" type="button" class="p-1.5 rounded-xl text-blue-200 hover:text-white hover:bg-white/10 shrink-0 transition" title="Cerrar"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
       <!-- Paso 1: Verificar Código Especial de Administrador -->
-      <form id="inspect-auth-step" class="p-5 space-y-3">
+      <form id="inspect-auth-step" class="p-5 space-y-3 max-w-md w-full mx-auto my-auto">
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
           Ingresa tu <strong>Código Especial de Administrador</strong> para acceder a los datos, cobros y ventas de <strong id="inspect-target-label">este usuario</strong>.
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Código Especial de Administrador</label>
-          <input id="inspect-admin-code" type="password" required placeholder="" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div class="relative flex items-center"><input id="inspect-admin-code" type="password" required placeholder="" class="pr-10 w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" /><button type="button" data-toggle-eye="inspect-admin-code" title="Mostrar / ocultar código" class="absolute right-2.5 text-slate-400 hover:text-blue-600 p-1"><i data-lucide="eye" class="w-4 h-4"></i></button></div>
         </div>
         <p id="inspect-auth-err" class="hidden text-xs font-semibold text-rose-600"></p>
         <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition">
@@ -2708,7 +2811,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
       </form>
 
       <!-- Paso 2: Datos del Usuario y Sus Ventas -->
-      <div id="inspect-data-step" class="hidden p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+      <div id="inspect-data-step" class="hidden flex-1 overflow-y-auto px-3 sm:px-6 py-4 pb-12 max-w-4xl w-full mx-auto space-y-4">
         <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="font-bold text-xs uppercase tracking-wider text-slate-700">Datos del Usuario</h4>
@@ -2727,7 +2830,12 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
             </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Licencia Asignada</label>
-              <input id="insp-u-lic" type="text" placeholder="Sin licencia" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white font-mono uppercase" />
+              <div class="flex gap-1.5">
+                <input id="insp-u-lic" type="text" placeholder="Sin licencia" class="flex-1 min-w-0 px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white font-mono uppercase" />
+                <button id="btn-insp-activate-lic" type="button" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg shrink-0 transition" title="Aplicar y activar licencia remota con código de administrador">
+                  Aplicar Licencia
+                </button>
+              </div>
             </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Clave Actual del Usuario</label>
@@ -2801,6 +2909,129 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
           </div>
         </div>
 
+        <!-- Descuento Automático en Efectivo USD ($) Independiente -->
+        <div class="p-3 bg-sky-50 border border-sky-200 rounded-xl space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-sky-950">Descuento Automático en Efectivo USD ($)</h4>
+              <p class="text-[11px] text-sky-800/80">Independiente para este usuario al cobrar con Efectivo USD</p>
+            </div>
+            <span id="insp-usd-disc-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-sky-200 text-sky-700">0% (Desactivado)</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="insp-usd-discount-pct" class="px-2.5 py-1.5 text-xs font-bold bg-white border border-sky-200 rounded-lg">
+              <option value="0">0% (Desactivado)</option>
+              <option value="5">5% de descuento</option>
+              <option value="10">10% de descuento</option>
+              <option value="15">15% de descuento</option>
+              <option value="20">20% de descuento</option>
+              <option value="25">25% de descuento</option>
+              <option value="30">30% de descuento</option>
+              <option value="35">35% de descuento</option>
+              <option value="40">40% de descuento</option>
+              <option value="45">45% de descuento</option>
+              <option value="50">50% de descuento</option>
+              <option value="55">55% de descuento</option>
+              <option value="60">60% de descuento</option>
+              <option value="65">65% de descuento</option>
+              <option value="70">70% de descuento</option>
+              <option value="75">75% de descuento</option>
+            </select>
+            <button id="btn-insp-save-usd-disc" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">
+              Aplicar Descuento USD
+            </button>
+          </div>
+        </div>
+
+        <!-- Gestión de Vendedores Independiente -->
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-slate-900">Gestión de Vendedores</h4>
+              <p class="text-[11px] text-slate-500">Solo los vendedores de este usuario (aparecen al cobrar)</p>
+            </div>
+            <span id="insp-sellers-count" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-700">0 vendedores</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="insp-new-seller-name" type="text" placeholder="Nombre completo del vendedor..." class="flex-1 px-2.5 py-1.5 border border-slate-200 rounded-lg bg-white text-xs" />
+            <button id="btn-insp-add-seller" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition shrink-0">
+              + Agregar
+            </button>
+          </div>
+          <div id="insp-user-sellers-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <!-- Métodos de Pago del Sistema Independientes -->
+        <div class="p-3 bg-violet-50 border border-violet-200 rounded-xl space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-violet-950">Métodos de Pago del Sistema</h4>
+              <p class="text-[11px] text-violet-800/80">Independientes para este usuario en Caja, Transacciones y Cierre</p>
+            </div>
+            <span id="insp-methods-count" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-violet-200 text-violet-700">0 métodos</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="insp-new-method-name" type="text" placeholder="Nombre (Ej. Transferencia Bancamiga)" class="flex-1 min-w-[140px] px-2.5 py-1.5 border border-violet-200 rounded-lg bg-white text-xs" />
+            <select id="insp-new-method-cur" class="px-2 py-1.5 border border-violet-200 rounded-lg bg-white text-xs font-semibold">
+              <option value="BS">Bolívares (VES Bs.)</option>
+              <option value="USD">Dólares (USD $)</option>
+            </select>
+            <button id="btn-insp-add-method" type="button" class="px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-lg transition shrink-0">
+              + Agregar
+            </button>
+          </div>
+          <div id="insp-user-methods-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <!-- Integración Fiscal SENIAT Independiente (Solo visible para Administrador) -->
+        <div class="p-3 bg-slate-50 border border-slate-300 rounded-xl space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-slate-900">Integración Fiscal SENIAT (Imprenta Digital / API)</h4>
+              <p class="text-[11px] text-slate-500">Configuración fiscal independiente para este usuario (solo visible por el Administrador)</p>
+            </div>
+            <span id="insp-fiscal-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-700">Solo Control Interno</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Modo de Facturación</label>
+              <select id="insp-fiscal-mode" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg">
+                <option value="off">Solo Control Interno (Sin Nro. Control)</option>
+                <option value="test">Modo Prueba (Simular Nro. de Control)</option>
+                <option value="api">Imprenta Digital en Línea (API HTTPS)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Proveedor / Medio</label>
+              <select id="insp-fiscal-provider" class="w-full px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-lg">
+                <option value="The Factory (Imprenta Digital)">The Factory (Imprenta Digital)</option>
+                <option value="Unidigital">Unidigital</option>
+                <option value="Novus">Novus</option>
+                <option value="Puente Máquina Fiscal">Puente Máquina Fiscal</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">URL del API / Puente Fiscal (HTTPS)</label>
+              <input id="insp-fiscal-url" type="url" placeholder="https://api.tuimprenta.com/v1/facturas" class="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white font-mono" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Token / API Key</label>
+              <div class="relative flex items-center">
+                <input id="insp-fiscal-token" type="password" placeholder="" class="pr-9 w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white font-mono" />
+                <button type="button" data-toggle-eye="insp-fiscal-token" title="Mostrar / ocultar token" class="absolute right-2 text-slate-400 hover:text-blue-600 p-0.5"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-0.5">
+            <button id="btn-insp-save-fiscal" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition">
+              Guardar Conexión Fiscal
+            </button>
+            <button id="btn-insp-test-fiscal" type="button" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold rounded-lg transition">
+              Probar Conexión
+            </button>
+          </div>
+        </div>
+
         <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="font-bold text-xs uppercase tracking-wider text-slate-700">Ventas y Cobros del Usuario</h4>
@@ -2849,6 +3080,34 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
         <div class="flex gap-2 pt-1">
           <button id="btn-cancel-ql" type="button" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl">Cancelar</button>
           <button type="submit" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl">Activar Licencia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-admin-code-confirm" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[90] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="acc-title" class="font-bold text-sm">Verificación de Administrador</h3>
+          <p id="acc-subtitle" class="text-[11px] text-slate-300">Ingresa el código especial de administrador</p>
+        </div>
+        <button id="btn-close-acc" type="button" class="p-1 rounded-lg hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-admin-code-confirm" class="p-4 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Código Especial de Administrador</label>
+          <div class="relative flex items-center">
+            <input id="acc-code-input" type="password" required placeholder="Ingresa tu código de administrador" class="pr-10 w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" data-toggle-eye="acc-code-input" title="Mostrar / ocultar clave" class="absolute right-2.5 text-slate-400 hover:text-blue-600 p-1"><i data-lucide="eye" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+        <p id="acc-err" class="text-[11px] text-rose-600 font-semibold hidden"></p>
+        <div class="flex gap-2 pt-1">
+          <button id="btn-cancel-acc" type="button" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl">Confirmar</button>
         </div>
       </form>
     </div>

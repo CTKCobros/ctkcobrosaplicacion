@@ -124,3 +124,49 @@ PARTE 5: PROBAR Y VERIFICAR EN TU DOMINIO (ctksistech.com)
 2. Entra como Administrador -> toca "Botón de diagnóstico de sintaxis" para
    confirmar que todos los módulos, categorías independientes, licencias rápidas,
    íconos, temas Telegram, Pago Móvil, PWA y Supabase estén en OK.
+
+====================================================================
+ACTUALIZACION v43 - QUE CAMBIO Y COMO SUBIR A GITHUB PASO A PASO
+====================================================================
+Cambios incluidos en v43 (acumula v38, v39 y los ajustes nuevos):
+1. Soporte de Usuario y Ventas (#modal-admin-inspect-user):
+   - "Entrar a su Caja (Modo Soporte)" ahora pide el codigo especial de administrador.
+   - Boton "Aplicar Licencia" al lado de Licencia Asignada (si escribes la licencia, pide codigo de administrador y la activa/sincroniza; si esta vacio, abre la activacion rapida para generarla).
+   - Guardar cambios de licencia en "Guardar Datos y Sincronizar" tambien pide codigo de administrador.
+   - Nuevos apartados INDEPENDIENTES por cada usuario:
+     * Descuento Automatico en Efectivo USD ($) (0% a 75%)
+     * Gestion de Vendedores
+     * Metodos de Pago del Sistema (VES Bs. / USD $)
+2. Ajustes del Sistema (#view-settings):
+   - Se agregaron SOLO los apartados pedidos: Descuento Automatico en Efectivo USD ($) y Agregar Productos rapido.
+3. Supervisor independiente y Registro dual (Usuario/Supervisor + Vendedor):
+   - Srt01 / Srt1234 ahora pertenece EXCLUSIVAMENTE a la Tienda Master (ctkcobros).
+   - Cada usuario tiene y ve unicamente su propio Supervisor en Perfil de Usuario.
+   - En el registro aparece el selector: Vendedor (Caja) o Usuario (Supervisor), pidiendo los datos del otro acceso. Ambos comparten el mismo Gmail de recuperacion.
+   - El Usuario (Supervisor) entra por Supervision y el Vendedor por el inicio normal.
+   - Recuperacion de clave de Supervisor ahora busca tambien en los supervisores independientes de cada usuario.
+4. Sincronizacion automatica cada 10 segundos (autoSync: true) activada por defecto para todos los usuarios registrados.
+5. Se quito el boton "Descargar Aplicacion (Pantalla de Inicio / App)" del inicio de sesion.
+6. Botones de ojito (mostrar/ocultar clave) y boton "Aplicar Icono" corregido.
+
+COMO SUBIR A GITHUB PASO A PASO (DESDE CELULAR O PC):
+1. Descomprime CTK_Cobros_Modular.zip en una carpeta de tu dispositivo.
+2. Abre tu repositorio en GitHub: CTKCobros/ctkcobrosaplicacion (rama main).
+   (Si usas Safari en iPhone, desactiva el icono azul de traducir antes de editar.)
+3. Sube / reemplaza estos archivos de la v43:
+   - En la raiz: index.html, sw.js, LEEME_ESTRUCTURA.txt
+   - Dentro de js/: js/app.js, js/soporte-admin.js, js/nube-supabase.js, js/diagnostico-sintaxis.js
+   (Si no habias subido v38/v39, sube tambien el resto de carpetas css/, js/, icons/ y .github/workflows/build-exe.yml.)
+4. Baja y presiona "Commit changes" para guardar.
+5. Espera 1-2 minutos a que Vercel actualice ctksistech.com / www.ctksistech.com.
+6. Abre la app, limpia cache/recarga y corre el boton de Diagnostico para confirmar v43 sin errores.
+
+
+CAMBIO ADICIONAL v43:
+- Unificacion de Usuarios Registrados (Local + Supabase) y Configuracion de Administrador en UN SOLO apartado, manteniendo el boton 'Sincronizar Usuarios' y el contador de usuarios.
+
+CAMBIO ADICIONAL v43:
+- Integracion Fiscal SENIAT (Imprenta Digital / API) ahora es independiente por cada usuario dentro de Soporte de Usuario y Ventas (visible unicamente por el Administrador), sincronizada con Supabase en el workspace de cada usuario.
+
+CAMBIO ADICIONAL v43:
+- Soporte de Usuario y Ventas ahora abre en PANTALLA COMPLETA (sin recorte) con barra superior fija y boton '<- Atras' para volver al panel.
