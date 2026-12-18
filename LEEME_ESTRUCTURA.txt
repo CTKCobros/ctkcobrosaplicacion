@@ -1,35 +1,126 @@
-CTK COBROS — ESTRUCTURA MODULAR DEL PROYECTO
-=============================================
+CTK COBROS — ESTRUCTURA MODULAR Y GUÍA PASO A PASO (v37)
+=========================================================
 
+PARTE 1: INVENTARIO DE ARCHIVOS DEL PROYECTO
+--------------------------------------------
 1. index.html
-   Estructura HTML de pantallas, modales y formularios (Login, Registro con Región LATAM y verificación Gmail, POS, Inventario, Administración).
+   Pantallas, modales y formularios (Login con usuario o Gmail, Registro LATAM,
+   POS, Inventario, Clientes, Cierre, Administración, Activación Rápida de
+   Licencias, Categorías Independientes por Usuario y Selector de 8 Íconos).
 
 2. css/estilos.css
-   Estilos visuales, paleta de colores, menú lateral/superior/iOS/Windows y diseño de tickets.
+   Estilos visuales, temas, menús y diseño de tickets.
 
 3. js/config-menu.js
-   Configuración de pestañas restringidas para Cajero, nombres de secciones y estilos de menú.
+   Configuración de pestañas restringidas, nombres de secciones y estilos de menú.
 
 4. js/pago-movil.js
-   Validación de referencia en Pago Móvil y billeteras digitales regionales.
+   Captura y validación de referencias de Pago Móvil y métodos digitales.
 
 5. js/app.js
-   Núcleo del sistema (productos, carrito, ventas, clientes, tasas, licencias, tickets QR y roles).
+   Núcleo del sistema (productos, carrito, ventas con etiquetas Ref:, clientes,
+   tasas, licencias, temas incluyendo Telegram Clásico / Telegram Noche,
+   selector de 8 íconos del sistema y espacios aislados por usuario).
 
 6. js/excel-inventario.js
-   Importación de inventario desde Excel (.xlsx, .xls, .csv) con normalización de mayúsculas/tildes y plantilla descargable.
+   Importación de inventario desde Excel (.xlsx, .xls, .csv) por usuario.
 
 7. js/nube-supabase.js
-   Sincronización en la nube con Supabase (subida y bajada de datos, auto-sync cada 3 minutos y estado de conexión).
+   Sincronización en Supabase: fila maestra CTK-TIENDA-MASTER (usuarios,
+   licencias, claves admin, EmailJS, deletedUsers y appIcon) + una fila
+   independiente por cada usuario CTK-TIENDA-<USUARIO>.
 
 8. js/email-verificacion.js
-   Verificación por código de 6 dígitos enviado al Gmail (EmailJS).
+   Envío de códigos OTP de 6 dígitos por Gmail (EmailJS).
 
 9. js/regiones-latam.js
-   Catálogo completo de los 20 países de Latinoamérica (moneda, símbolo, tasa base, impuesto fiscal IVA/IGV/ITBIS/ITBMS/ISV/IVU, documento fiscal RIF/NIT/RFC/CUIT/RUT/RUC/CNPJ y métodos de pago locales como Nequi, Yape, Plin, PIX, SPEI, Mercado Pago, SINPE Móvil, Yappy, Pago Móvil, etc.).
+   Catálogo de 20 países de Latinoamérica (moneda, impuestos y pagos locales).
 
 10. js/soporte-admin.js
-    Panel de soporte para que el Administrador acceda con su Código Especial a los datos, ventas y caja de cualquier usuario registrado.
+    Soporte de Administrador: acceso con Código Especial a cada usuario,
+    categorías independientes por usuario, supervisor por usuario, ventas y
+    activación rápida de licencias desde Usuarios Registrados.
 
-11. manifest.json, sw.js, icon-192.png, icon-512.png
-    Archivos de aplicación web instalable (PWA) y caché offline.
+11. js/diagnostico-sintaxis.js
+    Botón de Diagnóstico integral (actualizado en cada versión con todos los
+    apartados, módulos JS/CSS, PWA, Supabase, licencias, íconos y temas).
+
+12. Iconos y PWA (Instalación en PC, Android e iOS)
+    - manifest.json, sw.js (ctk-cobros-modular-v37)
+    - icon-192.png, icon-512.png (ícono oficial azul con letras CTK blancas)
+    - logo-ctk.png, logo-ctk-blanco.png (logos transparentes internos)
+    - icons/ (8 modelos seleccionables desde Administrador)
+
+13. Instalador y Ejecutable de Windows (.exe)
+    - ctk_cobros_app.py (lanzador local con persistencia en datos_locales/)
+    - ctk_cobros.ico (ícono para Windows)
+    - wizard_small.bmp (logo en la esquina del asistente de instalación)
+    - LICENCIA_CTK_COBROS.txt (pantalla de Acuerdo de Licencia)
+    - installer.iss (script Inno Setup con selector de ruta C:\CTK_Cobros)
+    - .github/workflows/build-exe.yml (compilación automática en GitHub Actions)
+
+
+PARTE 2: CÓMO CREAR Y SUBIR LA CARPETA ".github/workflows/" EN GITHUB
+---------------------------------------------------------------------
+IMPORTANTE: Desactiva el ícono azul de traducir en Safari antes de empezar.
+GitHub NO deja crear una carpeta vacía con el botón "Upload files"; debes
+crearla así (funciona igual desde el teléfono o desde PC):
+
+1. Entra a tu repositorio en GitHub: CTKCobros/ctkcobrosaplicacion
+2. En la pestaña "Code", asegúrate de estar en la rama correcta (main o prueba-exe).
+3. Toca "Add file" -> "Create new file".
+4. En el cuadro del nombre del archivo escribe EXACTAMENTE:
+      .github/workflows/build-exe.yml
+   (Al escribir cada barra "/" GitHub crea automáticamente las carpetas
+   ".github" y "workflows" por ti).
+5. Abre el archivo ".github/workflows/build-exe.yml" de este ZIP, copia todo
+   su contenido y pégalo en el editor grande de GitHub.
+6. Toca "Commit changes..." -> confirma en el botón verde "Commit changes".
+   ¡Listo! Ya existe la carpeta .github/workflows/build-exe.yml.
+
+
+PARTE 3: CÓMO SUBIR EL RESTO DE ARCHIVOS Y CARPETAS PASO A PASO
+---------------------------------------------------------------
+Desde PC (más rápido):
+1. Descomprime CTK_Cobros_Modular.zip en una carpeta de tu PC.
+2. En GitHub toca "Add file" -> "Upload files".
+3. Arrastra TODOS los archivos y carpetas (css, js, icons, index.html,
+   manifest.json, sw.js, *.png, ctk_cobros.ico, wizard_small.bmp,
+   ctk_cobros_app.py, installer.iss, LICENCIA_CTK_COBROS.txt,
+   LEEME_ESTRUCTURA.txt).
+4. Toca "Commit changes".
+
+Desde teléfono (iPhone / Safari):
+1. Descomprime el ZIP en la app "Archivos" de tu iPhone.
+2. Para archivos de la raíz (index.html, sw.js, manifest.json, *.png, *.py,
+   *.ico, *.bmp, *.iss, *.txt): entra a la raíz del repo -> "Add file" ->
+   "Upload files" -> elige los archivos -> "Commit changes".
+3. Para la carpeta "js/": entra primero a la carpeta "js" en GitHub ->
+   "Add file" -> "Upload files" -> sube los 9 archivos .js -> "Commit changes".
+4. Para la carpeta "css/": entra a "css" -> sube "estilos.css" -> "Commit changes".
+5. Para la carpeta "icons/": si no existe, toca "Add file" -> "Create new file"
+   y crea "icons/azul-real.png" (o sube los 8 PNG dentro de "icons/" desde PC).
+   Una vez creada "icons/", ya puedes entrar a ella y subir los otros 7 PNG.
+
+
+PARTE 4: DESCARGAR EL INSTALADOR DE WINDOWS (CTK_Cobros_Instalador.exe)
+-----------------------------------------------------------------------
+1. En GitHub ve a la pestaña "Actions".
+2. En el menú izquierdo selecciona "Compilar CTK Cobros EXE".
+3. Toca "Run workflow" -> confirma en el botón verde (o espera si arrancó solo).
+4. Espera 2 a 4 minutos hasta ver el CHECK VERDE.
+5. Entra en esa ejecución -> baja hasta "Artifacts" -> descarga "CTK_Cobros_EXE".
+6. Descomprime el .zip en una PC con Windows y ejecuta:
+      CTK_Cobros_Instalador.exe
+   (Te mostrará permiso UAC, acuerdo de licencia, selector de carpeta con
+   C:\CTK_Cobros predeterminada, acceso directo en el escritorio y barra de
+   progreso. También incluye la versión portable CTK_Cobros.exe).
+
+
+PARTE 5: PROBAR Y VERIFICAR EN TU DOMINIO (ctksistech.com)
+----------------------------------------------------------
+1. Al subir los archivos a la rama principal (main), Vercel publica el cambio
+   automáticamente en https://ctksistech.com en unos 30-60 segundos.
+2. Entra como Administrador -> toca "Botón de diagnóstico de sintaxis" para
+   confirmar que todos los módulos, categorías independientes, licencias rápidas,
+   íconos, temas Telegram, Pago Móvil, PWA y Supabase estén en OK.
