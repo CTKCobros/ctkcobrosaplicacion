@@ -82,6 +82,7 @@
         menuPalette: null,
         menuStyle: 'drawer-dark',
         designTheme: 'modern',
+        appIcon: 'azul-real',
         barStyle: 'solid-dark',
         posLayout: 'cat-left',
         posBlockOrder: ['pos-block-search', 'pos-block-cats', 'pos-product-grid'],
@@ -3532,6 +3533,37 @@
       { name: 'Verde Mensajería', bg: '#075e54', accent: '#25d366', text: '#f0fdf4' }
     ];
 
+
+    const APP_ICONS_LIST = [
+      { id: 'azul-real',      name: 'Azul Real (Oficial)', src: '/icons/azul-real.png' },
+      { id: 'telegram',       name: 'Telegram Cielo',      src: '/icons/telegram.png' },
+      { id: 'oscuro-cian',    name: 'Oscuro Cian Neón',    src: '/icons/oscuro-cian.png' },
+      { id: 'grafito-dorado', name: 'Grafito Dorado',      src: '/icons/grafito-dorado.png' },
+      { id: 'esmeralda',      name: 'Verde Esmeralda',     src: '/icons/esmeralda.png' },
+      { id: 'indigo-violeta', name: 'Índigo Violeta',      src: '/icons/indigo-violeta.png' },
+      { id: 'blanco-ios',     name: 'Blanco iOS',          src: '/icons/blanco-ios.png' },
+      { id: 'coral-naranja',  name: 'Coral Naranja',       src: '/icons/coral-naranja.png' }
+    ];
+
+    function applyAppIcon(iconId) {
+      const id = iconId || (state.uiConfig && state.uiConfig.appIcon) || 'azul-real';
+      const found = APP_ICONS_LIST.find(i => i.id === id) || APP_ICONS_LIST[0];
+      const useTransparentDefault = (found.id === 'azul-real');
+      const headerSrc = useTransparentDefault ? '/logo-ctk-blanco.png' : found.src;
+      const welcomeSrc = useTransparentDefault ? '/icon-192.png' : found.src;
+
+      ['login-logo-img', 'header-logo-img', 'drawer-logo-img'].forEach(elId => {
+        const img = document.getElementById(elId);
+        if (img) img.src = headerSrc;
+      });
+      const wImg = document.getElementById('welcome-logo-img');
+      if (wImg) wImg.src = welcomeSrc;
+
+      document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(link => {
+        link.href = found.src;
+      });
+    }
+
     function applyMenuPaletteCss() {
       const mp = state.uiConfig && state.uiConfig.menuPalette;
       let el = document.getElementById('dynamic-menu-palette-style');
@@ -3738,6 +3770,7 @@
       renderHeader();
       applyDesignAndLayout();
       applyMenuPaletteCss();
+      applyAppIcon();
     }
 
     function applyThemeColor(colorKey) {
@@ -4024,7 +4057,10 @@
         });
       });
 
-      document.getElementById('admin-users-list').innerHTML = usersList.map((u, idx) => `
+      document.getElementById('admin-users-list').innerHTML = usersList.map((u, idx) => {
+        const licKey = u.licenseKey || '';
+        const licActive = licKey && (state.licenses || []).some(l => l.key === licKey && l.active);
+        return `
         <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-slate-50 hover:bg-blue-50/40 rounded-xl border border-slate-200 transition">
           <button type="button" data-inspect-user="${u.username}" class="btn-inspect-user text-left flex-1 min-w-[160px]">
             <p class="font-bold text-slate-800">
@@ -4032,10 +4068,14 @@
               <span class="font-mono text-blue-600">(${u.username})</span>
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-700 font-semibold">${u.countryCode || 'VE'}</span>
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] ${u.syncedToSupabase ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${u.syncedToSupabase ? 'Supabase' : 'Local'}</span>
+              <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${licActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${licActive ? 'Lic. Activa' : 'Sin Lic.'}</span>
             </p>
-            <p class="text-[11px] text-slate-500">${u.email || ''} • ${u.role || 'Cajero'} • Lic: ${u.licenseKey || 'Sin licencia'}</p>
+            <p class="text-[11px] text-slate-500">${u.email || ''} • ${u.role || 'Cajero'} • Lic: <span class="font-mono font-semibold text-slate-700">${licKey || 'Sin licencia'}</span></p>
           </button>
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-ql-user="${u.username}" class="btn-ql-user px-2.5 py-1 rounded-lg ${licActive ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-[11px] font-bold">
+              ${licActive ? 'Gestionar Lic.' : 'Activar Licencia'}
+            </button>
             <button type="button" data-inspect-user="${u.username}" class="btn-inspect-user px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold">
               Acceder / Ventas
             </button>
@@ -4045,10 +4085,16 @@
             ${idx > 0 ? `<button type="button" data-del-user="${u.username}" class="btn-del-user px-2 py-1 text-rose-600 hover:text-rose-800 font-semibold text-[11px]">Eliminar</button>` : '<span class="text-[10px] px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full font-bold">Principal</span>'}
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       document.querySelectorAll('.btn-inspect-user').forEach(btn => {
         btn.addEventListener('click', () => openInspectUserModal(btn.dataset.inspectUser));
+      });
+      document.querySelectorAll('.btn-ql-user').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (typeof openQuickActivateLicenseModal === 'function') openQuickActivateLicenseModal(btn.dataset.qlUser);
+        });
       });
       document.querySelectorAll('.btn-push-supa-user').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -4075,19 +4121,39 @@
       const elAdmOverview = document.getElementById('adm-cfg-users-overview');
       if (elAdmOverview) {
         elAdmOverview.innerHTML = usersList.map(u => {
+          const uk = String(u.username || '').toLowerCase();
+          const activeKey = String(state.activeWorkspaceOwner || 'ctkcobros').toLowerCase();
+          const ws = uk === activeKey ? state : ((state.userWorkspaces && state.userWorkspaces[uk]) || {});
+          const prodCount = Array.isArray(ws.products) ? ws.products.length : 0;
+          const catCount = Array.isArray(ws.categories) && ws.categories.length ? ws.categories.length : (state.categories || []).length;
+          const saleCount = Array.isArray(ws.sales) ? ws.sales.length : 0;
+          const licKey = u.licenseKey || '';
+          const licActive = licKey && (state.licenses || []).some(l => l.key === licKey && l.active);
           const sc = u.storeCode || (typeof getUserStoreCode === 'function' ? getUserStoreCode(u.username) : ('CTK-TIENDA-' + String(u.username || '').toUpperCase()));
           return `
             <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-              <div class="min-w-[160px] flex-1">
-                <p class="font-bold text-slate-800">${u.name || u.username} <span class="font-mono text-indigo-600">(${u.username})</span></p>
-                <p class="text-[11px] text-slate-500">${u.email || 'Sin correo'} • ${sc} • Lic: ${u.licenseKey || 'Sin licencia'}</p>
+              <div class="min-w-[180px] flex-1">
+                <p class="font-bold text-slate-800">
+                  ${u.name || u.username} <span class="font-mono text-indigo-600">(${u.username})</span>
+                  <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${licActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${licActive ? 'Activa' : 'Sin Lic.'}</span>
+                </p>
+                <p class="text-[11px] text-slate-500">${u.email || 'Sin correo'} • ${sc} • Lic: <span class="font-mono font-semibold text-slate-700">${licKey || 'Sin licencia'}</span></p>
+                <p class="text-[10px] font-semibold text-emerald-700 mt-0.5">${catCount} categorías • ${prodCount} productos • ${saleCount} ventas (independientes)</p>
               </div>
-              <button type="button" data-inspect-user="${u.username}" class="btn-adm-cfg-inspect px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Ver</button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-ql-user="${u.username}" class="btn-adm-cfg-ql px-2.5 py-1 rounded-lg ${licActive ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-[11px] font-bold">${licActive ? 'Cambiar Lic.' : 'Activar Licencia'}</button>
+                <button type="button" data-inspect-user="${u.username}" class="btn-adm-cfg-inspect px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">Gestionar</button>
+              </div>
             </div>
           `;
         }).join('') || '<p class="text-xs text-slate-400 text-center py-2">Sin usuarios registrados.</p>';
         elAdmOverview.querySelectorAll('.btn-adm-cfg-inspect').forEach(btn => {
           btn.addEventListener('click', () => openInspectUserModal(btn.dataset.inspectUser));
+        });
+        elAdmOverview.querySelectorAll('.btn-adm-cfg-ql').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (typeof openQuickActivateLicenseModal === 'function') openQuickActivateLicenseModal(btn.dataset.qlUser);
+          });
         });
       }
 
@@ -4363,6 +4429,44 @@
           showToast('Color del sistema actualizado');
         });
       });
+
+      // Render Ícono del Sistema
+      const iconsGrid = document.getElementById('admin-app-icons');
+      if (iconsGrid) {
+        const curIcon = (state.uiConfig && state.uiConfig.appIcon) || 'azul-real';
+        iconsGrid.innerHTML = APP_ICONS_LIST.map(ic => {
+          const active = curIcon === ic.id;
+          return `
+            <button data-app-icon="${ic.id}" type="button" class="btn-app-icon flex flex-col items-center gap-1.5 p-2.5 rounded-xl border text-center transition ${active ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+              <img src="${ic.src}" alt="${ic.name}" class="w-12 h-12 object-contain rounded-xl shadow-sm" />
+              <span class="text-[11px] font-bold text-slate-800 leading-tight">${ic.name}</span>
+              ${active ? '<span class="text-[10px] font-bold text-blue-600">Activo</span>' : ''}
+            </button>
+          `;
+        }).join('');
+        iconsGrid.querySelectorAll('.btn-app-icon').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.uiConfig = state.uiConfig || {};
+            state.uiConfig.appIcon = btn.dataset.appIcon;
+            saveState();
+            applyAppIcon(state.uiConfig.appIcon);
+            renderAdminPanel();
+            showToast('Ícono aplicado en todo el sistema');
+          });
+        });
+      }
+      const btnResetIcon = document.getElementById('btn-reset-app-icon');
+      if (btnResetIcon && !btnResetIcon.dataset.bound) {
+        btnResetIcon.dataset.bound = '1';
+        btnResetIcon.addEventListener('click', () => {
+          state.uiConfig = state.uiConfig || {};
+          state.uiConfig.appIcon = 'azul-real';
+          saveState();
+          applyAppIcon('azul-real');
+          renderAdminPanel();
+          showToast('Ícono restaurado al original');
+        });
+      }
 
       // Render Design Themes, Bar Styles, POS Layout & Blocks
       const curDesign = (state.uiConfig && state.uiConfig.designTheme) || 'modern';

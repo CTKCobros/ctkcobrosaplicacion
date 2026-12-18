@@ -31,6 +31,73 @@
       return { ownerKey, isLive: false, ws: state.userWorkspaces[ownerKey] || { sales: [], products: [] } };
     }
 
+    function renderInspectUserCategories() {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      if (!usr) return;
+      const target = getInspectedUserWorkspace(usr);
+      const ws = target.ws;
+      ws.categories = Array.isArray(ws.categories) && ws.categories.length
+        ? ws.categories
+        : (typeof DEFAULT_STATE !== 'undefined' && Array.isArray(DEFAULT_STATE.categories) ? [...DEFAULT_STATE.categories] : ['General']);
+      const listEl = document.getElementById('insp-user-cats-list');
+      const countEl = document.getElementById('insp-cats-count');
+      if (countEl) {
+        countEl.textContent = `${ws.categories.length} categoría${ws.categories.length === 1 ? '' : 's'}`;
+      }
+      if (!listEl) return;
+      listEl.innerHTML = ws.categories.map(cat => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-emerald-200 text-emerald-900 font-semibold text-[11px]">
+          <span>${cat}</span>
+          ${ws.categories.length > 1 ? `<button type="button" data-insp-del-cat="${cat.replace(/"/g, '&quot;')}" class="btn-insp-del-cat text-rose-500 hover:text-rose-700 font-bold leading-none" title="Eliminar categoría">×</button>` : ''}
+        </span>
+      `).join('');
+      listEl.querySelectorAll('.btn-insp-del-cat').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const name = btn.dataset.inspDelCat;
+          if ((ws.categories || []).length <= 1) {
+            showToast('Cada usuario debe conservar al menos 1 categoría', 'warn');
+            return;
+          }
+          ws.categories = ws.categories.filter(c => c !== name);
+          if (target.isLive) state.categories = [...ws.categories];
+          saveState();
+          renderInspectUserCategories();
+          if (typeof renderCategories === 'function') renderCategories();
+          if (typeof renderAdmin === 'function') renderAdmin();
+          if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
+          showToast(`Categoría "${name}" eliminada de ${usr.username}`);
+        });
+      });
+    }
+
+    document.getElementById('btn-insp-add-cat')?.addEventListener('click', () => {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      if (!usr) return;
+      const inp = document.getElementById('insp-new-cat-name');
+      const val = inp ? inp.value.trim() : '';
+      if (!val) {
+        showToast('Escribe el nombre de la categoría', 'warn');
+        if (inp) inp.focus();
+        return;
+      }
+      const target = getInspectedUserWorkspace(usr);
+      const ws = target.ws;
+      ws.categories = Array.isArray(ws.categories) ? ws.categories : [];
+      if (ws.categories.some(c => c.toLowerCase() === val.toLowerCase())) {
+        showToast('Esa categoría ya existe para este usuario', 'warn');
+        return;
+      }
+      ws.categories.push(val);
+      if (target.isLive) state.categories = [...ws.categories];
+      if (inp) inp.value = '';
+      saveState();
+      renderInspectUserCategories();
+      if (typeof renderCategories === 'function') renderCategories();
+      if (typeof renderAdmin === 'function') renderAdmin();
+      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
+      showToast(`Categoría "${val}" agregada a ${usr.username}`);
+    });
+
     function renderInspectUserSales() {
       const usr = (state.users || []).find(u => u.username === inspectedUsername);
       if (!usr) return;
@@ -137,6 +204,7 @@
       if (supTogBtn) supTogBtn.textContent = 'Ver';
       document.getElementById('inspect-auth-step').classList.add('hidden');
       document.getElementById('inspect-data-step').classList.remove('hidden');
+      renderInspectUserCategories();
       renderInspectUserSales();
     });
 
@@ -281,4 +349,87 @@
       saveState();
       if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
       showToast(`Supervisor ${sUser} guardado para ${usr.name || usr.username}`);
+    });
+
+
+    // =========================================================================
+    // ACTIVAR LICENCIA DIRECTAMENTE DESDE USUARIO REGISTRADO (CÓDIGO ADMIN)
+    // =========================================================================
+    function generateLicenseCodeStr() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const seg = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+      return `CTK-${seg()}-${seg()}`;
+    }
+
+    function openQuickActivateLicenseModal(username) {
+      const usr = (state.users || []).find(u => u.username === username);
+      if (!usr) return;
+      document.getElementById('ql-target-username').value = usr.username;
+      document.getElementById('ql-user-subtitle').textContent = `${usr.name || usr.username} (@${usr.username})`;
+      document.getElementById('ql-target-label').textContent = `${usr.name || usr.username} (${usr.username})`;
+      document.getElementById('ql-license-key').value = (usr.licenseKey || '').toUpperCase() || generateLicenseCodeStr();
+      document.getElementById('ql-admin-code').value = '';
+      document.getElementById('ql-err').classList.add('hidden');
+      document.getElementById('modal-admin-quick-license').classList.replace('hidden', 'flex');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    ['btn-close-ql', 'btn-cancel-ql'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        document.getElementById('modal-admin-quick-license').classList.replace('flex', 'hidden');
+      });
+    });
+
+    document.getElementById('btn-ql-gen-key')?.addEventListener('click', () => {
+      document.getElementById('ql-license-key').value = generateLicenseCodeStr();
+    });
+
+    document.getElementById('form-admin-quick-license')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('ql-err');
+      errEl.classList.add('hidden');
+      const username = document.getElementById('ql-target-username').value;
+      const licKey = document.getElementById('ql-license-key').value.trim().toUpperCase();
+      const code = document.getElementById('ql-admin-code').value.trim();
+
+      if (!licKey || licKey.length < 4) {
+        errEl.textContent = 'Ingresa una licencia válida (mínimo 4 caracteres).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (code !== getSpecialAdminCode()) {
+        errEl.textContent = 'Código especial de administrador incorrecto.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const usr = (state.users || []).find(u => u.username === username);
+      if (!usr) return;
+
+      state.licenses = Array.isArray(state.licenses) ? state.licenses : [];
+      let lic = state.licenses.find(l => String(l.key || '').toUpperCase() === licKey);
+      if (lic) {
+        lic.active = true;
+        lic.assignedTo = usr.username;
+      } else {
+        lic = {
+          key: licKey,
+          active: true,
+          note: `Activada para ${usr.username} desde Admin`,
+          assignedTo: usr.username,
+          createdAt: new Date().toISOString()
+        };
+        state.licenses.push(lic);
+      }
+
+      usr.licenseKey = licKey;
+      usr.syncedToSupabase = false;
+      saveState();
+
+      document.getElementById('modal-admin-quick-license').classList.replace('flex', 'hidden');
+      if (typeof renderAdmin === 'function') renderAdmin();
+      if (typeof updatePremiumLockUI === 'function') updatePremiumLockUI();
+      if (typeof pushMasterUsersToSupabase === 'function') pushMasterUsersToSupabase();
+      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
+      showToast(`Licencia ${licKey} activada para ${usr.name || usr.username}`);
     });

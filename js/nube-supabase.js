@@ -145,6 +145,13 @@
               state.settings.emailJs = { ...remote.emailJs };
               if (typeof renderEmailJsAdminUI === 'function') renderEmailJsAdminUI();
             }
+            if (remote.appIcon && typeof applyAppIcon === 'function') {
+              state.uiConfig = state.uiConfig || {};
+              if (state.uiConfig.appIcon !== remote.appIcon) {
+                state.uiConfig.appIcon = remote.appIcon;
+                applyAppIcon(remote.appIcon);
+              }
+            }
           }
         }
 
@@ -156,6 +163,7 @@
             deletedUsers: state.deletedUsers || [],
             licenses: state.licenses || [],
             adminAuth: state.adminAuth || null,
+            appIcon: (state.uiConfig && state.uiConfig.appIcon) || 'azul-real',
             updatedAt: new Date().toISOString()
           };
           const upMaster = await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
