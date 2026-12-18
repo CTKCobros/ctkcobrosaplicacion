@@ -4087,11 +4087,15 @@
           </button>
         `;
       }).join('') + `
-        <div class="${style === 'drawer-cards' ? 'col-span-2' : ''} pt-2 mt-2 border-t ${isLight ? 'border-slate-200' : 'border-slate-700/60'}">
+        <div class="${style === 'drawer-cards' ? 'col-span-2' : ''} pt-2 mt-2 border-t ${isLight ? 'border-slate-200' : 'border-slate-700/60'} space-y-1">
           <button id="drawer-open-admin" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isLight ? 'text-amber-700 hover:bg-amber-50' : 'text-amber-300 hover:bg-amber-500/15 hover:text-amber-200'}">
             <i data-lucide="shield-check" class="w-4 h-4 text-amber-500"></i>
             <span>Administrar (Soporte)</span>
           </button>
+          <a id="drawer-whatsapp-link" href="https://wa.me/584145884114" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isLight ? 'text-emerald-700 hover:bg-emerald-50' : 'text-emerald-300 hover:bg-emerald-500/15 hover:text-emerald-200'}">
+            <svg class="w-4 h-4 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.3-1.65a11.88 11.88 0 0 0 5.76 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
+            <span>WhatsApp</span>
+          </a>
         </div>
       `;
 
@@ -6051,3 +6055,138 @@
         if (typeof lucide !== 'undefined') lucide.createIcons();
       });
     }
+
+    // =========================================================================
+    // NAVEGACIÓN NATIVA: GESTO ATRÁS (APK / MÓVIL) Y TECLADO PC (ENTER / ESC)
+    // =========================================================================
+    (function setupNativeNavigationAndKeyboard() {
+      const CLOSEABLE_MODALS = [
+        { id: 'modal-admin-code-confirm', closeId: 'btn-cancel-acc' },
+        { id: 'modal-admin-quick-license', closeId: 'btn-cancel-ql' },
+        { id: 'modal-admin-inspect-user', closeId: 'btn-back-inspect-user' },
+        { id: 'modal-checkout', closeId: 'btn-close-checkout' },
+        { id: 'modal-activate-premium', closeId: 'btn-close-premium-modal' },
+        { id: 'modal-delete-user-countdown', closeId: 'btn-cancel-del-user' }
+      ];
+
+      function getTopOpenModal() {
+        for (const m of CLOSEABLE_MODALS) {
+          const el = document.getElementById(m.id);
+          if (el && !el.classList.contains('hidden')) return { el, closeId: m.closeId, id: m.id };
+        }
+        return null;
+      }
+
+      function isDrawerOpen() {
+        const d = document.getElementById('side-drawer');
+        return d && !d.classList.contains('-translate-x-full');
+      }
+
+      function pushNavGuard(tag) {
+        try {
+          if (!history.state || history.state.ctkTag !== tag) {
+            history.pushState({ ctkApp: true, ctkTag: tag }, '');
+          }
+        } catch (e) {}
+      }
+
+      // Base state so first back swipe stays inside the app
+      try {
+        history.replaceState({ ctkApp: true, ctkTag: 'root' }, '');
+        history.pushState({ ctkApp: true, ctkTag: 'app' }, '');
+      } catch (e) {}
+
+      // Observe modals opening to push a history entry for Android/iOS back gesture
+      try {
+        const obs = new MutationObserver(() => {
+          const top = getTopOpenModal();
+          if (top) pushNavGuard(top.id);
+        });
+        CLOSEABLE_MODALS.forEach(m => {
+          const el = document.getElementById(m.id);
+          if (el) obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+        });
+      } catch (e) {}
+
+      // Phone back gesture / Android hardware back button
+      window.addEventListener('popstate', () => {
+        const top = getTopOpenModal();
+        if (top) {
+          const closeBtn = document.getElementById(top.closeId);
+          if (closeBtn) closeBtn.click();
+          else top.el.classList.replace('flex', 'hidden');
+          pushNavGuard('app');
+          return;
+        }
+        if (isDrawerOpen() && typeof closeDrawer === 'function') {
+          closeDrawer();
+          pushNavGuard('app');
+          return;
+        }
+        if (typeof activeTab !== 'undefined' && activeTab && activeTab !== 'pos' && typeof switchTab === 'function') {
+          switchTab('pos');
+          pushNavGuard('app');
+          return;
+        }
+        pushNavGuard('app');
+      });
+
+      // PC Keyboard: Enter shortcuts for standalone input+button pairs & Escape to close
+      const ENTER_MAP = {
+        'insp-new-cat-name': 'btn-insp-add-cat',
+        'insp-new-seller-name': 'btn-insp-add-seller',
+        'insp-new-method-name': 'btn-insp-add-method',
+        'insp-u-lic': 'btn-insp-activate-lic',
+        'insp-fiscal-url': 'btn-insp-save-fiscal',
+        'insp-fiscal-token': 'btn-insp-save-fiscal',
+        'cfg-qp-name': 'btn-cfg-quick-add-product',
+        'cfg-qp-price': 'btn-cfg-quick-add-product',
+        'cfg-qp-stock': 'btn-cfg-quick-add-product',
+        'admin-new-seller': 'btn-admin-add-seller',
+        'admin-new-method-name': 'btn-admin-add-method',
+        'adm-cfg-user': 'btn-adm-cfg-save',
+        'adm-cfg-email': 'btn-adm-cfg-save',
+        'adm-cfg-new-pass': 'btn-adm-cfg-save'
+      };
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const top = getTopOpenModal();
+          if (top) {
+            e.preventDefault();
+            const closeBtn = document.getElementById(top.closeId);
+            if (closeBtn) closeBtn.click();
+            else top.el.classList.replace('flex', 'hidden');
+            return;
+          }
+          if (isDrawerOpen() && typeof closeDrawer === 'function') {
+            e.preventDefault();
+            closeDrawer();
+          }
+          return;
+        }
+
+        if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey) {
+          const t = e.target;
+          if (!t || t.tagName === 'TEXTAREA') return;
+          const mappedBtnId = ENTER_MAP[t.id];
+          if (mappedBtnId) {
+            const btn = document.getElementById(mappedBtnId);
+            if (btn) {
+              e.preventDefault();
+              btn.click();
+              return;
+            }
+          }
+          // If inside a form, Enter already triggers submit naturally.
+          // If focused on a non-form input with a data-enter-click button, trigger it.
+          if (t.tagName === 'INPUT' && t.dataset && t.dataset.enterClick) {
+            const btn = document.getElementById(t.dataset.enterClick);
+            if (btn) {
+              e.preventDefault();
+              btn.click();
+            }
+          }
+        }
+      });
+    })();
