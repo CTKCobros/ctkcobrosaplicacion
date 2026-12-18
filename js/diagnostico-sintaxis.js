@@ -3,7 +3,7 @@
 // Se actualiza cada vez que se agrega un nuevo apartado o código al sistema.
 // =========================================================================
 (function () {
-  const DIAG_VERSION = 'v37';
+  const DIAG_VERSION = 'v38';
 
   function ensureDiagnosticModal() {
     if (document.getElementById('modal-diagnostico-sintaxis')) return;
@@ -108,7 +108,7 @@
       'view-pos', 'view-inventory', 'view-settings', 'view-admin',
       'modal-checkout', 'modal-admin-inspect-user', 'modal-admin-quick-license',
       'form-admin-quick-license', 'insp-user-cats-list', 'btn-insp-add-cat',
-      'admin-app-icons', 'admin-design-themes', 'admin-users-list',
+      'admin-app-icons', 'btn-apply-app-icon', 'admin-design-themes', 'admin-users-list',
       'adm-cfg-users-overview', 'login-logo-img', 'header-logo-img', 'drawer-logo-img'
     ];
     const missingIds = requiredIds.filter(id => !document.getElementById(id));
@@ -162,7 +162,7 @@
       { label: 'Categorías Independientes por Usuario', ok: typeof renderInspectUserCategories === 'function' && typeof activateUserWorkspace === 'function', okMsg: 'Aislamiento por usuario activo (ws.categories).', errMsg: 'Faltan funciones de categorías aisladas.' },
       { label: 'Referencias de Pago Móvil y Transferencias', ok: typeof addPaymentToCheckout === 'function' && typeof updateCheckoutPmRefBox === 'function', okMsg: 'Captura y visualización de Ref: habilitadas.', errMsg: 'Faltan funciones de Pago Móvil.' },
       { label: 'Selector de Íconos del Sistema', ok: typeof applyAppIcon === 'function' && Array.isArray(typeof APP_ICONS_LIST !== 'undefined' ? APP_ICONS_LIST : null), okMsg: `${typeof APP_ICONS_LIST !== 'undefined' ? APP_ICONS_LIST.length : 0} íconos disponibles y sincronizables.`, errMsg: 'Falta applyAppIcon() o APP_ICONS_LIST.' },
-      { label: 'Sincronización Supabase (Master + Usuarios)', ok: typeof syncWithSupabaseCloud === 'function' && typeof pushMasterUsersToSupabase === 'function', okMsg: 'Funciones CTK-TIENDA-MASTER y por usuario activas.', errMsg: 'Faltan funciones de sincronización Supabase.' }
+      { label: 'Sincronización Supabase (Master + Usuarios)', ok: typeof syncWithSupabaseCloud === 'function' && typeof pushMasterUsersToSupabase === 'function' && typeof pushUserWorkspaceToSupabase === 'function', okMsg: 'Funciones CTK-TIENDA-MASTER y por usuario activas.', errMsg: 'Faltan funciones de sincronización Supabase.' }
     ];
     fnChecks.forEach(fc => {
       if (!fc.ok) errors++;

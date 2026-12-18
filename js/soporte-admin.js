@@ -183,11 +183,13 @@
         curPassEl.type = 'password';
       }
       const togBtn = document.getElementById('btn-insp-toggle-pass');
-      if (togBtn) togBtn.textContent = 'Ver';
+      
       document.getElementById('insp-u-pass').value = '';
 
-      const targetWsObj = getInspectedUserWorkspace(usr);
-      const uSup = (targetWsObj && targetWsObj.ws && targetWsObj.ws.supervisor) ? targetWsObj.ws.supervisor : null;
+      const uKey = String(usr.username || '').trim().toLowerCase();
+      state.userWorkspaces = state.userWorkspaces || {};
+      const wsSaved = state.userWorkspaces[uKey] || {};
+      const uSup = wsSaved.supervisor || (uKey === 'ctkcobros' ? (state.supervisorAuth || null) : null);
       const supStatus = document.getElementById('insp-sup-status');
       if (supStatus) {
         supStatus.textContent = (uSup && uSup.username) ? `Activo (${uSup.username})` : 'Sin crear';
@@ -200,8 +202,7 @@
         supPassEl.value = (uSup && uSup.password) || '';
         supPassEl.type = 'password';
       }
-      const supTogBtn = document.getElementById('btn-insp-toggle-sup-pass');
-      if (supTogBtn) supTogBtn.textContent = 'Ver';
+      if (typeof lucide !== 'undefined') lucide.createIcons();
       document.getElementById('inspect-auth-step').classList.add('hidden');
       document.getElementById('inspect-data-step').classList.remove('hidden');
       renderInspectUserCategories();
@@ -299,23 +300,9 @@
       }
     });
 
-    document.getElementById('btn-insp-toggle-pass')?.addEventListener('click', () => {
-      const inp = document.getElementById('insp-u-cur-pass');
-      const btn = document.getElementById('btn-insp-toggle-pass');
-      if (!inp || !btn) return;
-      const isPass = inp.type === 'password';
-      inp.type = isPass ? 'text' : 'password';
-      btn.textContent = isPass ? 'Ocultar' : 'Ver';
-    });
 
-    document.getElementById('btn-insp-toggle-sup-pass')?.addEventListener('click', () => {
-      const inp = document.getElementById('insp-sup-pass');
-      const btn = document.getElementById('btn-insp-toggle-sup-pass');
-      if (!inp || !btn) return;
-      const isPass = inp.type === 'password';
-      inp.type = isPass ? 'text' : 'password';
-      btn.textContent = isPass ? 'Ocultar' : 'Ver';
-    });
+
+
 
     document.getElementById('btn-insp-save-sup')?.addEventListener('click', () => {
       const usr = (state.users || []).find(u => u.username === inspectedUsername);
@@ -332,23 +319,36 @@
         showToast('La clave del Supervisor debe tener al menos 4 caracteres', 'warn');
         return;
       }
-      const target = getInspectedUserWorkspace(usr);
-      target.ws.supervisor = {
+      const ownerKey = String(usr.username || '').trim().toLowerCase();
+      state.userWorkspaces = state.userWorkspaces || {};
+      if (!state.userWorkspaces[ownerKey] && typeof createBlankWorkspace === 'function') {
+        state.userWorkspaces[ownerKey] = createBlankWorkspace(usr);
+      }
+      const supObj = {
         name: sName,
         username: sUser,
         email: sEmail,
         password: sPass,
         role: 'Supervisor'
       };
-      if (!target.isLive) {
-        state.userWorkspaces = state.userWorkspaces || {};
-        state.userWorkspaces[target.ownerKey] = target.ws;
+      state.userWorkspaces[ownerKey].supervisor = supObj;
+      if (ownerKey === 'ctkcobros') {
+        state.supervisorAuth = { ...supObj };
       }
+      // Mantener visible los datos guardados en los campos
       const supStatus = document.getElementById('insp-sup-status');
       if (supStatus) supStatus.textContent = `Activo (${sUser})`;
+      document.getElementById('insp-sup-name').value = sName;
+      document.getElementById('insp-sup-user').value = sUser;
+      document.getElementById('insp-sup-email').value = sEmail;
+      document.getElementById('insp-sup-pass').value = sPass;
       saveState();
-      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
-      showToast(`Supervisor ${sUser} guardado para ${usr.name || usr.username}`);
+      if (typeof pushUserWorkspaceToSupabase === 'function') {
+        pushUserWorkspaceToSupabase(usr);
+      } else if (typeof syncWithSupabaseCloud === 'function') {
+        syncWithSupabaseCloud(false);
+      }
+      showToast(`Supervisor ${sUser} guardado y subido para ${usr.name || usr.username}`);
     });
 
 

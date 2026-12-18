@@ -342,7 +342,7 @@
         activeSeller: state.activeSeller || '',
         cuadreDeclared: state.cuadreDeclared || {},
         paymentMethods: state.paymentMethods || [],
-        supervisor: prev.supervisor || null,
+        supervisor: (state.userWorkspaces[owner] && state.userWorkspaces[owner].supervisor) || prev.supervisor || null,
         vendors: Array.isArray(prev.vendors) ? prev.vendors : []
       };
     }
@@ -3369,7 +3369,13 @@
       if (typeof applyCountryRegion === 'function') {
         applyCountryRegion(countryCode, true);
       }
+      // Activar sincronización automática en la nube cada 10 segundos al registrarse
+      state.settings = state.settings || {};
+      state.settings.cloudSync = state.settings.cloudSync || {};
+      state.settings.cloudSync.autoSync = true;
       saveState();
+      if (typeof initSupabaseCloudSync === 'function') initSupabaseCloudSync();
+      if (typeof pushMasterUsersToSupabase === 'function') pushMasterUsersToSupabase();
       if (typeof syncWithSupabaseCloud === 'function') {
         syncWithSupabaseCloud(true);
       }
@@ -4430,40 +4436,58 @@
         });
       });
 
-      // Render Ícono del Sistema
+      // Render Ícono del Sistema (selección + botón Aplicar Ícono)
       const iconsGrid = document.getElementById('admin-app-icons');
       if (iconsGrid) {
-        const curIcon = (state.uiConfig && state.uiConfig.appIcon) || 'azul-real';
+        const activeIcon = (state.uiConfig && state.uiConfig.appIcon) || 'azul-real';
+        if (!window.__selectedAppIconPending) window.__selectedAppIconPending = activeIcon;
+        const selIcon = window.__selectedAppIconPending;
         iconsGrid.innerHTML = APP_ICONS_LIST.map(ic => {
-          const active = curIcon === ic.id;
+          const isActive = activeIcon === ic.id;
+          const isSelected = selIcon === ic.id;
           return `
-            <button data-app-icon="${ic.id}" type="button" class="btn-app-icon flex flex-col items-center gap-1.5 p-2.5 rounded-xl border text-center transition ${active ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+            <button data-app-icon="${ic.id}" type="button" class="btn-app-icon flex flex-col items-center gap-1.5 p-2.5 rounded-xl border text-center transition ${isSelected ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-300' : 'border-slate-200 bg-white hover:bg-slate-50'}">
               <img src="${ic.src}" alt="${ic.name}" class="w-12 h-12 object-contain rounded-xl shadow-sm" />
               <span class="text-[11px] font-bold text-slate-800 leading-tight">${ic.name}</span>
-              ${active ? '<span class="text-[10px] font-bold text-blue-600">Activo</span>' : ''}
+              ${isActive ? '<span class="text-[10px] font-bold text-emerald-600">Activo</span>' : (isSelected ? '<span class="text-[10px] font-bold text-blue-600">Seleccionado</span>' : '')}
             </button>
           `;
         }).join('');
         iconsGrid.querySelectorAll('.btn-app-icon').forEach(btn => {
           btn.addEventListener('click', () => {
-            state.uiConfig = state.uiConfig || {};
-            state.uiConfig.appIcon = btn.dataset.appIcon;
-            saveState();
-            applyAppIcon(state.uiConfig.appIcon);
-            renderAdminPanel();
-            showToast('Ícono aplicado en todo el sistema');
+            window.__selectedAppIconPending = btn.dataset.appIcon;
+            renderAdmin();
+            showToast('Toca "Aplicar Ícono" para actualizar todo el sistema');
           });
+        });
+      }
+      const btnApplyIcon = document.getElementById('btn-apply-app-icon');
+      if (btnApplyIcon && !btnApplyIcon.dataset.bound) {
+        btnApplyIcon.dataset.bound = '1';
+        btnApplyIcon.addEventListener('click', () => {
+          const chosen = window.__selectedAppIconPending || (state.uiConfig && state.uiConfig.appIcon) || 'azul-real';
+          state.uiConfig = state.uiConfig || {};
+          state.uiConfig.appIcon = chosen;
+          saveState();
+          applyAppIcon(chosen);
+          if (typeof pushMasterUsersToSupabase === 'function') pushMasterUsersToSupabase();
+          if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
+          renderAdmin();
+          showToast('Ícono aplicado y actualizado en todo el sistema');
         });
       }
       const btnResetIcon = document.getElementById('btn-reset-app-icon');
       if (btnResetIcon && !btnResetIcon.dataset.bound) {
         btnResetIcon.dataset.bound = '1';
         btnResetIcon.addEventListener('click', () => {
+          window.__selectedAppIconPending = 'azul-real';
           state.uiConfig = state.uiConfig || {};
           state.uiConfig.appIcon = 'azul-real';
           saveState();
           applyAppIcon('azul-real');
-          renderAdminPanel();
+          if (typeof pushMasterUsersToSupabase === 'function') pushMasterUsersToSupabase();
+          if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
+          renderAdmin();
           showToast('Ícono restaurado al original');
         });
       }
@@ -5773,3 +5797,20 @@
       });
     }
   
+
+
+    // Toggle universal de ojito para mostrar/ocultar claves
+    if (!window.__ctkEyeToggleBound) {
+      window.__ctkEyeToggleBound = true;
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-toggle-eye]');
+        if (!btn) return;
+        const targetId = btn.getAttribute('data-toggle-eye');
+        const inp = document.getElementById(targetId);
+        if (!inp) return;
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      });
+    }

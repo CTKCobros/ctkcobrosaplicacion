@@ -403,3 +403,40 @@
     }
 
     document.getElementById('btn-supa-diagnostic')?.addEventListener('click', testSupabaseConnection);
+
+
+    async function pushUserWorkspaceToSupabase(usr) {
+      if (!usr || !usr.username) return;
+      const cfg = getCloudCfg();
+      const baseUrl = cleanSupaUrl(cfg.url);
+      const apiKey = cleanAsciiInput(cfg.anonKey);
+      if (!baseUrl || !apiKey) return;
+      const ownerKey = String(usr.username).trim().toLowerCase();
+      const uStoreCode = usr.storeCode || (typeof getUserStoreCode === 'function' ? getUserStoreCode(usr.username) : ('CTK-TIENDA-' + usr.username.toUpperCase()));
+      const ws = (state.userWorkspaces && state.userWorkspaces[ownerKey])
+        ? state.userWorkspaces[ownerKey]
+        : (typeof createBlankWorkspace === 'function' ? createBlankWorkspace(usr) : {});
+      try {
+        const headers = buildSupaHeaders(apiKey);
+        const res = await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
+          method: 'POST',
+          headers: { ...headers, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({
+            store_code: uStoreCode,
+            sync_key: cfg.syncKey || '',
+            payload: {
+              owner: usr.username,
+              storeCode: uStoreCode,
+              workspace: ws,
+              updatedAt: new Date().toISOString()
+            },
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        usr.syncedToSupabase = true;
+        saveState();
+      } catch (e) {
+        if (typeof showToast === 'function') showToast('Guardado local; revisa conexión Supabase para subir Supervisor', 'warn');
+      }
+    }
