@@ -1,4 +1,4 @@
-CTK COBROS — ESTRUCTURA MODULAR Y GUÍA PASO A PASO (v38)
+CTK COBROS — ESTRUCTURA MODULAR Y GUÍA PASO A PASO (v39)
 =========================================================
 
 PARTE 1: INVENTARIO DE ARCHIVOS DEL PROYECTO
@@ -46,7 +46,7 @@ PARTE 1: INVENTARIO DE ARCHIVOS DEL PROYECTO
     apartados, módulos JS/CSS, PWA, Supabase, licencias, íconos y temas).
 
 12. Iconos y PWA (Instalación en PC, Android e iOS)
-    - manifest.json, sw.js (ctk-cobros-modular-v38)
+    - manifest.json, sw.js (ctk-cobros-modular-v39)
     - icon-192.png, icon-512.png (ícono oficial azul con letras CTK blancas)
     - logo-ctk.png, logo-ctk-blanco.png (logos transparentes internos)
     - icons/ (8 modelos seleccionables desde Administrador)
