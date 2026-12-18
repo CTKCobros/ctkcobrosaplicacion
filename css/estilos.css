@@ -100,3 +100,61 @@ body {
     #chk-payment-panel.pay-theme-sunset #btn-add-payment {
       background-color: #d97706;
     }
+
+/* =====================================================================
+ * Adaptación nativa para APK (Android), iPhone (PWA) y Windows (.exe)
+ * ===================================================================== */
+html, body {
+  min-height: 100%;
+  min-height: 100dvh;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+header {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+button, a, input, select, textarea {
+  touch-action: manipulation;
+}
+/* =====================================================================
+ * Escala tipográfica estándar de Chrome (16px base, legible y uniforme)
+ * ===================================================================== */
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  font-size: 0.9375rem; /* 15px, tamaño cómodo estándar de Chrome */
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+input[type="url"],
+input[type="tel"],
+input[type="search"],
+select,
+textarea {
+  font-size: 0.875rem; /* 14px uniforme en Chrome (sin inflar en móvil) */
+  line-height: 1.4;
+}
+/* Ajustar textos muy pequeños (9px-11px) a escala legible tipo Chrome */
+.text-\[9px\],
+.text-\[10px\] {
+  font-size: 0.72rem !important; /* ~11.5px */
+  line-height: 1.35 !important;
+}
+.text-\[11px\] {
+  font-size: 0.78rem !important; /* ~12.5px */
+  line-height: 1.38 !important;
+}
