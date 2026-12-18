@@ -98,6 +98,256 @@
       showToast(`Categoría "${val}" agregada a ${usr.username}`);
     });
 
+
+    function renderInspectUserDiscount() {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      if (!usr) return;
+      const target = getInspectedUserWorkspace(usr);
+      target.ws.settings = target.ws.settings || {};
+      const pct = Number(target.ws.settings.usdCashDiscountPct || (target.isLive ? state.settings.usdCashDiscountPct : 0)) || 0;
+      const sel = document.getElementById('insp-usd-discount-pct');
+      const badge = document.getElementById('insp-usd-disc-badge');
+      if (sel) sel.value = String(pct);
+      if (badge) {
+        badge.textContent = pct > 0 ? `${pct}% Activo` : '0% (Desactivado)';
+        badge.className = pct > 0
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 border border-emerald-200 text-emerald-700'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-sky-200 text-sky-700';
+      }
+    }
+
+    document.getElementById('btn-insp-save-usd-disc')?.addEventListener('click', () => {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      if (!usr) return;
+      const target = getInspectedUserWorkspace(usr);
+      const pct = Number(document.getElementById('insp-usd-discount-pct')?.value) || 0;
+      target.ws.settings = target.ws.settings || {};
+      target.ws.settings.usdCashDiscountPct = pct;
+      if (target.isLive) {
+        state.settings.usdCashDiscountPct = pct;
+        if (typeof renderSettings === 'function') renderSettings();
+        if (typeof renderAdmin === 'function') renderAdmin();
+        if (typeof renderPOS === 'function') renderPOS();
+      }
+      saveState();
+      renderInspectUserDiscount();
+      if (typeof pushUserWorkspaceToSupabase === 'function') pushUserWorkspaceToSupabase(usr);
+      showToast(`Descuento USD (${pct}%) guardado para ${usr.name || usr.username}`);
+    });
+
+    function renderInspectUserSellers() {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      const listEl = document.getElementById('insp-user-sellers-list');
+      const countEl = document.getElementById('insp-sellers-count');
+      if (!usr || !listEl) return;
+      const target = getInspectedUserWorkspace(usr);
+      if (!Array.isArray(target.ws.sellers) || !target.ws.sellers.length) {
+        const baseName = usr.name || usr.username || 'Vendedor General';
+        target.ws.sellers = target.isLive && Array.isArray(state.sellers) && state.sellers.length
+          ? [...state.sellers]
+          : [baseName];
+      }
+      const sellers = target.ws.sellers;
+      if (countEl) countEl.textContent = `${sellers.length} ${sellers.length === 1 ? 'vendedor' : 'vendedores'}`;
+      listEl.innerHTML = sellers.map((s, idx) => `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg">
+          <span class="font-semibold text-slate-800">${s}</span>
+          ${sellers.length > 1
+            ? `<button type="button" data-insp-del-seller="${idx}" class="btn-insp-del-seller text-rose-600 hover:text-rose-800 font-bold text-[11px]">Eliminar</button>`
+            : `<span class="text-[10px] text-slate-400">Base</span>`}
+        </div>
+      `).join('');
+      listEl.querySelectorAll('.btn-insp-del-seller').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.inspDelSeller);
+          if (target.ws.sellers.length <= 1) return;
+          target.ws.sellers.splice(i, 1);
+          if (target.isLive) {
+            state.sellers = [...target.ws.sellers];
+            if (typeof renderAdmin === 'function') renderAdmin();
+            if (typeof renderPOS === 'function') renderPOS();
+          }
+          saveState();
+          renderInspectUserSellers();
+          if (typeof pushUserWorkspaceToSupabase === 'function') pushUserWorkspaceToSupabase(usr);
+        });
+      });
+    }
+
+    document.getElementById('btn-insp-add-seller')?.addEventListener('click', () => {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      const inp = document.getElementById('insp-new-seller-name');
+      if (!usr || !inp) return;
+      const name = inp.value.trim();
+      if (!name) return;
+      const target = getInspectedUserWorkspace(usr);
+      target.ws.sellers = Array.isArray(target.ws.sellers) ? target.ws.sellers : [];
+      if (target.ws.sellers.some(s => String(s).toLowerCase() === name.toLowerCase())) {
+        showToast('Ese vendedor ya existe para este usuario');
+        return;
+      }
+      target.ws.sellers.push(name);
+      if (target.isLive) {
+        state.sellers = [...target.ws.sellers];
+        if (typeof renderAdmin === 'function') renderAdmin();
+        if (typeof renderPOS === 'function') renderPOS();
+      }
+      inp.value = '';
+      saveState();
+      renderInspectUserSellers();
+      if (typeof pushUserWorkspaceToSupabase === 'function') pushUserWorkspaceToSupabase(usr);
+      showToast(`Vendedor "${name}" agregado para ${usr.name || usr.username}`);
+    });
+
+    function renderInspectUserMethods() {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      const listEl = document.getElementById('insp-user-methods-list');
+      const countEl = document.getElementById('insp-methods-count');
+      if (!usr || !listEl) return;
+      const target = getInspectedUserWorkspace(usr);
+      if (!Array.isArray(target.ws.paymentMethods) || !target.ws.paymentMethods.length) {
+        target.ws.paymentMethods = target.isLive && Array.isArray(state.paymentMethods) && state.paymentMethods.length
+          ? structuredClone(state.paymentMethods)
+          : structuredClone(DEFAULT_STATE.paymentMethods);
+      }
+      const methods = target.ws.paymentMethods;
+      if (countEl) countEl.textContent = `${methods.length} ${methods.length === 1 ? 'método' : 'métodos'}`;
+      listEl.innerHTML = methods.map((pm, idx) => `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-white border border-violet-200 rounded-lg">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="font-semibold text-slate-800 truncate">${pm.name}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${pm.currency === 'USD' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">${pm.currency === 'USD' ? 'USD $' : 'VES Bs.'}</span>
+          </div>
+          ${methods.length > 1
+            ? `<button type="button" data-insp-del-method="${idx}" class="btn-insp-del-method text-rose-600 hover:text-rose-800 font-bold text-[11px] shrink-0">Eliminar</button>`
+            : `<span class="text-[10px] text-slate-400">Base</span>`}
+        </div>
+      `).join('');
+      listEl.querySelectorAll('.btn-insp-del-method').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const i = Number(btn.dataset.inspDelMethod);
+          if (target.ws.paymentMethods.length <= 1) return;
+          target.ws.paymentMethods.splice(i, 1);
+          if (target.isLive) {
+            state.paymentMethods = structuredClone(target.ws.paymentMethods);
+            if (typeof renderAdmin === 'function') renderAdmin();
+            if (typeof renderPOS === 'function') renderPOS();
+          }
+          saveState();
+          renderInspectUserMethods();
+          if (typeof pushUserWorkspaceToSupabase === 'function') pushUserWorkspaceToSupabase(usr);
+        });
+      });
+    }
+
+    document.getElementById('btn-insp-add-method')?.addEventListener('click', () => {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      const nameInp = document.getElementById('insp-new-method-name');
+      const curSel = document.getElementById('insp-new-method-cur');
+      if (!usr || !nameInp || !curSel) return;
+      const name = nameInp.value.trim();
+      const currency = curSel.value || 'BS';
+      if (!name) return;
+      const target = getInspectedUserWorkspace(usr);
+      target.ws.paymentMethods = Array.isArray(target.ws.paymentMethods) ? target.ws.paymentMethods : [];
+      if (target.ws.paymentMethods.some(m => String(m.name).toLowerCase() === name.toLowerCase())) {
+        showToast('Ese método de pago ya existe para este usuario');
+        return;
+      }
+      target.ws.paymentMethods.push({ name, currency });
+      if (target.isLive) {
+        state.paymentMethods = structuredClone(target.ws.paymentMethods);
+        if (typeof renderAdmin === 'function') renderAdmin();
+        if (typeof renderPOS === 'function') renderPOS();
+      }
+      nameInp.value = '';
+      saveState();
+      renderInspectUserMethods();
+      if (typeof pushUserWorkspaceToSupabase === 'function') pushUserWorkspaceToSupabase(usr);
+      showToast(`Método "${name}" agregado para ${usr.name || usr.username}`);
+    });
+
+
+    function renderInspectUserFiscal() {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      if (!usr) return;
+      const target = getInspectedUserWorkspace(usr);
+      target.ws.settings = target.ws.settings || {};
+      const src = target.ws.settings;
+      const mode = src.fiscalMode || (target.isLive ? state.settings.fiscalMode : 'off') || 'off';
+      const provider = src.fiscalProvider || (target.isLive ? state.settings.fiscalProvider : 'The Factory (Imprenta Digital)') || 'The Factory (Imprenta Digital)';
+      const url = src.fiscalApiUrl !== undefined ? src.fiscalApiUrl : (target.isLive ? (state.settings.fiscalApiUrl || '') : '');
+      const token = src.fiscalApiToken !== undefined ? src.fiscalApiToken : (target.isLive ? (state.settings.fiscalApiToken || '') : '');
+
+      const modeEl = document.getElementById('insp-fiscal-mode');
+      const provEl = document.getElementById('insp-fiscal-provider');
+      const urlEl = document.getElementById('insp-fiscal-url');
+      const tokEl = document.getElementById('insp-fiscal-token');
+      const badgeEl = document.getElementById('insp-fiscal-badge');
+
+      if (modeEl) modeEl.value = mode;
+      if (provEl) provEl.value = provider;
+      if (urlEl) urlEl.value = url;
+      if (tokEl) {
+        tokEl.value = token;
+        tokEl.type = 'password';
+      }
+      if (badgeEl) {
+        const labels = {
+          off: ['Solo Control Interno', 'bg-white border-slate-200 text-slate-700'],
+          test: ['Modo Prueba Activo', 'bg-amber-100 border-amber-200 text-amber-800'],
+          api: ['API Digital Conectada', 'bg-emerald-100 border-emerald-200 text-emerald-700']
+        };
+        const [txt, cls] = labels[mode] || labels.off;
+        badgeEl.textContent = txt;
+        badgeEl.className = `px-2 py-0.5 rounded-full text-[10px] font-bold border ${cls}`;
+      }
+    }
+
+    document.getElementById('btn-insp-save-fiscal')?.addEventListener('click', () => {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      if (!usr) return;
+      const target = getInspectedUserWorkspace(usr);
+      target.ws.settings = target.ws.settings || {};
+      const mode = document.getElementById('insp-fiscal-mode')?.value || 'off';
+      const provider = document.getElementById('insp-fiscal-provider')?.value || 'The Factory (Imprenta Digital)';
+      const url = (document.getElementById('insp-fiscal-url')?.value || '').trim();
+      const token = (document.getElementById('insp-fiscal-token')?.value || '').trim();
+      target.ws.settings.fiscalMode = mode;
+      target.ws.settings.fiscalProvider = provider;
+      target.ws.settings.fiscalApiUrl = url;
+      target.ws.settings.fiscalApiToken = token;
+      if (target.isLive) {
+        state.settings.fiscalMode = mode;
+        state.settings.fiscalProvider = provider;
+        state.settings.fiscalApiUrl = url;
+        state.settings.fiscalApiToken = token;
+        if (typeof renderAdmin === 'function') renderAdmin();
+      }
+      saveState();
+      renderInspectUserFiscal();
+      if (typeof pushUserWorkspaceToSupabase === 'function') pushUserWorkspaceToSupabase(usr);
+      showToast(`Conexión fiscal guardada para ${usr.name || usr.username}`);
+    });
+
+    document.getElementById('btn-insp-test-fiscal')?.addEventListener('click', async () => {
+      const url = (document.getElementById('insp-fiscal-url')?.value || '').trim();
+      const token = (document.getElementById('insp-fiscal-token')?.value || '').trim();
+      if (!url) {
+        showToast('Ingresa la URL HTTPS del API fiscal para probar');
+        return;
+      }
+      try {
+        const res = await fetch(url, {
+          method: 'HEAD',
+          headers: token ? { Authorization: 'Bearer ' + token } : {}
+        });
+        showToast(`Respuesta del servidor fiscal: HTTP ${res.status}`);
+      } catch (e) {
+        showToast('No se pudo conectar (revisa URL, HTTPS o CORS del proveedor)');
+      }
+    });
+
     function renderInspectUserSales() {
       const usr = (state.users || []).find(u => u.username === inspectedUsername);
       if (!usr) return;
@@ -159,8 +409,10 @@
       });
     }
 
-    document.getElementById('btn-close-inspect-user')?.addEventListener('click', () => {
-      document.getElementById('modal-admin-inspect-user').classList.replace('flex', 'hidden');
+    ['btn-close-inspect-user', 'btn-back-inspect-user'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        document.getElementById('modal-admin-inspect-user').classList.replace('flex', 'hidden');
+      });
     });
 
     document.getElementById('inspect-auth-step')?.addEventListener('submit', (e) => {
@@ -206,6 +458,10 @@
       document.getElementById('inspect-auth-step').classList.add('hidden');
       document.getElementById('inspect-data-step').classList.remove('hidden');
       renderInspectUserCategories();
+      renderInspectUserDiscount();
+      renderInspectUserSellers();
+      renderInspectUserMethods();
+      renderInspectUserFiscal();
       renderInspectUserSales();
     });
 
@@ -222,50 +478,182 @@
       showToast(`Ventas de ${usr.name || usr.username} eliminadas`);
     });
 
+    let pendingAdminCodeAction = null;
+
+    function requestAdminSpecialCode(title, subtitle, onSuccess) {
+      pendingAdminCodeAction = typeof onSuccess === 'function' ? onSuccess : null;
+      const modal = document.getElementById('modal-admin-code-confirm');
+      const titleEl = document.getElementById('acc-title');
+      const subEl = document.getElementById('acc-subtitle');
+      const inputEl = document.getElementById('acc-code-input');
+      const errEl = document.getElementById('acc-err');
+      if (!modal || !inputEl) {
+        if (onSuccess) onSuccess();
+        return;
+      }
+      if (titleEl) titleEl.textContent = title || 'Verificación de Administrador';
+      if (subEl) subEl.textContent = subtitle || 'Ingresa el código especial de administrador';
+      inputEl.value = '';
+      inputEl.type = 'password';
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+      modal.classList.replace('hidden', 'flex');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      setTimeout(() => inputEl.focus(), 60);
+    }
+
+    function closeAdminCodeConfirm() {
+      pendingAdminCodeAction = null;
+      document.getElementById('modal-admin-code-confirm')?.classList.replace('flex', 'hidden');
+    }
+
+    ['btn-close-acc', 'btn-cancel-acc'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', closeAdminCodeConfirm);
+    });
+
+    document.getElementById('form-admin-code-confirm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inputEl = document.getElementById('acc-code-input');
+      const errEl = document.getElementById('acc-err');
+      const code = (inputEl?.value || '').trim();
+      if (code !== getSpecialAdminCode()) {
+        if (errEl) {
+          errEl.textContent = 'Código especial de administrador incorrecto.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      const action = pendingAdminCodeAction;
+      closeAdminCodeConfirm();
+      if (action) action();
+    });
+
+    document.getElementById('btn-insp-activate-lic')?.addEventListener('click', () => {
+      const usr = (state.users || []).find(u => u.username === inspectedUsername);
+      if (!usr) return;
+      const typedLic = (document.getElementById('insp-u-lic')?.value || '').trim().toUpperCase();
+      if (!typedLic || typedLic.length < 4) {
+        openQuickActivateLicenseModal(inspectedUsername);
+        return;
+      }
+      requestAdminSpecialCode(
+        'Aplicar Licencia Remota',
+        `Confirma tu código para aplicar ${typedLic} a ${usr.name || usr.username}`,
+        () => {
+          state.licenses = Array.isArray(state.licenses) ? state.licenses : [];
+          let lic = state.licenses.find(l => String(l.key || '').toUpperCase() === typedLic);
+          if (lic) {
+            lic.active = true;
+            lic.assignedTo = usr.username;
+          } else {
+            state.licenses.push({
+              key: typedLic,
+              active: true,
+              note: `Aplicada para ${usr.username} desde Soporte`,
+              assignedTo: usr.username,
+              createdAt: new Date().toISOString()
+            });
+          }
+          usr.licenseKey = typedLic;
+          usr.syncedToSupabase = false;
+          const licEl = document.getElementById('insp-u-lic');
+          if (licEl) licEl.value = typedLic;
+          saveState();
+          if (typeof renderAdmin === 'function') renderAdmin();
+          if (typeof updatePremiumLockUI === 'function') updatePremiumLockUI();
+          if (typeof pushMasterUsersToSupabase === 'function') pushMasterUsersToSupabase();
+          if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
+          showToast(`Licencia ${typedLic} aplicada y activada para ${usr.name || usr.username}`);
+        }
+      );
+    });
+
     document.getElementById('btn-insp-save-user')?.addEventListener('click', () => {
       const usr = (state.users || []).find(u => u.username === inspectedUsername);
       if (!usr) return;
-      usr.name = document.getElementById('insp-u-name').value.trim() || usr.name;
-      usr.email = document.getElementById('insp-u-email').value.trim().toLowerCase() || usr.email;
-      usr.licenseKey = document.getElementById('insp-u-lic').value.trim().toUpperCase();
-      const newPass = document.getElementById('insp-u-pass').value.trim();
-      if (newPass) {
-        usr.password = newPass;
-        const curPassEl = document.getElementById('insp-u-cur-pass');
-        if (curPassEl) curPassEl.value = newPass;
-        document.getElementById('insp-u-pass').value = '';
+      const oldLic = String(usr.licenseKey || '').trim().toUpperCase();
+      const newLic = document.getElementById('insp-u-lic').value.trim().toUpperCase();
+      const isChangingOrActivatingLic = newLic !== oldLic && newLic.length > 0;
+
+      const applySave = (activateLic) => {
+        usr.name = document.getElementById('insp-u-name').value.trim() || usr.name;
+        usr.email = document.getElementById('insp-u-email').value.trim().toLowerCase() || usr.email;
+        usr.licenseKey = newLic;
+        if (activateLic && newLic) {
+          state.licenses = Array.isArray(state.licenses) ? state.licenses : [];
+          let lic = state.licenses.find(l => String(l.key || '').toUpperCase() === newLic);
+          if (lic) {
+            lic.active = true;
+            lic.assignedTo = usr.username;
+          } else {
+            state.licenses.push({
+              key: newLic,
+              active: true,
+              note: `Activada para ${usr.username} desde Soporte`,
+              assignedTo: usr.username,
+              createdAt: new Date().toISOString()
+            });
+          }
+        }
+        const newPass = document.getElementById('insp-u-pass').value.trim();
+        if (newPass) {
+          usr.password = newPass;
+          const curPassEl = document.getElementById('insp-u-cur-pass');
+          if (curPassEl) curPassEl.value = newPass;
+          document.getElementById('insp-u-pass').value = '';
+        }
+        usr.syncedToSupabase = false;
+        saveState();
+        renderAdmin();
+        if (typeof updatePremiumLockUI === 'function') updatePremiumLockUI();
+        if (typeof pushMasterUsersToSupabase === 'function') pushMasterUsersToSupabase();
+        if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
+        showToast(activateLic ? `Datos guardados y licencia ${newLic} activada` : 'Datos del usuario guardados y sincronizados');
+      };
+
+      if (isChangingOrActivatingLic) {
+        requestAdminSpecialCode(
+          'Activar Licencia Remota',
+          `Confirma tu código para activar ${newLic} en ${usr.name || usr.username}`,
+          () => applySave(true)
+        );
+      } else {
+        applySave(false);
       }
-      usr.syncedToSupabase = false;
-      saveState();
-      renderAdmin();
-      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
-      showToast('Datos del usuario guardados y sincronizados');
     });
 
     document.getElementById('btn-inspect-enter-session')?.addEventListener('click', () => {
       const usr = (state.users || []).find(u => u.username === inspectedUsername);
       if (!usr) return;
-      adminSupportReturnBackup = {
-        user: activeSessionUser,
-        adminUnlocked,
-        supervisorUnlocked,
-        workspaceOwner: state.activeWorkspaceOwner || 'ctkcobros'
-      };
-      if (typeof activateUserWorkspace === 'function') {
-        activateUserWorkspace(usr.username.toLowerCase(), usr);
-      }
-      activeSessionUser = { ...usr };
-      state.profile.name = usr.name || usr.username;
-      document.getElementById('modal-admin-inspect-user').classList.replace('flex', 'hidden');
-      const supBanner = document.getElementById('admin-support-banner');
-      const supTarget = document.getElementById('admin-support-target-name');
-      if (supBanner && supTarget) {
-        supTarget.textContent = `${usr.name || usr.username} (${usr.username})`;
-        supBanner.classList.remove('hidden');
-      }
-      switchTab('pos');
-      updatePremiumLockUI();
-      showToast(`Modo Soporte activo en la caja de ${usr.name || usr.username}`);
+      requestAdminSpecialCode(
+        'Entrar a Modo Soporte',
+        `Confirma tu código para entrar a la caja de ${usr.name || usr.username}`,
+        () => {
+          adminSupportReturnBackup = {
+            user: activeSessionUser,
+            adminUnlocked,
+            supervisorUnlocked,
+            workspaceOwner: state.activeWorkspaceOwner || 'ctkcobros'
+          };
+          if (typeof activateUserWorkspace === 'function') {
+            activateUserWorkspace(usr.username.toLowerCase(), usr);
+          }
+          activeSessionUser = { ...usr };
+          state.profile.name = usr.name || usr.username;
+          document.getElementById('modal-admin-inspect-user').classList.replace('flex', 'hidden');
+          const supBanner = document.getElementById('admin-support-banner');
+          const supTarget = document.getElementById('admin-support-target-name');
+          if (supBanner && supTarget) {
+            supTarget.textContent = `${usr.name || usr.username} (${usr.username})`;
+            supBanner.classList.remove('hidden');
+          }
+          switchTab('pos');
+          updatePremiumLockUI();
+          showToast(`Modo Soporte activo en la caja de ${usr.name || usr.username}`);
+        }
+      );
     });
 
     document.getElementById('btn-exit-admin-support')?.addEventListener('click', () => {

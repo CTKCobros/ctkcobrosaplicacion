@@ -2066,10 +2066,13 @@
         const showSup = supervisorUnlocked || adminUnlocked;
         supCard.classList.toggle('hidden', !showSup);
         if (showSup) {
-          const sup = state.supervisorAuth || {};
-          document.getElementById('sup-det-name').value = sup.name || 'Supervisor / Coordinador';
-          document.getElementById('sup-det-user').value = sup.username || 'Srt01';
-          document.getElementById('sup-det-email').value = sup.email || 'ctkcobros.aplicacion@gmail.com';
+          const ownerKey = String(state.activeWorkspaceOwner || (activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || 'ctkcobros').trim().toLowerCase();
+          const isMaster = ownerKey === 'ctkcobros';
+          const wsSup = (state.userWorkspaces && state.userWorkspaces[ownerKey] && state.userWorkspaces[ownerKey].supervisor) || null;
+          const sup = isMaster ? (state.supervisorAuth || wsSup || {}) : (wsSup || {});
+          document.getElementById('sup-det-name').value = sup.name || (isMaster ? 'Supervisor / Coordinador' : '');
+          document.getElementById('sup-det-user').value = sup.username || (isMaster ? 'Srt01' : '');
+          document.getElementById('sup-det-email').value = sup.email || (isMaster ? 'ctkcobros.aplicacion@gmail.com' : '');
           document.getElementById('sup-det-pass').value = '';
         }
       }
@@ -2257,7 +2260,72 @@
       document.getElementById('cfg-biz-rif').value = state.settings.bizRif;
       document.getElementById('cfg-rate-bs').value = state.settings.rateBs;
       document.getElementById('cfg-iva-rate').value = state.settings.ivaRate;
+      const usdPct = Number(state.settings.usdCashDiscountPct) || 0;
+      const cfgUsdSel = document.getElementById('cfg-usd-discount-pct');
+      const cfgUsdBadge = document.getElementById('cfg-usd-disc-badge');
+      if (cfgUsdSel) cfgUsdSel.value = String(usdPct);
+      if (cfgUsdBadge) {
+        cfgUsdBadge.textContent = usdPct > 0 ? `${usdPct}% Activo` : '0% (Desactivado)';
+        cfgUsdBadge.className = usdPct > 0
+          ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700'
+          : 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700';
+      }
+      const qpCatSel = document.getElementById('cfg-qp-category');
+      if (qpCatSel) {
+        const cats = (Array.isArray(state.categories) && state.categories.length) ? state.categories : ['General'];
+        qpCatSel.innerHTML = cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+      }
     }
+
+    document.getElementById('btn-cfg-save-usd-disc')?.addEventListener('click', () => {
+      state.settings.usdCashDiscountPct = Number(document.getElementById('cfg-usd-discount-pct')?.value) || 0;
+      saveState();
+      renderSettings();
+      if (typeof renderAdmin === 'function') renderAdmin();
+      if (typeof renderPOS === 'function') renderPOS();
+      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
+      showToast(`Descuento automático en Efectivo USD: ${state.settings.usdCashDiscountPct}%`);
+    });
+
+    document.getElementById('btn-cfg-open-inventory')?.addEventListener('click', () => {
+      if (typeof switchTab === 'function') switchTab('inventory');
+    });
+
+    document.getElementById('btn-cfg-quick-add-product')?.addEventListener('click', () => {
+      const nameEl = document.getElementById('cfg-qp-name');
+      const catEl = document.getElementById('cfg-qp-category');
+      const priceEl = document.getElementById('cfg-qp-price');
+      const stockEl = document.getElementById('cfg-qp-stock');
+      const name = (nameEl?.value || '').trim();
+      const priceUsd = Number(priceEl?.value || 0);
+      const stock = Math.max(0, Math.floor(Number(stockEl?.value || 0)));
+      const category = (catEl?.value || (state.categories && state.categories[0]) || 'General').trim();
+      if (!name) {
+        showToast('Escribe el nombre del producto');
+        return;
+      }
+      if (!(priceUsd > 0)) {
+        showToast('Ingresa un precio USD válido');
+        return;
+      }
+      state.products = Array.isArray(state.products) ? state.products : [];
+      state.products.push({
+        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        category,
+        priceUsd,
+        stock,
+        sku: ''
+      });
+      if (nameEl) nameEl.value = '';
+      if (priceEl) priceEl.value = '';
+      if (stockEl) stockEl.value = '1';
+      saveState();
+      if (typeof renderInventory === 'function') renderInventory();
+      if (typeof renderPOS === 'function') renderPOS();
+      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
+      showToast(`Producto "${name}" agregado al inventario`);
+    });
 
     // =========================================================================
     // EVENT LISTENERS GLOBALES
@@ -3016,10 +3084,18 @@
       const confirmPass = document.getElementById('sup-reset-confirm-pass').value.trim();
       const otp = document.getElementById('sup-otp-input').value.trim();
       const errEl = document.getElementById('sup-reset-err');
+      const workspaces = state.userWorkspaces || {};
+      let targetWsOwner = null;
+      for (const [oKey, ws] of Object.entries(workspaces)) {
+        if (ws && ws.supervisor && String(ws.supervisor.email || '').trim().toLowerCase() === email) {
+          targetWsOwner = oKey;
+          break;
+        }
+      }
       const sup = state.supervisorAuth || { username: 'Srt01', password: 'Srt1234', email: 'ctkcobros.aplicacion@gmail.com' };
-      const expectedEmail = String(sup.email || 'ctkcobros.aplicacion@gmail.com').trim().toLowerCase();
-      if (email !== expectedEmail) {
-        errEl.textContent = 'El correo de recuperación no coincide con el del Supervisor.';
+      const expectedMasterEmail = String(sup.email || 'ctkcobros.aplicacion@gmail.com').trim().toLowerCase();
+      if (!targetWsOwner && email !== expectedMasterEmail) {
+        errEl.textContent = 'El correo de recuperación no coincide con ningún Supervisor registrado.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -3038,7 +3114,12 @@
         errEl.classList.remove('hidden');
         return;
       }
-      state.supervisorAuth = { ...sup, password: newPass };
+      if (targetWsOwner && workspaces[targetWsOwner] && workspaces[targetWsOwner].supervisor) {
+        workspaces[targetWsOwner].supervisor.password = newPass;
+      }
+      if (email === expectedMasterEmail) {
+        state.supervisorAuth = { ...sup, password: newPass };
+      }
       saveState();
       document.getElementById('form-supervisor-reset').reset();
       showAuthView('supervisor-login');
@@ -3080,7 +3161,7 @@
         activeSessionUser.name = name;
         activeSessionUser.username = username;
         activeSessionUser.email = email;
-        activeSessionUser.password = state.supervisorAuth.password;
+        activeSessionUser.password = newPass || activeSessionUser.password || '';
         state.profile.name = name;
         saveActiveSession();
       }
@@ -3307,12 +3388,45 @@
       }
     });
 
+    function updateRegRoleModeUI() {
+      const modeEl = document.querySelector('input[name="reg-role-mode"]:checked');
+      const mode = modeEl ? modeEl.value : 'vendedor';
+      const titleEl = document.getElementById('reg-pair-title');
+      const subEl = document.getElementById('reg-pair-subtitle');
+      const userLbl = document.getElementById('reg-pair-user-lbl');
+      const passLbl = document.getElementById('reg-pair-pass-lbl');
+      const userInp = document.getElementById('reg-pair-user');
+      if (mode === 'usuario') {
+        if (titleEl) titleEl.textContent = 'Datos de inicio del Vendedor (Caja)';
+        if (subEl) subEl.textContent = 'Este acceso entrará por el inicio de sesión normal del usuario';
+        if (userLbl) userLbl.textContent = 'Usuario Vendedor';
+        if (passLbl) passLbl.textContent = 'Clave Vendedor';
+        if (userInp) userInp.placeholder = 'Ej. vend_tienda';
+      } else {
+        if (titleEl) titleEl.textContent = 'Datos de inicio del Usuario (Supervisor)';
+        if (subEl) subEl.textContent = 'Este acceso entrará directamente por el apartado de Supervisión';
+        if (userLbl) userLbl.textContent = 'Usuario Supervisor';
+        if (passLbl) passLbl.textContent = 'Clave Supervisor';
+        if (userInp) userInp.placeholder = 'Ej. sup_tienda';
+      }
+    }
+
+    document.querySelectorAll('input[name="reg-role-mode"]').forEach(r => {
+      r.addEventListener('change', updateRegRoleModeUI);
+    });
+    updateRegRoleModeUI();
+
     document.getElementById('form-register').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('reg-name').value.trim();
       const username = document.getElementById('reg-user').value.trim();
       const password = document.getElementById('reg-pass').value.trim();
       const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const modeEl = document.querySelector('input[name="reg-role-mode"]:checked');
+      const mode = modeEl ? modeEl.value : 'vendedor';
+      const pairName = (document.getElementById('reg-pair-name')?.value || '').trim();
+      const pairUser = (document.getElementById('reg-pair-user')?.value || '').trim();
+      const pairPass = (document.getElementById('reg-pair-pass')?.value || '').trim();
       const errEl = document.getElementById('reg-error');
       const otpBox = document.getElementById('reg-otp-box');
       const otpInput = document.getElementById('reg-otp-input');
@@ -3323,8 +3437,42 @@
         errEl.classList.remove('hidden');
         return;
       }
-      if ((state.users || []).some(usr => usr.username.toLowerCase() === username.toLowerCase())) {
-        errEl.textContent = 'Ese nombre de usuario ya existe.';
+      if (!pairUser || !pairPass) {
+        errEl.textContent = mode === 'usuario'
+          ? 'Completa el usuario y la clave del Vendedor.'
+          : 'Completa el usuario y la clave del Supervisor.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (username.toLowerCase() === pairUser.toLowerCase()) {
+        errEl.textContent = 'El usuario Supervisor y el usuario Vendedor deben ser distintos.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const sellerObj = mode === 'usuario'
+        ? { name: pairName || name, username: pairUser, password: pairPass }
+        : { name, username, password };
+      const supObj = mode === 'usuario'
+        ? { name, username, password }
+        : { name: pairName || name, username: pairUser, password: pairPass };
+
+      if ((state.users || []).some(usr => usr.username.toLowerCase() === sellerObj.username.toLowerCase())) {
+        errEl.textContent = `El usuario "${sellerObj.username}" ya existe.`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const existingMasterSup = String((state.supervisorAuth && state.supervisorAuth.username) || 'Srt01').toLowerCase();
+      if (supObj.username.toLowerCase() === existingMasterSup || supObj.username.toLowerCase() === 'srt01') {
+        errEl.textContent = 'Ese usuario de Supervisor está reservado para la Tienda Master.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const supTaken = Object.values(state.userWorkspaces || {}).some(
+        ws => ws && ws.supervisor && String(ws.supervisor.username || '').toLowerCase() === supObj.username.toLowerCase()
+      );
+      if (supTaken) {
+        errEl.textContent = `El usuario Supervisor "${supObj.username}" ya está en uso.`;
         errEl.classList.remove('hidden');
         return;
       }
@@ -3352,20 +3500,34 @@
       }
 
       state.users = state.users || [];
-      if (Array.isArray(state.deletedUsers)) state.deletedUsers = state.deletedUsers.filter(x => x !== username.toLowerCase());
+      const sellerKey = sellerObj.username.toLowerCase();
+      if (Array.isArray(state.deletedUsers)) state.deletedUsers = state.deletedUsers.filter(x => x !== sellerKey);
       const countryCode = (document.getElementById('reg-country')?.value || 'VE').toUpperCase();
-      state.users.push({
-        username,
-        password,
+      const newSellerRecord = {
+        username: sellerObj.username,
+        password: sellerObj.password,
         email,
-        name,
+        name: sellerObj.name || sellerObj.username,
         role: 'Cajero',
         licenseKey: '',
-        storeCode: getUserStoreCode(username),
+        storeCode: getUserStoreCode(sellerObj.username),
         countryCode,
         registeredAt: new Date().toISOString(),
         syncedToSupabase: false
-      });
+      };
+      state.users.push(newSellerRecord);
+      state.userWorkspaces = state.userWorkspaces || {};
+      const newWs = typeof createBlankWorkspace === 'function'
+        ? createBlankWorkspace(newSellerRecord)
+        : {};
+      newWs.supervisor = {
+        name: supObj.name || 'Supervisor / Coordinador',
+        username: supObj.username,
+        password: supObj.password,
+        email,
+        role: 'Supervisor'
+      };
+      state.userWorkspaces[sellerKey] = newWs;
       if (typeof applyCountryRegion === 'function') {
         applyCountryRegion(countryCode, true);
       }
@@ -3376,16 +3538,18 @@
       saveState();
       if (typeof initSupabaseCloudSync === 'function') initSupabaseCloudSync();
       if (typeof pushMasterUsersToSupabase === 'function') pushMasterUsersToSupabase();
+      if (typeof pushUserWorkspaceToSupabase === 'function') pushUserWorkspaceToSupabase(newSellerRecord);
       if (typeof syncWithSupabaseCloud === 'function') {
         syncWithSupabaseCloud(true);
       }
       document.getElementById('form-register').reset();
+      updateRegRoleModeUI();
       otpBox.classList.add('hidden');
       otpInput.required = false;
       submitBtn.textContent = 'Enviar Código al Gmail y Crear Cuenta';
       showAuthView('login');
-      document.getElementById('login-user').value = username;
-      showToast('Cuenta verificada y creada. Inicia sesión para entrar');
+      document.getElementById('login-user').value = sellerObj.username;
+      showToast(`Listo: Vendedor (${sellerObj.username}) entra en inicio normal y Supervisor (${supObj.username}) entra en Supervisión`);
     });
 
 
