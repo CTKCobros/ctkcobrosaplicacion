@@ -23,10 +23,11 @@
         showToast('Ingresa un monto válido mayor a 0', 'warn');
         return;
       }
-      let ref = '';
+      const refInput = document.getElementById('chk-pm-ref');
+      const pmBox = document.getElementById('chk-pm-ref-box');
+      const isRefBoxVisible = pmBox ? !pmBox.classList.contains('hidden') : false;
+      let ref = (refInput && (method === 'Pago Móvil' || isRefBoxVisible)) ? refInput.value.trim() : '';
       if (method === 'Pago Móvil') {
-        const refInput = document.getElementById('chk-pm-ref');
-        ref = refInput ? refInput.value.trim() : '';
         if (!ref || ref.length < 4) {
           showToast('Ingresa la referencia del Pago Móvil (mínimo 4 caracteres)', 'warn');
           if (refInput) refInput.focus();
@@ -42,7 +43,7 @@
         amountUsd,
         ref
       });
-      if (document.getElementById('chk-pm-ref')) document.getElementById('chk-pm-ref').value = '';
+      if (refInput) refInput.value = '';
       renderCheckoutPayments();
 
       // Pre-fill remaining in input

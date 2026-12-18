@@ -1502,10 +1502,13 @@
       // Breakdown by payment method
       const byMethod = {};
       for (const s of state.sales) {
-        for (const p of s.payments) {
-          if (!byMethod[p.method]) byMethod[p.method] = { usd: 0, orig: 0, currency: p.currency };
+        for (const p of (s.payments || [])) {
+          if (!byMethod[p.method]) byMethod[p.method] = { usd: 0, orig: 0, currency: p.currency, refs: [] };
           byMethod[p.method].usd += p.amountUsd;
           byMethod[p.method].orig += p.amountOriginal;
+          if (p.ref) {
+            byMethod[p.method].refs.push({ number: s.number, ref: p.ref, orig: p.amountOriginal, currency: p.currency });
+          }
         }
       }
 
@@ -1563,13 +1566,21 @@
       } else {
         mEl.innerHTML = keys.map(k => {
           const info = byMethod[k];
+          const refsHtml = (info.refs && info.refs.length)
+            ? `<div class="mt-2 pt-2 border-t border-slate-200/70 flex flex-wrap gap-1.5">
+                ${info.refs.map(r => `<span class="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">#${r.number} · Ref: ${r.ref}</span>`).join('')}
+              </div>`
+            : '';
           return `
-            <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-100">
-              <span class="font-medium text-slate-700">${k}</span>
-              <div class="text-right">
-                <div class="font-bold text-slate-900">${fmtUsd(info.usd)}</div>
-                ${info.currency === 'BS' ? `<div class="text-[11px] text-slate-500">${fmtBs(info.orig)}</div>` : ''}
+            <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+              <div class="flex items-center justify-between">
+                <span class="font-medium text-slate-700">${k}</span>
+                <div class="text-right">
+                  <div class="font-bold text-slate-900">${fmtUsd(info.usd)}</div>
+                  ${info.currency === 'BS' ? `<div class="text-[11px] text-slate-500">${fmtBs(info.orig)}</div>` : ''}
+                </div>
               </div>
+              ${refsHtml}
             </div>
           `;
         }).join('');
@@ -1581,7 +1592,7 @@
       } else {
         tbody.innerHTML = state.sales.map(s => {
           const d = new Date(s.date);
-          const methods = [...new Set(s.payments.map(p => p.ref ? `${p.method} (Ref: ${p.ref})` : p.method))].join(', ');
+          const methods = (s.payments || []).map(p => p.ref ? `${p.method} <span class="inline-block font-mono font-bold text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded ml-0.5">Ref: ${p.ref}</span>` : p.method).join(', ');
           return `
             <tr class="hover:bg-slate-50">
               <td class="px-4 py-3 font-mono font-bold text-slate-800">#${s.number}</td>
@@ -1843,7 +1854,7 @@
         const d = new Date(s.date);
         const timeStr = d.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
         const itemsHtml = (s.items || []).map(i => `<span class="inline-block bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md text-[11px] mr-1 mb-1">${i.qty}x ${i.name}</span>`).join('');
-        const payHtml = (s.payments || []).map(p => `${p.method}`).join(', ');
+        const payHtml = (s.payments || []).map(p => p.ref ? `${p.method} <span class="inline-block font-mono font-bold text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">Ref: ${p.ref}</span>` : `${p.method}`).join(', ');
         return `
           <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
             <div class="space-y-1">
@@ -3479,7 +3490,11 @@
       rose:    { name: 'Carmesí',      dark: '#4c0519', main: '#e11d48', hover: '#be123c', light: '#fff1f2', border: '#fecdd3', text: '#be123c' },
       orange:  { name: 'Naranja',      dark: '#431407', main: '#ea580c', hover: '#c2410c', light: '#fff7ed', border: '#fed7aa', text: '#c2410c' },
       amber:   { name: 'Ámbar',        dark: '#451a03', main: '#d97706', hover: '#b45309', light: '#fffbeb', border: '#fde68a', text: '#b45309' },
-      slate:   { name: 'Grafito',      dark: '#0f172a', main: '#334155', hover: '#1e293b', light: '#f8fafc', border: '#cbd5e1', text: '#334155' }
+      slate:    { name: 'Grafito',           dark: '#0f172a', main: '#334155', hover: '#1e293b', light: '#f8fafc', border: '#cbd5e1', text: '#334155' },
+      telegram: { name: 'Telegram',          dark: '#1c2a3a', main: '#2aabee', hover: '#229ed9', light: '#e8f6fd', border: '#b3e2f9', text: '#0088cc' },
+      tgdark:   { name: 'Telegram Noche',    dark: '#17212b', main: '#5288c1', hover: '#4074aa', light: '#1f2c38', border: '#2f4152', text: '#6ab3f3' },
+      whatsapp: { name: 'Verde Mensajería',  dark: '#075e54', main: '#128c7e', hover: '#0e7468', light: '#e7f8f3', border: '#a7e8d8', text: '#075e54' },
+      midnight: { name: 'Medianoche Neón',   dark: '#090d16', main: '#6366f1', hover: '#4f46e5', light: '#eef2ff', border: '#c7d2fe', text: '#4f46e5' }
     };
 
 
@@ -3511,7 +3526,10 @@
       { name: 'Carmesí',     bg: '#4c0519', accent: '#e11d48', text: '#fff1f2' },
       { name: 'Ámbar',       bg: '#451a03', accent: '#d97706', text: '#fffbeb' },
       { name: 'Violeta',     bg: '#2e1065', accent: '#7c3aed', text: '#f5f3ff' },
-      { name: 'Claro Apple', bg: '#ffffff', accent: '#007aff', text: '#0f172a' }
+      { name: 'Claro Apple',      bg: '#ffffff', accent: '#007aff', text: '#0f172a' },
+      { name: 'Telegram',         bg: '#229ed9', accent: '#17212b', text: '#ffffff' },
+      { name: 'Telegram Noche',   bg: '#17212b', accent: '#5288c1', text: '#e8f0f7' },
+      { name: 'Verde Mensajería', bg: '#075e54', accent: '#25d366', text: '#f0fdf4' }
     ];
 
     function applyMenuPaletteCss() {
@@ -3547,7 +3565,12 @@
       { id: 'emerald',   name: 'Esmeralda Ejecutivo', desc: 'Fondo menta suave con barra verde esmeralda' },
       { id: 'amber',     name: 'Ámbar Dorado',        desc: 'Tonos cálidos marfil y dorado elegante' },
       { id: 'rose',      name: 'Rosa Coral Moderno',  desc: 'Estética boutique con detalles coral' },
-      { id: 'ocean',     name: 'Océano Zafiro',       desc: 'Gradiente azul zafiro cristalino' }
+      { id: 'ocean',         name: 'Océano Zafiro',      desc: 'Gradiente azul zafiro cristalino' },
+      { id: 'telegram',      name: 'Telegram Clásico',   desc: 'Azul cielo Telegram, burbujas limpias y botones suaves' },
+      { id: 'telegram-dark', name: 'Telegram Noche',     desc: 'Modo nocturno oficial azul pizarra estilo Telegram' },
+      { id: 'pastel',        name: 'Pastel Suave',       desc: 'Fondo crema lavanda con tarjetas amigables' },
+      { id: 'neobrutal',     name: 'Contraste Fuerte',   desc: 'Bordes marcados y apariencia moderna de alto contraste' },
+      { id: 'nord',          name: 'Nórdico Frío',       desc: 'Paleta ártica serena con tonos gris azulado' }
     ];
 
     const BAR_STYLES = [
@@ -3650,6 +3673,50 @@
       } else if (design === 'minimal') {
         designCss = `
           main .shadow-sm, main .shadow-xs, main .shadow-md { box-shadow: none !important; }
+        `;
+      } else if (design === 'telegram') {
+        designCss = `
+          body { background: linear-gradient(180deg, #e8f4fc 0%, #dcecf7 100%) !important; color: #17212b !important; }
+          #main-header { background: linear-gradient(90deg, #2aabee 0%, #229ed9 100%) !important; color: #ffffff !important; border-bottom: 1px solid #1c8dc4 !important; }
+          main .rounded-2xl { border-radius: 1.25rem !important; }
+          main .bg-white { background-color: #ffffff !important; border: 1px solid #d5e6f2 !important; box-shadow: 0 2px 10px rgba(42,171,238,0.10) !important; }
+          main .bg-slate-50 { background-color: #f0f8fe !important; border-color: #d5e6f2 !important; }
+          main input, main select { background-color: #f4faff !important; border-color: #b7dcf2 !important; border-radius: 0.9rem !important; }
+          main .bg-blue-600 { background-color: #2aabee !important; }
+          main .bg-blue-600:hover { background-color: #229ed9 !important; }
+        `;
+      } else if (design === 'telegram-dark') {
+        designCss = `
+          body { background-color: #0e1621 !important; color: #f5f5f5 !important; }
+          #main-header { background-color: #17212b !important; color: #f5f5f5 !important; border-bottom: 1px solid #0b111a !important; }
+          main .rounded-2xl { border-radius: 1.15rem !important; }
+          main .bg-white, main .bg-slate-50 { background-color: #17212b !important; color: #e8f0f7 !important; border-color: #242f3d !important; }
+          main .text-slate-800, main .text-slate-900, main .text-slate-700 { color: #f5f5f5 !important; }
+          main .text-slate-500, main .text-slate-600 { color: #8fa3b8 !important; }
+          main input, main select { background-color: #242f3d !important; color: #f5f5f5 !important; border-color: #2f4152 !important; border-radius: 0.85rem !important; }
+          main .bg-blue-600 { background-color: #5288c1 !important; }
+          main .bg-blue-600:hover { background-color: #4074aa !important; }
+        `;
+      } else if (design === 'pastel') {
+        designCss = `
+          body { background: linear-gradient(135deg, #fdf4ff 0%, #f0f9ff 50%, #f0fdf4 100%) !important; color: #334155 !important; }
+          main .rounded-2xl { border-radius: 1.5rem !important; }
+          main .bg-white { background-color: rgba(255,255,255,0.92) !important; border-color: #e9d5ff !important; box-shadow: 0 4px 14px rgba(168,85,247,0.08) !important; }
+        `;
+      } else if (design === 'neobrutal') {
+        designCss = `
+          body { background-color: #fefce8 !important; color: #0f172a !important; }
+          main .bg-white, main .bg-slate-50 { border: 2px solid #0f172a !important; box-shadow: 3px 3px 0 #0f172a !important; }
+          main .rounded-2xl, main .rounded-xl { border-radius: 0.65rem !important; }
+        `;
+      } else if (design === 'nord') {
+        designCss = `
+          body { background-color: #eceff4 !important; color: #2e3440 !important; }
+          #main-header { background-color: #2e3440 !important; color: #eceff4 !important; }
+          main .bg-white { background-color: #f8fafc !important; border-color: #d8dee9 !important; }
+          main .bg-slate-50 { background-color: #e5e9f0 !important; border-color: #d8dee9 !important; }
+          main .bg-blue-600 { background-color: #5e81ac !important; }
+          main .bg-blue-600:hover { background-color: #4c6f9b !important; }
         `;
       }
       let dsEl = document.getElementById('dynamic-design-style');
@@ -5150,6 +5217,10 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      showToast('¡CTK Cobros quedó instalada!');
     });
 
     async function handleDownloadAppAction() {
