@@ -29,7 +29,7 @@
         storeCode: SUPABASE_DEFAULTS.storeCode,
         syncKey: SUPABASE_DEFAULTS.syncKey,
         webVendorKey: SUPABASE_DEFAULTS.webVendorKey,
-        autoSync: false,
+        autoSync: true,
         lastSync: '',
         pendingCount: 0
       };

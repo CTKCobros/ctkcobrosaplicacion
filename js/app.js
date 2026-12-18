@@ -31,7 +31,7 @@
           storeCode: 'CTK-TIENDA-MASTER',
           syncKey: 'ctk2005',
           webVendorKey: 'CTK2027',
-          autoSync: false,
+          autoSync: true,
           lastSync: '',
           pendingCount: 0
         },
