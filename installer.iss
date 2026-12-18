@@ -40,8 +40,11 @@ Source: "manifest.json"; DestDir: "{app}\web"; Flags: ignoreversion
 Source: "sw.js"; DestDir: "{app}\web"; Flags: ignoreversion
 Source: "icon-192.png"; DestDir: "{app}\web"; Flags: ignoreversion
 Source: "icon-512.png"; DestDir: "{app}\web"; Flags: ignoreversion
+Source: "logo-ctk.png"; DestDir: "{app}\web"; Flags: ignoreversion
+Source: "logo-ctk-blanco.png"; DestDir: "{app}\web"; Flags: ignoreversion
 Source: "css\*"; DestDir: "{app}\web\css"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "js\*"; DestDir: "{app}\web\js"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "icons\*"; DestDir: "{app}\web\icons"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\CTK Cobros"; Filename: "{app}\CTK_Cobros.exe"; IconFilename: "{app}\ctk_cobros.ico"

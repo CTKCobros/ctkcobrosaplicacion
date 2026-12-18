@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ctk-cobros-modular-v30';
+const CACHE_NAME = 'ctk-cobros-modular-v36';
 const ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,17 @@ const ASSETS = [
   './js/diagnostico-sintaxis.js',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './logo-ctk.png',
+  './logo-ctk-blanco.png',
+  './icons/azul-real.png',
+  './icons/telegram.png',
+  './icons/oscuro-cian.png',
+  './icons/grafito-dorado.png',
+  './icons/esmeralda.png',
+  './icons/indigo-violeta.png',
+  './icons/blanco-ios.png',
+  './icons/coral-naranja.png'
 ];
 
 self.addEventListener('install', (event) => {
