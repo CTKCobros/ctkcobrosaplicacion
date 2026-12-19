@@ -1,7 +1,7 @@
 [Setup]
 AppId={{8D6E4A21-6C74-4E88-9F3B-4A1E9C202601}}
 AppName=CTK Cobros
-AppVersion=10.0.1
+AppVersion=10.0.2
 AppPublisher=CTK Cobros - ctksistech.com
 AppPublisherURL=https://ctksistech.com
 AppSupportURL=https://ctksistech.com

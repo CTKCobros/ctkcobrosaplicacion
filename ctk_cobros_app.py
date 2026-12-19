@@ -16,7 +16,7 @@ import threading
 import urllib.request
 import webbrowser
 
-APP_VERSION = "v10.0.1"
+APP_VERSION = "v10.0.2"
 GITHUB_REPO = "CTKCobros/ctkcobrosaplicacion"
 UPDATE_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 
@@ -301,6 +301,99 @@ def sanitize_filename(name):
 class CTKDesktopAPI:
     """Puente nativo JS -> Python para descargas y respaldos físicos en CTKCobros."""
 
+    def __init__(self):
+        self._window = None
+
+    def set_window(self, win):
+        self._window = win
+
+    def save_file_with_dialog(self, filename, base64_data):
+        """Abre el explorador de archivos (Guardar como...) para elegir carpeta y guardar Excel/CSV."""
+        try:
+            safe_name = sanitize_filename(filename)
+            raw_bytes = base64.b64decode(base64_data)
+            ext = os.path.splitext(safe_name)[1].lower()
+            is_csv = (ext == ".csv")
+
+            data_dir = get_inventory_data_dir()
+            month_dir, _ = get_month_folder(data_dir)
+            chosen_path = None
+
+            # 1) Diálogo nativo de pywebview (Windows File Explorer)
+            dialog_tried = False
+            if self._window is not None:
+                try:
+                    import webview
+                    save_type = getattr(webview, "SAVE_DIALOG", None)
+                    if save_type is None and hasattr(webview, "FileDialog"):
+                        save_type = webview.FileDialog.SAVE
+                    file_types = (
+                        ("Archivo CSV (*.csv)", "Todos los archivos (*.*)")
+                        if is_csv
+                        else ("Archivo Excel (*.xlsx)", "Todos los archivos (*.*)")
+                    )
+                    dialog_tried = True
+                    res = self._window.create_file_dialog(
+                        save_type,
+                        directory=month_dir,
+                        save_filename=safe_name,
+                        file_types=file_types,
+                    )
+                    if not res:
+                        return {"ok": True, "saved": False, "cancelled": True}
+                    chosen_path = res[0] if isinstance(res, (list, tuple)) else str(res)
+                except Exception:
+                    chosen_path = None
+                    dialog_tried = False
+
+            # 2) Fallback con diálogo nativo de Windows vía tkinter
+            if not dialog_tried and not chosen_path:
+                try:
+                    import tkinter as tk
+                    from tkinter import filedialog
+                    root = tk.Tk()
+                    root.withdraw()
+                    root.attributes("-topmost", True)
+                    f_types = (
+                        [("Archivo CSV", "*.csv"), ("Todos los archivos", "*.*")]
+                        if is_csv
+                        else [("Archivo Excel", "*.xlsx"), ("Todos los archivos", "*.*")]
+                    )
+                    chosen_path = filedialog.asksaveasfilename(
+                        title="Guardar archivo de CTK Cobros",
+                        initialdir=month_dir,
+                        initialfile=safe_name,
+                        defaultextension=".csv" if is_csv else ".xlsx",
+                        filetypes=f_types,
+                    )
+                    root.destroy()
+                    if not chosen_path:
+                        return {"ok": True, "saved": False, "cancelled": True}
+                except Exception as tk_exc:
+                    return {"ok": False, "saved": False, "error": str(tk_exc)}
+
+            if not chosen_path:
+                return {"ok": True, "saved": False, "cancelled": True}
+
+            # Asegura extensión correcta si el usuario la borró
+            expected_ext = ".csv" if is_csv else ".xlsx"
+            if not chosen_path.lower().endswith(expected_ext):
+                chosen_path += expected_ext
+
+            os.makedirs(os.path.dirname(os.path.abspath(chosen_path)), exist_ok=True)
+            with open(chosen_path, "wb") as fh:
+                fh.write(raw_bytes)
+
+            return {
+                "ok": True,
+                "saved": True,
+                "cancelled": False,
+                "path": chosen_path,
+                "filename": os.path.basename(chosen_path),
+            }
+        except Exception as exc:
+            return {"ok": False, "saved": False, "error": str(exc)}
+
     def get_storage_info(self):
         try:
             data_dir = get_inventory_data_dir()
@@ -447,7 +540,7 @@ def main():
             pass
 
         api = CTKDesktopAPI()
-        webview.create_window(
+        win = webview.create_window(
             f"CTK Cobros ({APP_VERSION})",
             url,
             width=1280,
@@ -455,6 +548,7 @@ def main():
             min_size=(380, 640),
             js_api=api,
         )
+        api.set_window(win)
         start_kwargs = {
             "private_mode": False,
             "storage_path": storage_dir,

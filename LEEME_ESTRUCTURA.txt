@@ -600,3 +600,28 @@ Archivos a reemplazar en GitHub para v10.0.1:
 - ctk_cobros_app.py
 - installer.iss
 - LEEME_ESTRUCTURA.txt
+
+====================================================================
+ACTUALIZACION v10.0.2 (19/12/2026) — GUARDAR COMO (EXPLORADOR WINDOWS)
+====================================================================
+- Descargar Plantilla Excel y Exportar Todo el Inventario (Excel) ahora
+  abren directamente el Explorador de Archivos ("Guardar como...") para
+  que elijas exactamente la carpeta y el nombre del archivo.
+- Funciona en el ejecutable Windows (.exe) via pywebview create_file_dialog
+  (con respaldo tkinter.filedialog) y en Chrome/Edge via showSaveFilePicker.
+- Ya no muestra el mensaje "Plantilla descargada" si el archivo no se
+  guardo realmente: confirma la ruta exacta o avisa "Guardado cancelado".
+- Exportar Todo el Inventario ahora incluye las columnas Marca y Modelo.
+- Aviso de codigo no encontrado acortado a "No encontrado — escríbelo una vez"
+  para que no se corte con "..." en pantallas de laptop.
+- Version unificada en v10.0.2 (installer.iss: AppVersion=10.0.2).
+
+Archivos a reemplazar en GitHub para v10.0.2:
+- index.html
+- js/app.js
+- js/excel-inventario.js
+- js/diagnostico-sintaxis.js
+- sw.js
+- ctk_cobros_app.py
+- installer.iss
+- LEEME_ESTRUCTURA.txt
