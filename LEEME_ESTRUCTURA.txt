@@ -625,3 +625,30 @@ Archivos a reemplazar en GitHub para v10.0.2:
 - ctk_cobros_app.py
 - installer.iss
 - LEEME_ESTRUCTURA.txt
+
+====================================================================
+ACTUALIZACION v10.0.3 (19/12/2026) — PUENTE EXE BLINDADO + APK FULLSCREEN
+====================================================================
+- Correccion critica en ctk_cobros_app.py: la ventana se guarda ahora
+  en variable global (_MAIN_WINDOW) fuera de CTKDesktopAPI para evitar
+  errores de serializacion del puente JS -> Python en pywebview 5/6.
+- Espera automatica a pywebviewready (waitForDesktopSaveDialog) antes de
+  invocar el Explorador de Archivos ("Guardar como...") en ambos botones
+  de Excel (Plantilla y Exportar Todo), con respaldo directo a Descargas
+  y CTKCobros\YYYY-MM\Plantillas\ si el dialogo falla.
+- Archivo .nojekyll agregado en la raiz para que GitHub Pages publique
+  .well-known/assetlinks.json (elimina la barra ctksistech.com en la APK).
+- manifest.json actualizado con display_override standalone/fullscreen.
+- Version unificada en v10.0.3 (installer.iss: AppVersion=10.0.3).
+
+Archivos a reemplazar en GitHub para v10.0.3:
+- .nojekyll (nuevo en la raiz)
+- manifest.json
+- ctk_cobros_app.py
+- installer.iss
+- index.html
+- js/app.js
+- js/excel-inventario.js
+- js/diagnostico-sintaxis.js
+- sw.js
+- LEEME_ESTRUCTURA.txt

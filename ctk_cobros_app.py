@@ -16,7 +16,7 @@ import threading
 import urllib.request
 import webbrowser
 
-APP_VERSION = "v10.0.2"
+APP_VERSION = "v10.0.3"
 GITHUB_REPO = "CTKCobros/ctkcobrosaplicacion"
 UPDATE_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 
@@ -298,14 +298,11 @@ def sanitize_filename(name):
     return cleaned or "archivo.xlsx"
 
 
+_MAIN_WINDOW = None
+
+
 class CTKDesktopAPI:
     """Puente nativo JS -> Python para descargas y respaldos físicos en CTKCobros."""
-
-    def __init__(self):
-        self._window = None
-
-    def set_window(self, win):
-        self._window = win
 
     def save_file_with_dialog(self, filename, base64_data):
         """Abre el explorador de archivos (Guardar como...) para elegir carpeta y guardar Excel/CSV."""
@@ -321,7 +318,7 @@ class CTKDesktopAPI:
 
             # 1) Diálogo nativo de pywebview (Windows File Explorer)
             dialog_tried = False
-            if self._window is not None:
+            if _MAIN_WINDOW is not None:
                 try:
                     import webview
                     save_type = getattr(webview, "SAVE_DIALOG", None)
@@ -333,7 +330,7 @@ class CTKDesktopAPI:
                         else ("Archivo Excel (*.xlsx)", "Todos los archivos (*.*)")
                     )
                     dialog_tried = True
-                    res = self._window.create_file_dialog(
+                    res = _MAIN_WINDOW.create_file_dialog(
                         save_type,
                         directory=month_dir,
                         save_filename=safe_name,
@@ -369,8 +366,22 @@ class CTKDesktopAPI:
                     root.destroy()
                     if not chosen_path:
                         return {"ok": True, "saved": False, "cancelled": True}
-                except Exception as tk_exc:
-                    return {"ok": False, "saved": False, "error": str(tk_exc)}
+                except Exception:
+                    # 3) Último respaldo: guardar directo en Descargas y en CTKCobros\YYYY-MM\Plantillas
+                    try:
+                        dl_res = self.save_download_file(safe_name, base64_data)
+                        if dl_res.get("ok"):
+                            return {
+                                "ok": True,
+                                "saved": True,
+                                "cancelled": False,
+                                "fallbackDirect": True,
+                                "path": dl_res.get("path"),
+                                "filename": dl_res.get("filename"),
+                            }
+                    except Exception as direct_exc:
+                        return {"ok": False, "saved": False, "error": str(direct_exc)}
+                    return {"ok": False, "saved": False, "error": "No se pudo abrir el diálogo ni guardar el archivo"}
 
             if not chosen_path:
                 return {"ok": True, "saved": False, "cancelled": True}
@@ -548,7 +559,8 @@ def main():
             min_size=(380, 640),
             js_api=api,
         )
-        api.set_window(win)
+        global _MAIN_WINDOW
+        _MAIN_WINDOW = win
         start_kwargs = {
             "private_mode": False,
             "storage_path": storage_dir,
