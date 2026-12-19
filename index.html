@@ -332,11 +332,13 @@
         <button id="btn-open-drawer" title="Abrir menú" class="p-2 rounded-xl bg-blue-900/70 hover:bg-blue-800 text-white transition">
           <i data-lucide="menu" class="w-5 h-5"></i>
         </button>
-        <div class="w-10 h-10 flex items-center justify-center shrink-0"><img id="header-logo-img" src="/logo-ctk-blanco.png" alt="CTK Cobros" class="w-full h-full object-contain drop-shadow-sm" /></div>
-        <div>
-          <h1 id="header-biz-name" class="font-bold text-sm sm:text-base leading-tight">CTK Cobros</h1>
-          <p id="header-active-section" class="text-[11px] text-blue-200">Caja • Facturación Rápida</p>
-        </div>
+        <button id="btn-header-go-home" type="button" title="Volver al inicio" class="flex items-center gap-2.5 text-left rounded-xl hover:bg-white/10 px-1.5 py-1 -ml-1 transition cursor-pointer">
+          <div class="w-10 h-10 flex items-center justify-center shrink-0"><img id="header-logo-img" src="/logo-ctk-blanco.png" alt="CTK Cobros" class="w-full h-full object-contain drop-shadow-sm" /></div>
+          <div>
+            <h1 id="header-biz-name" class="font-bold text-sm sm:text-base leading-tight">CTK Cobros</h1>
+            <p id="header-active-section" class="text-[11px] text-blue-200">Caja • Facturación Rápida</p>
+          </div>
+        </button>
       </div>
 
       <div class="flex items-center gap-2">
@@ -664,6 +666,13 @@
 
     <!-- ==================== TAB 2: INVENTARIO ==================== -->
     <section id="view-inventory" class="tab-view hidden space-y-4">
+      <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <span class="ctk-sec-pill"><i data-lucide="package" class="w-3.5 h-3.5"></i> Inventario y Catálogo</span>
+          <h2 class="font-extrabold text-xl tracking-tight">Productos e Inventario</h2>
+          <p class="text-xs text-slate-300">Gestiona existencias, precios en USD/Bs., categorías e importación desde Excel en un solo lugar.</p>
+        </div>
+      </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
           <p class="text-xs text-slate-500 font-medium">Total Productos</p>
@@ -733,6 +742,26 @@
         </div>
       </div>
 
+      <!-- Agregar Categoría Nueva (Solo Supervisor y Administrador) -->
+      <div id="inv-add-category-card" class="hidden bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+              <i data-lucide="folder-plus" class="w-4 h-4 text-blue-600"></i>
+              <span>Agregar Categoría Nueva</span>
+            </h3>
+            <p class="text-xs text-slate-500">Visible solo para el Supervisor y el Administrador</p>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="inv-new-cat-name" type="text" placeholder="Nombre de la nueva categoría (ej: Farmacia, Limpieza...)" class="flex-1 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button id="btn-inv-add-cat" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition whitespace-nowrap">
+            + Agregar Categoría
+          </button>
+        </div>
+        <div id="inv-cat-manage-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-100 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -790,6 +819,13 @@
 
     <!-- ==================== TAB 3: VENTAS Y CIERRE ==================== -->
     <section id="view-sales" class="tab-view hidden space-y-4">
+      <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <span class="ctk-sec-pill"><i data-lucide="receipt" class="w-3.5 h-3.5"></i> Facturación y Cierre</span>
+          <h2 class="font-extrabold text-xl tracking-tight">Historial de Ventas</h2>
+          <p class="text-xs text-slate-300">Consulta facturas emitidas, totales cobrados, ticket promedio y reimprime comprobantes al instante.</p>
+        </div>
+      </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
           <p class="text-xs text-slate-500 font-medium">Facturas Emitidas</p>
@@ -876,6 +912,13 @@
 
     <!-- ==================== TAB: VENTAS DEL AÑO ==================== -->
     <section id="view-annual" class="tab-view hidden space-y-4">
+      <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <span class="ctk-sec-pill"><i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Estadísticas Anuales</span>
+          <h2 class="font-extrabold text-xl tracking-tight">Resumen Anual del Negocio</h2>
+          <p class="text-xs text-slate-300">Visualiza el desempeño mes a mes de tus ingresos en USD y su equivalente en moneda local.</p>
+        </div>
+      </div>
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-bold text-lg text-slate-800">Registro Anual de Ventas</h2>
@@ -947,6 +990,13 @@
 
     <!-- ==================== TAB: TRANSACCIONES (BIOPAGO, CASHEA, MÉTODOS) ==================== -->
     <section id="view-transactions" class="tab-view hidden space-y-4">
+      <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <span class="ctk-sec-pill"><i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Canales de Cobro</span>
+          <h2 class="font-extrabold text-xl tracking-tight">Transacciones y Métodos de Pago</h2>
+          <p class="text-xs text-slate-300">Cuadra tus cobros por Efectivo USD/Bs., Pago Móvil, Punto de Venta, Transferencia, Zelle y más.</p>
+        </div>
+      </div>
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
         <h2 class="font-bold text-lg text-slate-800">Transacciones y Métodos de Pago</h2>
         <p class="text-xs text-slate-500">Resumen de cobros por canal, Biopago y financiamiento Cashea</p>
@@ -1022,6 +1072,13 @@
 
     <!-- ==================== TAB 4: PERFIL DE USUARIO ==================== -->
     <section id="view-profile" class="tab-view hidden max-w-2xl mx-auto space-y-4">
+      <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <span class="ctk-sec-pill"><i data-lucide="user-circle" class="w-3.5 h-3.5"></i> Cuenta y Equipo</span>
+          <h2 class="font-extrabold text-xl tracking-tight">Mi Perfil y Accesos</h2>
+          <p class="text-xs text-slate-300">Administra tus datos personales, licencia activa y accesos independientes de Supervisor y Vendedor.</p>
+        </div>
+      </div>
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
           <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center font-extrabold text-lg" id="prof-avatar">AD</div>
@@ -1110,6 +1167,39 @@
 
     <!-- ==================== TAB 5: AJUSTES DEL SISTEMA (Monedas e Impuestos) ==================== -->
     <section id="view-settings" class="tab-view hidden max-w-3xl mx-auto space-y-4">
+      <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <span class="ctk-sec-pill"><i data-lucide="settings" class="w-3.5 h-3.5"></i> Preferencias del Sistema</span>
+          <h2 class="font-extrabold text-xl tracking-tight">Ajustes del Sistema</h2>
+          <p class="text-xs text-slate-300">Configura región, moneda, tasa de cambio, descuento en efectivo USD y acceso directo de la app.</p>
+        </div>
+      </div>
+
+      <!-- Contador de Prueba Gratis (5 días) / Estado de Licencia -->
+      <div id="cfg-trial-status-card" class="bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 id="cfg-trial-title" class="font-extrabold text-slate-800 text-sm">Estado de Prueba Gratis y Licencia</h3>
+            <p id="cfg-trial-subtitle" class="text-xs text-slate-500">Verifica los días restantes de tu acceso o activa tu plan</p>
+          </div>
+          <span id="cfg-trial-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700">Verificando...</span>
+        </div>
+        <div id="cfg-trial-progress-wrap" class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-600">
+            <span id="cfg-trial-days-left">—</span>
+            <span id="cfg-trial-end-date">—</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="cfg-trial-bar" class="h-full bg-emerald-500 rounded-full transition-all" style="width:100%"></div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <p class="text-[11px] text-slate-500">Planes disponibles: <b>Quincenal</b>, <b>Mensual</b>, <b>Cada 3 meses</b> y <b>Anual</b>.</p>
+          <a href="https://wa.me/584145884114?text=Hola%2C%20deseo%20activar%20o%20renovar%20mi%20licencia%20de%20CTK%20Cobros." target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">
+            <span>Obtén tu licencia</span>
+          </a>
+        </div>
+      </div>
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1200,30 +1290,6 @@
         </div>
       </div>
 
-      <!-- Agregar Producto Rápido -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="font-bold text-slate-800 text-sm">Agregar Productos</h3>
-            <p class="text-xs text-slate-500">Agrega un producto directamente a tu inventario sin salir de Ajustes</p>
-          </div>
-          <button id="btn-cfg-open-inventory" type="button" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
-            Ir a Inventario
-          </button>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
-          <input id="cfg-qp-name" type="text" placeholder="Nombre del producto" class="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50" />
-          <select id="cfg-qp-category" class="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50"></select>
-          <input id="cfg-qp-price" type="number" step="0.01" min="0" placeholder="Precio USD ($)" class="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50" />
-          <input id="cfg-qp-stock" type="number" step="1" min="0" value="1" placeholder="Stock inicial" class="px-3 py-2 border border-slate-200 rounded-xl bg-slate-50" />
-        </div>
-        <div class="flex justify-end">
-          <button id="btn-cfg-quick-add-product" type="button" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">
-            + Agregar Producto
-          </button>
-        </div>
-      </div>
-
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="font-bold text-slate-800 text-sm">Descargar Aplicación (Acceso Directo / Ejecutable)</h3>
@@ -1266,6 +1332,13 @@
 
     <!-- ==================== TAB: DEVOLUCIONES ==================== -->
     <section id="view-returns" class="tab-view hidden space-y-4">
+      <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <span class="ctk-sec-pill"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Control de Inventario</span>
+          <h2 class="font-extrabold text-xl tracking-tight">Devoluciones y Reintegros</h2>
+          <p class="text-xs text-slate-300">Procesa devoluciones de facturas emitidas y reingresa automáticamente los productos al stock.</p>
+        </div>
+      </div>
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-bold text-lg text-slate-800">Devoluciones</h2>
@@ -1295,75 +1368,257 @@
 
     <!-- ==================== TAB: LIBRO DE CONTABILIDAD ==================== -->
     <section id="view-accounting" class="tab-view hidden space-y-4">
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="font-bold text-lg text-slate-800">Libro de Contabilidad</h2>
-          <p class="text-xs text-slate-500">Control de entradas, salidas y ventas del mes con fecha y día exacto de ingreso</p>
+      <!-- Encabezado ejecutivo del Libro de Contabilidad -->
+      <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white p-5 rounded-2xl shadow-md flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-sky-200 text-[10px] font-bold uppercase tracking-wider">
+            <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+            <span>Control Administrativo del Negocio</span>
+          </div>
+          <h2 class="font-extrabold text-xl sm:text-2xl tracking-tight">Libro de Contabilidad</h2>
+          <p class="text-xs text-slate-300 max-w-xl">Mira en segundos cuánto entró, cuánto gastaste en tu local y cuánto te quedó libre este mes en USD y Bs. (tasa BCV).</p>
         </div>
-        <div class="flex items-center gap-2">
-          <input id="acc-month-filter" type="month" class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl" />
-          <button id="btn-acc-export-csv" type="button" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="acc-month-filter" type="month" class="px-3 py-2 text-xs font-bold bg-white text-slate-900 border border-white/20 rounded-xl shadow-xs" />
+          <button id="btn-acc-this-month" type="button" class="px-3 py-2 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold rounded-xl transition">
+            Mes actual
+          </button>
+          <button id="btn-acc-print" type="button" class="px-3 py-2 bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Imprimir / PDF</span>
+          </button>
+          <button id="btn-acc-export-csv" type="button" class="px-3 py-2 bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 transition">
             <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Exportar CSV</span>
+            <span>Exportar Excel</span>
           </button>
         </div>
       </div>
 
+      <!-- Banner inteligente de estado del mes -->
+      <div id="acc-health-banner" class="p-3.5 rounded-2xl border bg-slate-50 border-slate-200 text-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs font-medium">
+        <span id="acc-health-text">Calculando resumen del mes...</span>
+        <span id="acc-health-margin" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200">Margen: 0%</span>
+      </div>
+
       <!-- KPIs Contables del Mes -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <p class="text-xs text-slate-500 font-medium">Ventas del Mes</p>
-          <p id="acc-kpi-sales" class="text-2xl font-extrabold text-blue-600 mt-1">$0.00</p>
-          <p id="acc-kpi-sales-bs" class="text-[11px] text-slate-500">Bs. 0.00</p>
+        <div class="bg-white p-4 rounded-2xl border border-blue-100 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-slate-600">Ventas de Caja</p>
+            <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="shopping-bag" class="w-4 h-4"></i></span>
+          </div>
+          <p id="acc-kpi-sales" class="text-2xl font-extrabold text-blue-600 mt-2">$0.00</p>
+          <p id="acc-kpi-sales-bs" class="text-xs font-semibold text-slate-500">Bs. 0.00</p>
+          <p class="text-[10px] text-slate-400 mt-1">Se suman solas al cobrar en caja</p>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <p class="text-xs text-slate-500 font-medium">Total Entradas del Mes</p>
-          <p id="acc-kpi-in" class="text-2xl font-extrabold text-emerald-600 mt-1">$0.00</p>
-          <p id="acc-kpi-in-bs" class="text-[11px] text-slate-500">Bs. 0.00</p>
+
+        <div class="bg-white p-4 rounded-2xl border border-emerald-100 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-slate-600">Total que Entró</p>
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="arrow-down-left" class="w-4 h-4"></i></span>
+          </div>
+          <p id="acc-kpi-in" class="text-2xl font-extrabold text-emerald-600 mt-2">$0.00</p>
+          <p id="acc-kpi-in-bs" class="text-xs font-semibold text-slate-500">Bs. 0.00</p>
+          <p class="text-[10px] text-slate-400 mt-1">Ventas + aportes y abonos extra</p>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <p class="text-xs text-slate-500 font-medium">Total Salidas / Gastos</p>
-          <p id="acc-kpi-out" class="text-2xl font-extrabold text-rose-600 mt-1">$0.00</p>
-          <p id="acc-kpi-out-bs" class="text-[11px] text-slate-500">Bs. 0.00</p>
+
+        <div class="bg-white p-4 rounded-2xl border border-rose-100 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-slate-600">Total que Salió</p>
+            <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="arrow-up-right" class="w-4 h-4"></i></span>
+          </div>
+          <p id="acc-kpi-out" class="text-2xl font-extrabold text-rose-600 mt-2">$0.00</p>
+          <p id="acc-kpi-out-bs" class="text-xs font-semibold text-slate-500">Bs. 0.00</p>
+          <p class="text-[10px] text-slate-400 mt-1">Arriendo, sueldos, insumos y pagos</p>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <p class="text-xs text-slate-500 font-medium">Balance Neto del Mes</p>
-          <p id="acc-kpi-net" class="text-2xl font-extrabold text-slate-900 mt-1">$0.00</p>
-          <p id="acc-kpi-net-bs" class="text-[11px] text-slate-500">Bs. 0.00</p>
+
+        <div id="acc-kpi-net-card" class="bg-slate-900 text-white p-4 rounded-2xl border border-slate-800 shadow-sm relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-slate-200">Te Quedó Libre (Neto)</p>
+            <span class="w-8 h-8 rounded-xl bg-white/10 text-emerald-300 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+          </div>
+          <p id="acc-kpi-net" class="text-2xl font-extrabold text-white mt-2">$0.00</p>
+          <p id="acc-kpi-net-bs" class="text-xs font-semibold text-slate-300">Bs. 0.00</p>
+          <p class="text-[10px] text-slate-400 mt-1">Total que entró − Total que salió</p>
         </div>
       </div>
 
-      <!-- Formulario de Entrada / Salida -->
-      <form id="form-acc-entry" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <h3 class="font-bold text-slate-800 text-sm">Registrar Entrada o Salida</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
-          <select id="acc-type" class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl">
-            <option value="IN">Entrada (+ Ingreso)</option>
-            <option value="OUT">Salida (- Gasto / Egreso)</option>
-          </select>
-          <input id="acc-date" type="date" required class="px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl" />
-          <input id="acc-desc" type="text" required placeholder="Concepto (Ej. Pago proveedor, Aporte)" class="sm:col-span-2 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
-          <div class="flex gap-1.5">
-            <input id="acc-amount-usd" type="number" step="0.01" min="0.01" required placeholder="Monto $" class="w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl" />
-            <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shrink-0">Guardar</button>
+      <!-- Mini-guía rápida plegable -->
+      <details class="bg-blue-50/70 border border-blue-200 rounded-2xl px-4 py-3 text-xs text-blue-950">
+        <summary class="font-bold cursor-pointer flex items-center gap-2 list-none">
+          <i data-lucide="help-circle" class="w-4 h-4 text-blue-600 shrink-0"></i>
+          <span>¿Cómo usar este libro? (Guía rápida en 3 pasos)</span>
+        </summary>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 pt-3 border-t border-blue-200/70">
+          <div class="bg-white/80 p-3 rounded-xl border border-blue-100">
+            <p class="font-bold text-blue-800 mb-0.5">1. Ventas automáticas</p>
+            <p class="text-slate-600">No tienes que anotar ventas aquí; cada cobro en caja entra solo.</p>
+          </div>
+          <div class="bg-white/80 p-3 rounded-xl border border-blue-100">
+            <p class="font-bold text-rose-700 mb-0.5">2. Anota cada gasto</p>
+            <p class="text-slate-600">Cada vez que pagues arriendo, nómina, insumos, servicios o proveedores, regístralo abajo.</p>
+          </div>
+          <div class="bg-white/80 p-3 rounded-xl border border-blue-100">
+            <p class="font-bold text-emerald-700 mb-0.5">3. Listo para tu contador</p>
+            <p class="text-slate-600">Con <b>Exportar Excel</b> o <b>Imprimir / PDF</b> le pasas el mes cuadrado y con sus soportes.</p>
+          </div>
+        </div>
+      </details>
+
+      <!-- Formulario de Entrada / Salida (Rediseñado y guiado) -->
+      <form id="form-acc-entry" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-base">Anotar Nuevo Movimiento</h3>
+            <p class="text-xs text-slate-500">Elige si es un gasto o una entrada extra y llena los datos</p>
+          </div>
+          <!-- Botones grandes de selección rápida Salida / Entrada -->
+          <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button id="btn-acc-mode-out" type="button" class="px-3.5 py-2 rounded-lg text-xs font-extrabold transition bg-rose-600 text-white shadow-xs">
+              − Gasto (Salida)
+            </button>
+            <button id="btn-acc-mode-in" type="button" class="px-3.5 py-2 rounded-lg text-xs font-extrabold transition text-slate-600 hover:text-emerald-700">
+              + Ingreso (Entrada)
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector nativo sincronizado -->
+        <select id="acc-type" class="hidden">
+          <option value="OUT" selected>Salida (- Gasto / Egreso)</option>
+          <option value="IN">Entrada (+ Ingreso)</option>
+        </select>
+
+        <!-- Atajos rápidos de 1 toque para gastos frecuentes -->
+        <div id="acc-quick-cats" class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold text-slate-500 mr-1">Atajos rápidos:</span>
+          <button type="button" data-qcat="Arriendo / Alquiler del local" class="acc-qcat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 transition">🏠 Arriendo</button>
+          <button type="button" data-qcat="Pago de empleados / Nómina" class="acc-qcat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 transition">👷 Empleados</button>
+          <button type="button" data-qcat="Insumos y suministros" class="acc-qcat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 transition">🧻 Insumos</button>
+          <button type="button" data-qcat="Servicios públicos" class="acc-qcat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 transition">💡 Servicios</button>
+          <button type="button" data-qcat="Mercancía / Proveedores" class="acc-qcat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 transition">📦 Proveedores</button>
+          <button type="button" data-qcat="Impuestos y trámites" class="acc-qcat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 transition">🏛️ Impuestos</button>
+          <button type="button" data-qcat="Transporte y delivery" class="acc-qcat-btn px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-rose-50 hover:text-rose-700 border border-slate-200 transition">🚚 Delivery</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Categoría</label>
+            <select id="acc-category" class="w-full px-3 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <optgroup label="Gastos del local / Salidas">
+                <option value="Arriendo / Alquiler del local">Arriendo / Alquiler del local</option>
+                <option value="Pago de empleados / Nómina">Pago de empleados / Nómina</option>
+                <option value="Insumos y suministros">Insumos y suministros (bolsas, papel, limpieza)</option>
+                <option value="Servicios públicos">Servicios públicos (luz, agua, internet, gas)</option>
+                <option value="Mercancía / Proveedores">Mercancía / Compras a proveedores</option>
+                <option value="Impuestos y trámites">Impuestos y trámites (SENIAT, alcaldía, aseo)</option>
+                <option value="Mantenimiento y reparaciones">Mantenimiento y reparaciones</option>
+                <option value="Transporte y delivery">Transporte y delivery</option>
+                <option value="Publicidad y marketing">Publicidad y marketing</option>
+                <option value="Otros gastos operativos">Otros gastos operativos</option>
+              </optgroup>
+              <optgroup label="Ingresos extra / Entradas">
+                <option value="Aporte / Capital">Aporte / Capital</option>
+                <option value="Cobro pendiente / Abono">Cobro pendiente / Abono</option>
+                <option value="Otro ingreso">Otro ingreso</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Fecha del pago</label>
+            <input id="acc-date" type="date" required class="w-full px-3 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">¿Cómo se pagó?</label>
+            <select id="acc-payment-method" class="w-full px-3 py-2.5 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="Efectivo USD">Efectivo USD ($)</option>
+              <option value="Efectivo Bs">Efectivo Bs.</option>
+              <option value="Pago Móvil">Pago Móvil</option>
+              <option value="Punto de Venta">Punto de Venta</option>
+              <option value="Transferencia">Transferencia</option>
+              <option value="Zelle">Zelle</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Monto en USD ($)</label>
+            <input id="acc-amount-usd" type="number" step="0.01" min="0.01" required placeholder="Ej. 25.00" class="w-full px-3 py-2.5 text-sm font-extrabold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <p id="acc-amount-bs-preview" class="text-[11px] font-semibold text-blue-600 mt-1">≈ Bs. 0.00 (tasa BCV)</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-6">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Descripción (¿en qué se usó?)</label>
+            <input id="acc-desc" type="text" required placeholder="Ej. Pago alquiler del local mes actual / Quincena cajera María" class="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Nro. recibo / factura (opcional)</label>
+            <input id="acc-ref" type="text" placeholder="Ej. Recibo #045" class="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <button id="btn-acc-submit" type="submit" class="w-full px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold rounded-xl shadow-xs transition">
+              Guardar Gasto en el Libro
+            </button>
           </div>
         </div>
       </form>
 
-      <!-- Tabla del Libro de Contabilidad -->
+      <!-- Análisis Visual en 2 Columnas: Gastos por Categoría + Resumen por Método de Pago -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div id="acc-cat-summary" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-800 text-sm">¿En qué se fue el dinero?</h3>
+              <p class="text-[11px] text-slate-500">Gastos del mes agrupados por categoría</p>
+            </div>
+            <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="pie-chart" class="w-4 h-4"></i></span>
+          </div>
+          <div id="acc-cat-summary-body" class="space-y-2 text-xs text-slate-500">
+            Sin gastos registrados en este mes.
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-800 text-sm">Resumen por Método de Pago</h3>
+              <p class="text-[11px] text-slate-500">Para cuadrar cada caja y banco al cierre del mes</p>
+            </div>
+            <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="credit-card" class="w-4 h-4"></i></span>
+          </div>
+          <div id="acc-method-summary-body" class="space-y-2 text-xs text-slate-500">
+            Sin movimientos manuales registrados en este mes.
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla del Libro de Contabilidad con Filtros y Búsqueda -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-4 border-b border-slate-100">
-          <h3 class="font-bold text-slate-800 text-sm">Movimientos del Mes (Entradas, Salidas y Ventas)</h3>
+        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">Historial Completo del Mes</h3>
+            <p class="text-[11px] text-slate-500">Entradas, salidas y ventas ordenadas de la más reciente a la más antigua</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] font-bold">
+              <button type="button" data-acc-filter="ALL" class="acc-filter-pill px-2.5 py-1 rounded-lg bg-slate-900 text-white">Todos</button>
+              <button type="button" data-acc-filter="OUT" class="acc-filter-pill px-2.5 py-1 rounded-lg text-slate-600">Gastos</button>
+              <button type="button" data-acc-filter="IN" class="acc-filter-pill px-2.5 py-1 rounded-lg text-slate-600">Entradas</button>
+              <button type="button" data-acc-filter="VENTA" class="acc-filter-pill px-2.5 py-1 rounded-lg text-slate-600">Ventas</button>
+            </div>
+            <input id="acc-search" type="text" placeholder="Buscar concepto o recibo..." class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl w-44 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs sm:text-sm">
-            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase">
               <tr>
-                <th class="px-4 py-3">Día y Fecha de Ingreso</th>
+                <th class="px-4 py-3">Fecha y Día</th>
                 <th class="px-4 py-3">Tipo</th>
-                <th class="px-4 py-3">Concepto / Detalle</th>
-                <th class="px-4 py-3 text-right">Entrada</th>
-                <th class="px-4 py-3 text-right">Salida</th>
+                <th class="px-4 py-3">Categoría y Detalle</th>
+                <th class="px-4 py-3 text-right">Entró ($)</th>
+                <th class="px-4 py-3 text-right">Salió ($)</th>
                 <th class="px-4 py-3 text-right">Acción</th>
               </tr>
             </thead>
@@ -1392,7 +1647,7 @@
 
     <!-- ==================== TAB: ADMINISTRAR (SUPERADMIN Truki2005) ==================== -->
     <section id="view-admin" class="tab-view hidden space-y-4">
-      <div class="bg-blue-950 text-white p-4 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-extrabold">
             <i data-lucide="shield-check" class="w-5 h-5"></i>
@@ -2498,7 +2753,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
   </div>
 
   <!-- ==================== MODAL: ACTIVAR LICENCIA PREMIUM ==================== -->
-  <div id="modal-activate-premium" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+  <div id="modal-activate-premium" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-[10000] hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-amber-200 overflow-hidden">
       <div class="p-4 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 flex items-center justify-between">
         <div class="flex items-center gap-2">
@@ -3139,5 +3394,37 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
   <script src="js/email-verificacion.js"></script>
   <script src="js/soporte-admin.js"></script>
   <script src="js/diagnostico-sintaxis.js"></script>
+  <!-- ==================== BLOQUEO TOTAL: PRUEBA O LICENCIA VENCIDA ==================== -->
+  <div id="modal-license-expired-lock" class="fixed inset-0 z-[9990] hidden bg-slate-950/95 backdrop-blur-md items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-rose-200 overflow-hidden text-center">
+      <div class="bg-gradient-to-br from-rose-600 via-red-600 to-rose-700 text-white px-6 py-7 space-y-2">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-white/15 flex items-center justify-center mb-2">
+          <svg class="w-9 h-9 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Tu prueba o licencia ha vencido</h2>
+        <p id="expired-lock-subtitle" class="text-xs sm:text-sm text-rose-100">Todas las funciones del sistema están bloqueadas hasta activar una licencia vigente.</p>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-700 space-y-1.5">
+          <p class="font-extrabold text-slate-900">Planes disponibles para reactivar tu negocio:</p>
+          <p class="font-semibold text-slate-600">Quincenal (15 días) • Mensual (30 días) • Cada 3 meses (90 días) • Anual (365 días)</p>
+        </div>
+        <a id="btn-expired-whatsapp" href="https://wa.me/584145884114?text=Hola%2C%20mi%20tiempo%20de%20prueba%20o%20licencia%20de%20CTK%20Cobros%20venci%C3%B3%20y%20deseo%20obtener%20mi%20licencia." target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm sm:text-base rounded-2xl shadow-lg flex items-center justify-center gap-2.5 transition">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.3-1.65a11.88 11.88 0 0 0 5.76 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
+          <span>Obtén tu licencia</span>
+        </a>
+        <p class="text-[11px] font-semibold text-slate-500">WhatsApp oficial: +58 414-588-4114</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+          <button id="btn-expired-open-activate" type="button" class="py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition">
+            Ya tengo una licencia
+          </button>
+          <button id="btn-expired-logout" type="button" class="py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition">
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
