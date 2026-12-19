@@ -297,3 +297,20 @@ Archivos a reemplazar en GitHub para v64:
 - js/diagnostico-sintaxis.js
 - sw.js
 - LEEME_ESTRUCTURA.txt
+
+
+=========================================================================
+ACTUALIZACION v65 (19/12/2026)
+=========================================================================
+1. Limpieza definitiva de entradas antiguas en menuItems (js/app.js):
+   - renderDrawerMenu() ahora limpia permanentemente 'add-product' y 'edit-products' de state.uiConfig.menuItems.
+2. Diagnostico Completo v65 (js/diagnostico-sintaxis.js):
+   - Excluye el propio archivo diagnostico-sintaxis.js del escaneo de buildSupabaseHeaders().
+   - Verifica el menu renderizado real y la presencia de los botones rapidos dentro de Productos.
+   - Botones del pie del modal compactos para iPhone Safari.
+
+Archivos a reemplazar en GitHub para v65:
+- js/app.js
+- js/diagnostico-sintaxis.js
+- sw.js
+- LEEME_ESTRUCTURA.txt
