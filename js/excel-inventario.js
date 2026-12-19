@@ -89,6 +89,22 @@
       return Boolean(window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_file_with_dialog === 'function');
     }
 
+    function waitForDesktopSaveDialog(timeoutMs = 700) {
+      if (hasDesktopSaveDialog()) return Promise.resolve(true);
+      if (!window.pywebview) return Promise.resolve(false);
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (val) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(val);
+        };
+        const timer = setTimeout(() => finish(hasDesktopSaveDialog()), timeoutMs);
+        window.addEventListener('pywebviewready', () => finish(hasDesktopSaveDialog()), { once: true });
+      });
+    }
+
     function hasDesktopApi() {
       return Boolean(window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_download_file === 'function');
     }
@@ -96,7 +112,8 @@
     async function saveBytesWithPicker(bytes, filename, mimeType, desc) {
       const ext = filename.toLowerCase().endsWith('.csv') ? '.csv' : '.xlsx';
       // 1) Windows .exe (pywebview): explorador nativo Guardar como...
-      if (hasDesktopSaveDialog()) {
+      const desktopReady = await waitForDesktopSaveDialog(700);
+      if (desktopReady) {
         try {
           const b64 = arrayBufferToBase64(bytes);
           const res = await window.pywebview.api.save_file_with_dialog(filename, b64);
@@ -105,8 +122,18 @@
             return { ok: false, cancelled: true };
           }
           if (res && res.ok && res.saved) {
-            if (typeof showToast === 'function') showToast(`✓ Guardado en: ${res.path}`);
+            if (typeof showToast === 'function') {
+              showToast(res.fallbackDirect ? `✓ Guardado en Descargas: ${res.path}` : `✓ Guardado en: ${res.path}`);
+            }
             return { ok: true, path: res.path };
+          }
+          // Si falló el diálogo, intentar guardado directo en Descargas / CTKCobros
+          if (hasDesktopApi()) {
+            const dlRes = await window.pywebview.api.save_download_file(filename, b64);
+            if (dlRes && dlRes.ok) {
+              if (typeof showToast === 'function') showToast(`✓ Guardado en Descargas: ${dlRes.path}`);
+              return { ok: true, path: dlRes.path };
+            }
           }
           if (typeof showToast === 'function') showToast('No se pudo guardar: ' + ((res && res.error) || 'error desconocido'), 'error');
           return { ok: false };
