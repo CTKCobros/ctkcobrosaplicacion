@@ -1361,8 +1361,38 @@
 
       const canEditProducts = isAdminOrSupervisor();
       const excelCard = document.getElementById('inv-excel-import-card');
+      const addCatCard = document.getElementById('inv-add-category-card');
       const newProdBtn = document.getElementById('btn-new-product');
       if (excelCard) excelCard.classList.toggle('hidden', !canEditProducts);
+      if (addCatCard) {
+        addCatCard.classList.toggle('hidden', !canEditProducts);
+        const manageList = document.getElementById('inv-cat-manage-list');
+        if (manageList && canEditProducts) {
+          const cats = Array.isArray(state.categories) ? state.categories : [];
+          manageList.innerHTML = cats.map(c => {
+            const safe = String(c).replace(/"/g, '&quot;');
+            return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200">${c}<button type="button" data-inv-del-cat="${safe}" title="Eliminar categoría" class="inv-del-cat-btn text-blue-500 hover:text-red-600 font-bold leading-none ml-0.5">&times;</button></span>`;
+          }).join('');
+          manageList.querySelectorAll('.inv-del-cat-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              if (!isAdminOrSupervisor()) return;
+              const target = btn.dataset.invDelCat;
+              if (!target) return;
+              if ((state.categories || []).length <= 1) {
+                showToast('Debe quedar al menos una categoría');
+                return;
+              }
+              state.categories = (state.categories || []).filter(x => x !== target);
+              if (invCategory === target) invCategory = 'Todas';
+              saveState();
+              if (typeof renderInventory === 'function') renderInventory();
+              if (typeof renderPOS === 'function') renderPOS();
+              if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
+              showToast(`Categoría "${target}" eliminada`);
+            });
+          });
+        }
+      }
       if (newProdBtn) newProdBtn.classList.toggle('hidden', !canEditProducts);
 
       const tableWrap = document.getElementById('inv-table-wrap');
@@ -2157,6 +2187,50 @@
 
     const DAYS_ES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
+    let accTableFilter = 'ALL';
+
+    function setAccountingFormMode(mode) {
+      const sel = document.getElementById('acc-type');
+      const btnOut = document.getElementById('btn-acc-mode-out');
+      const btnIn = document.getElementById('btn-acc-mode-in');
+      const btnSubmit = document.getElementById('btn-acc-submit');
+      const quickCats = document.getElementById('acc-quick-cats');
+      const catSel = document.getElementById('acc-category');
+      if (sel) sel.value = mode;
+      const isOut = mode === 'OUT';
+      if (btnOut) {
+        btnOut.className = isOut
+          ? 'px-3.5 py-2 rounded-lg text-xs font-extrabold transition bg-rose-600 text-white shadow-xs'
+          : 'px-3.5 py-2 rounded-lg text-xs font-extrabold transition text-slate-600 hover:text-rose-700';
+      }
+      if (btnIn) {
+        btnIn.className = !isOut
+          ? 'px-3.5 py-2 rounded-lg text-xs font-extrabold transition bg-emerald-600 text-white shadow-xs'
+          : 'px-3.5 py-2 rounded-lg text-xs font-extrabold transition text-slate-600 hover:text-emerald-700';
+      }
+      if (btnSubmit) {
+        btnSubmit.textContent = isOut ? 'Guardar Gasto en el Libro' : 'Guardar Ingreso en el Libro';
+        btnSubmit.className = isOut
+          ? 'w-full px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold rounded-xl shadow-xs transition'
+          : 'w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl shadow-xs transition';
+      }
+      if (quickCats) quickCats.classList.toggle('hidden', !isOut);
+      if (catSel) {
+        const cur = catSel.value;
+        const inCats = ['Aporte / Capital', 'Cobro pendiente / Abono', 'Otro ingreso'];
+        if (!isOut && !inCats.includes(cur)) catSel.value = 'Aporte / Capital';
+        if (isOut && inCats.includes(cur)) catSel.value = 'Arriendo / Alquiler del local';
+      }
+    }
+
+    function updateAccBsPreview() {
+      const inp = document.getElementById('acc-amount-usd');
+      const prev = document.getElementById('acc-amount-bs-preview');
+      if (!inp || !prev) return;
+      const val = Number(inp.value) || 0;
+      prev.textContent = `≈ ${fmtBs(toBs(val))} (tasa BCV)`;
+    }
+
     function renderAccounting() {
       const monthInp = document.getElementById('acc-month-filter');
       if (!monthInp.value) {
@@ -2167,6 +2241,7 @@
       if (!dateInp.value) {
         dateInp.value = new Date().toISOString().slice(0, 10);
       }
+      updateAccBsPreview();
 
       const [yr, mo] = monthInp.value.split('-').map(Number);
       const monthSales = (state.sales || []).filter(s => {
@@ -2178,11 +2253,12 @@
         return parts[0] === yr && parts[1] === mo;
       });
 
-      const salesUsd = monthSales.reduce((acc, s) => acc + s.totalUsd, 0);
-      const manualInUsd = monthManual.filter(a => a.type === 'IN').reduce((acc, a) => acc + a.amountUsd, 0);
+      const salesUsd = monthSales.reduce((acc, s) => acc + (Number(s.totalUsd) || 0), 0);
+      const manualInUsd = monthManual.filter(a => a.type === 'IN').reduce((acc, a) => acc + (Number(a.amountUsd) || 0), 0);
       const totalInUsd = salesUsd + manualInUsd;
-      const totalOutUsd = monthManual.filter(a => a.type === 'OUT').reduce((acc, a) => acc + a.amountUsd, 0);
+      const totalOutUsd = monthManual.filter(a => a.type === 'OUT').reduce((acc, a) => acc + (Number(a.amountUsd) || 0), 0);
       const netUsd = totalInUsd - totalOutUsd;
+      const marginPct = totalInUsd > 0 ? Math.round((netUsd / totalInUsd) * 100) : 0;
 
       document.getElementById('acc-kpi-sales').textContent = fmtUsd(salesUsd);
       document.getElementById('acc-kpi-sales-bs').textContent = fmtBs(toBs(salesUsd));
@@ -2193,52 +2269,162 @@
       document.getElementById('acc-kpi-net').textContent = fmtUsd(netUsd);
       document.getElementById('acc-kpi-net-bs').textContent = fmtBs(toBs(netUsd));
 
-      // Combine sales + manual entries sorted newest first
-      const rows = [
+      // Color dinámico del KPI Neto y banner de salud del mes
+      const netCard = document.getElementById('acc-kpi-net-card');
+      const banner = document.getElementById('acc-health-banner');
+      const bannerText = document.getElementById('acc-health-text');
+      const bannerMargin = document.getElementById('acc-health-margin');
+      if (netCard) {
+        netCard.className = netUsd > 0
+          ? 'bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-4 rounded-2xl border border-emerald-500 shadow-sm relative overflow-hidden'
+          : (netUsd < 0
+            ? 'bg-gradient-to-br from-rose-600 to-red-700 text-white p-4 rounded-2xl border border-rose-500 shadow-sm relative overflow-hidden'
+            : 'bg-slate-900 text-white p-4 rounded-2xl border border-slate-800 shadow-sm relative overflow-hidden');
+      }
+      if (banner && bannerText && bannerMargin) {
+        if (totalInUsd === 0 && totalOutUsd === 0) {
+          banner.className = 'p-3.5 rounded-2xl border bg-slate-50 border-slate-200 text-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs font-medium';
+          bannerText.innerHTML = '📘 <b>Sin movimientos este mes todavía.</b> Al cobrar en caja o anotar gastos verás aquí tu ganancia real.';
+          bannerMargin.textContent = 'Margen: 0%';
+        } else if (netUsd > 0) {
+          banner.className = 'p-3.5 rounded-2xl border bg-emerald-50 border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-2 text-xs font-medium';
+          bannerText.innerHTML = `✅ <b>Vas en positivo:</b> este mes te han quedado <b>${fmtUsd(netUsd)}</b> (${fmtBs(toBs(netUsd))}) libres después de gastos.`;
+          bannerMargin.textContent = `Margen libre: ${marginPct}%`;
+        } else if (netUsd < 0) {
+          banner.className = 'p-3.5 rounded-2xl border bg-rose-50 border-rose-200 text-rose-900 flex flex-wrap items-center justify-between gap-2 text-xs font-medium';
+          bannerText.innerHTML = `⚠️ <b>Atención:</b> tus gastos superan tus entradas por <b>${fmtUsd(Math.abs(netUsd))}</b> (${fmtBs(toBs(Math.abs(netUsd)))}) este mes.`;
+          bannerMargin.textContent = `Balance: ${marginPct}%`;
+        } else {
+          banner.className = 'p-3.5 rounded-2xl border bg-amber-50 border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-2 text-xs font-medium';
+          bannerText.innerHTML = '⚖️ <b>En equilibrio:</b> lo que entró y lo que salió este mes está exactamente igual.';
+          bannerMargin.textContent = 'Margen: 0%';
+        }
+      }
+
+      // Resumen visual de gastos por categoría (OUT)
+      const summaryBody = document.getElementById('acc-cat-summary-body');
+      if (summaryBody) {
+        const expByCat = {};
+        monthManual.filter(a => a.type === 'OUT').forEach(a => {
+          const k = a.category || 'Otros gastos operativos';
+          expByCat[k] = (expByCat[k] || 0) + (Number(a.amountUsd) || 0);
+        });
+        const entries = Object.entries(expByCat).sort((a, b) => b[1] - a[1]);
+        if (!entries.length) {
+          summaryBody.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">No hay gastos registrados en este mes todavía.</p>`;
+        } else {
+          summaryBody.innerHTML = entries.map(([cat, sum]) => {
+            const pct = totalOutUsd > 0 ? Math.round((sum / totalOutUsd) * 100) : 0;
+            return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-slate-700 truncate">${cat}</span>
+                <span class="font-extrabold text-rose-600 whitespace-nowrap">${fmtUsd(sum)} <span class="text-[10px] font-semibold text-slate-500">(${pct}%)</span></span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-rose-500 to-orange-400 rounded-full" style="width:${pct}%"></div>
+              </div>
+              <p class="text-[10px] text-slate-500">${fmtBs(toBs(sum))}</p>
+            </div>`;
+          }).join('');
+        }
+      }
+
+      // Resumen por método de pago (manuales del mes)
+      const methodBody = document.getElementById('acc-method-summary-body');
+      if (methodBody) {
+        const byMethod = {};
+        monthManual.forEach(a => {
+          const m = a.paymentMethod || 'Sin especificar';
+          if (!byMethod[m]) byMethod[m] = { inUsd: 0, outUsd: 0 };
+          if (a.type === 'IN') byMethod[m].inUsd += Number(a.amountUsd) || 0;
+          else byMethod[m].outUsd += Number(a.amountUsd) || 0;
+        });
+        const mEntries = Object.entries(byMethod).sort((a, b) => (b[1].inUsd + b[1].outUsd) - (a[1].inUsd + a[1].outUsd));
+        if (!mEntries.length) {
+          methodBody.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Registra un gasto o entrada extra para ver el desglose por método.</p>`;
+        } else {
+          methodBody.innerHTML = mEntries.map(([m, vals]) => `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+              <span class="font-bold text-slate-700">${m}</span>
+              <div class="flex items-center gap-3 text-[11px] font-bold">
+                <span class="text-emerald-600">+${fmtUsd(vals.inUsd)}</span>
+                <span class="text-rose-600">−${fmtUsd(vals.outUsd)}</span>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      // Actualizar estilos de los botones de filtro
+      document.querySelectorAll('.acc-filter-pill').forEach(btn => {
+        const active = btn.dataset.accFilter === accTableFilter;
+        btn.className = active
+          ? 'acc-filter-pill px-2.5 py-1 rounded-lg bg-slate-900 text-white'
+          : 'acc-filter-pill px-2.5 py-1 rounded-lg text-slate-600 hover:bg-white';
+      });
+
+      const searchQ = (document.getElementById('acc-search')?.value || '').trim().toLowerCase();
+
+      // Combinar ventas + movimientos manuales
+      let rows = [
         ...monthSales.map(s => {
           const d = new Date(s.date);
+          const text = `Venta Factura #${s.number} (${s.client ? s.client.name : 'Consumidor Final'})`;
           return {
             sortKey: d.getTime(),
             dayLabel: `${DAYS_ES[d.getDay()]} ${d.toLocaleDateString('es-VE')} • ${d.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' })}`,
             type: 'IN',
             source: 'VENTA',
-            desc: `Venta Factura #${s.number} (${s.client ? s.client.name : 'Consumidor Final'})`,
-            amountUsd: s.totalUsd,
+            rawSearch: text.toLowerCase(),
+            desc: `<span class="inline-block mr-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">Venta POS</span>${text}`,
+            amountUsd: Number(s.totalUsd) || 0,
             id: s.id
           };
         }),
         ...monthManual.map(a => {
           const d = new Date(a.date + 'T12:00:00');
+          const catBadge = a.category ? `<span class="inline-block mr-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold ${a.type === 'IN' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${a.category}</span>` : '';
+          const metaParts = [];
+          if (a.paymentMethod) metaParts.push(a.paymentMethod);
+          if (a.ref) metaParts.push(`Ref: ${a.ref}`);
+          const metaHtml = metaParts.length ? `<div class="text-[10px] text-slate-400 mt-0.5">${metaParts.join(' • ')}</div>` : '';
           return {
             sortKey: new Date(a.createdAt || a.date).getTime(),
             dayLabel: `${DAYS_ES[d.getDay()]} ${d.toLocaleDateString('es-VE')}`,
             type: a.type,
             source: 'MANUAL',
-            desc: a.desc,
-            amountUsd: a.amountUsd,
+            rawSearch: `${a.category || ''} ${a.desc || ''} ${a.paymentMethod || ''} ${a.ref || ''}`.toLowerCase(),
+            desc: `${catBadge}${a.desc}${metaHtml}`,
+            amountUsd: Number(a.amountUsd) || 0,
             id: a.id
           };
         })
       ].sort((a, b) => b.sortKey - a.sortKey);
 
+      if (accTableFilter === 'OUT') rows = rows.filter(r => r.type === 'OUT');
+      else if (accTableFilter === 'IN') rows = rows.filter(r => r.type === 'IN' && r.source === 'MANUAL');
+      else if (accTableFilter === 'VENTA') rows = rows.filter(r => r.source === 'VENTA');
+      if (searchQ) rows = rows.filter(r => r.rawSearch.includes(searchQ));
+
       const tbody = document.getElementById('acc-table-body');
       if (rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-xs text-slate-400">No hay movimientos registrados en este mes.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-xs text-slate-400">No hay movimientos que coincidan con este filtro.</td></tr>`;
+        if (typeof lucide !== 'undefined') lucide.createIcons();
         return;
       }
 
       tbody.innerHTML = rows.map(r => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-4 py-2.5 text-xs font-medium text-slate-700">${r.dayLabel}</td>
-          <td class="px-4 py-2.5">
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-4 py-3 text-xs font-medium text-slate-700 whitespace-nowrap">${r.dayLabel}</td>
+          <td class="px-4 py-3 whitespace-nowrap">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.type === 'IN' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-              ${r.type === 'IN' ? 'Entrada' : 'Salida'}
+              ${r.source === 'VENTA' ? 'Venta' : (r.type === 'IN' ? '+ Entrada' : '− Salida')}
             </span>
           </td>
-          <td class="px-4 py-2.5 text-xs text-slate-800 font-medium">${r.desc}</td>
-          <td class="px-4 py-2.5 text-right font-bold text-emerald-600">${r.type === 'IN' ? fmtUsd(r.amountUsd) : '—'}</td>
-          <td class="px-4 py-2.5 text-right font-bold text-rose-600">${r.type === 'OUT' ? fmtUsd(r.amountUsd) : '—'}</td>
-          <td class="px-4 py-2.5 text-right">
+          <td class="px-4 py-3 text-xs text-slate-800 font-medium">${r.desc}</td>
+          <td class="px-4 py-3 text-right font-bold text-emerald-600 whitespace-nowrap">${r.type === 'IN' ? fmtUsd(r.amountUsd) : '—'}</td>
+          <td class="px-4 py-3 text-right font-bold text-rose-600 whitespace-nowrap">${r.type === 'OUT' ? fmtUsd(r.amountUsd) : '—'}</td>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
             ${r.source === 'MANUAL' ? `<button data-del-acc="${r.id}" class="btn-del-acc text-xs font-semibold text-rose-600 hover:text-rose-800">Eliminar</button>` : '<span class="text-[10px] text-slate-400">Auto</span>'}
           </td>
         </tr>
@@ -2249,13 +2435,16 @@
           state.accounting = (state.accounting || []).filter(a => a.id !== btn.dataset.delAcc);
           saveState();
           renderAccounting();
+          if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
           showToast('Movimiento eliminado');
         });
       });
+      if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     function renderSettings() {
       if (typeof renderSupabaseSettingsUI === 'function') renderSupabaseSettingsUI();
+      if (typeof renderTrialStatusCard === 'function') renderTrialStatusCard();
       if (typeof renderEmailJsAdminUI === 'function') renderEmailJsAdminUI();
       document.getElementById('cfg-biz-name').value = state.settings.bizName;
       document.getElementById('cfg-biz-rif').value = state.settings.bizRif;
@@ -2271,11 +2460,6 @@
           ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700'
           : 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700';
       }
-      const qpCatSel = document.getElementById('cfg-qp-category');
-      if (qpCatSel) {
-        const cats = (Array.isArray(state.categories) && state.categories.length) ? state.categories : ['General'];
-        qpCatSel.innerHTML = cats.map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
-      }
     }
 
     document.getElementById('btn-cfg-save-usd-disc')?.addEventListener('click', () => {
@@ -2286,46 +2470,6 @@
       if (typeof renderPOS === 'function') renderPOS();
       if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
       showToast(`Descuento automático en Efectivo USD: ${state.settings.usdCashDiscountPct}%`);
-    });
-
-    document.getElementById('btn-cfg-open-inventory')?.addEventListener('click', () => {
-      if (typeof switchTab === 'function') switchTab('inventory');
-    });
-
-    document.getElementById('btn-cfg-quick-add-product')?.addEventListener('click', () => {
-      const nameEl = document.getElementById('cfg-qp-name');
-      const catEl = document.getElementById('cfg-qp-category');
-      const priceEl = document.getElementById('cfg-qp-price');
-      const stockEl = document.getElementById('cfg-qp-stock');
-      const name = (nameEl?.value || '').trim();
-      const priceUsd = Number(priceEl?.value || 0);
-      const stock = Math.max(0, Math.floor(Number(stockEl?.value || 0)));
-      const category = (catEl?.value || (state.categories && state.categories[0]) || 'General').trim();
-      if (!name) {
-        showToast('Escribe el nombre del producto');
-        return;
-      }
-      if (!(priceUsd > 0)) {
-        showToast('Ingresa un precio USD válido');
-        return;
-      }
-      state.products = Array.isArray(state.products) ? state.products : [];
-      state.products.push({
-        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        name,
-        category,
-        priceUsd,
-        stock,
-        sku: ''
-      });
-      if (nameEl) nameEl.value = '';
-      if (priceEl) priceEl.value = '';
-      if (stockEl) stockEl.value = '1';
-      saveState();
-      if (typeof renderInventory === 'function') renderInventory();
-      if (typeof renderPOS === 'function') renderPOS();
-      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
-      showToast(`Producto "${name}" agregado al inventario`);
     });
 
     // =========================================================================
@@ -2518,6 +2662,32 @@
       showToast('Menú base restaurado');
     });
     document.getElementById('inv-filter-low').addEventListener('change', renderInventory);
+    document.getElementById('btn-inv-add-cat')?.addEventListener('click', () => {
+      if (!isAdminOrSupervisor()) {
+        showToast('Solo el Supervisor y el Administrador pueden agregar categorías');
+        return;
+      }
+      const inp = document.getElementById('inv-new-cat-name');
+      const name = (inp?.value || '').trim();
+      if (!name) {
+        showToast('Escribe el nombre de la nueva categoría');
+        inp?.focus();
+        return;
+      }
+      state.categories = Array.isArray(state.categories) ? state.categories : [];
+      const exists = state.categories.some(c => String(c).trim().toLowerCase() === name.toLowerCase());
+      if (exists) {
+        showToast('Esa categoría ya existe');
+        return;
+      }
+      state.categories.push(name);
+      if (inp) inp.value = '';
+      saveState();
+      if (typeof renderInventory === 'function') renderInventory();
+      if (typeof renderPOS === 'function') renderPOS();
+      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
+      showToast(`Categoría "${name}" agregada`);
+    });
     document.getElementById('btn-new-product').addEventListener('click', () => openProductModal(null));
     document.getElementById('btn-close-product').addEventListener('click', () => {
       document.getElementById('modal-product').classList.replace('flex', 'hidden');
@@ -2657,10 +2827,44 @@
     document.getElementById('returns-search').addEventListener('input', renderReturns);
 
     document.getElementById('acc-month-filter').addEventListener('change', renderAccounting);
+    document.getElementById('btn-acc-this-month')?.addEventListener('click', () => {
+      const now = new Date();
+      document.getElementById('acc-month-filter').value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      renderAccounting();
+    });
+    document.getElementById('btn-acc-print')?.addEventListener('click', () => window.print());
+    document.getElementById('btn-acc-mode-out')?.addEventListener('click', () => setAccountingFormMode('OUT'));
+    document.getElementById('btn-acc-mode-in')?.addEventListener('click', () => setAccountingFormMode('IN'));
+    document.getElementById('acc-amount-usd')?.addEventListener('input', updateAccBsPreview);
+    document.getElementById('acc-search')?.addEventListener('input', renderAccounting);
+    document.querySelectorAll('.acc-filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        accTableFilter = btn.dataset.accFilter || 'ALL';
+        renderAccounting();
+      });
+    });
+    document.querySelectorAll('.acc-qcat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        setAccountingFormMode('OUT');
+        const catSel = document.getElementById('acc-category');
+        if (catSel && btn.dataset.qcat) catSel.value = btn.dataset.qcat;
+        const descInp = document.getElementById('acc-desc');
+        if (descInp) descInp.focus();
+      });
+    });
+    document.getElementById('acc-type')?.addEventListener('change', (e) => {
+      const catSel = document.getElementById('acc-category');
+      if (!catSel) return;
+      catSel.value = e.target.value === 'IN' ? 'Aporte / Capital' : 'Arriendo / Alquiler del local';
+    });
+
     document.getElementById('form-acc-entry').addEventListener('submit', (e) => {
       e.preventDefault();
       const type = document.getElementById('acc-type').value;
       const date = document.getElementById('acc-date').value;
+      const category = document.getElementById('acc-category')?.value || (type === 'IN' ? 'Otro ingreso' : 'Otros gastos operativos');
+      const paymentMethod = document.getElementById('acc-payment-method')?.value || '';
+      const ref = (document.getElementById('acc-ref')?.value || '').trim();
       const desc = document.getElementById('acc-desc').value.trim();
       const amountUsd = Math.max(0.01, Number(document.getElementById('acc-amount-usd').value) || 0);
       if (!desc || !date) return;
@@ -2669,24 +2873,29 @@
         id: 'ACC-' + Date.now(),
         type,
         date,
+        category,
+        paymentMethod,
+        ref,
         desc,
         amountUsd,
         createdAt: new Date().toISOString()
       });
       saveState();
       document.getElementById('acc-desc').value = '';
+      if (document.getElementById('acc-ref')) document.getElementById('acc-ref').value = '';
       document.getElementById('acc-amount-usd').value = '';
       renderAccounting();
-      showToast(type === 'IN' ? 'Entrada registrada en Libro' : 'Salida registrada en Libro');
+      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
+      showToast(type === 'IN' ? 'Entrada registrada en Libro' : `Gasto "${category}" registrado en Libro`);
     });
 
     document.getElementById('btn-acc-export-csv').addEventListener('click', () => {
-      const rows = [['Fecha', 'Tipo', 'Concepto', 'Entrada_USD', 'Salida_USD']];
+      const rows = [['Fecha', 'Tipo', 'Categoria', 'Concepto', 'Metodo_Pago', 'Referencia', 'Entrada_USD', 'Salida_USD']];
       (state.sales || []).forEach(s => {
-        rows.push([s.date, 'Entrada (Venta)', `Factura #${s.number}`, s.totalUsd.toFixed(2), '0.00']);
+        rows.push([s.date, 'Entrada (Venta)', 'Ventas POS', `Factura #${s.number}`, 'POS', s.number || '', s.totalUsd.toFixed(2), '0.00']);
       });
       (state.accounting || []).forEach(a => {
-        rows.push([a.date, a.type === 'IN' ? 'Entrada' : 'Salida', a.desc, a.type === 'IN' ? a.amountUsd.toFixed(2) : '0.00', a.type === 'OUT' ? a.amountUsd.toFixed(2) : '0.00']);
+        rows.push([a.date, a.type === 'IN' ? 'Entrada' : 'Salida', a.category || '', `"${String(a.desc || '').replace(/"/g, '""')}"`, a.paymentMethod || '', a.ref || '', a.type === 'IN' ? a.amountUsd.toFixed(2) : '0.00', a.type === 'OUT' ? a.amountUsd.toFixed(2) : '0.00']);
       });
       const csv = rows.map(r => r.join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -3405,7 +3614,16 @@
         renderDrawerMenu();
         openDrawer();
         updatePremiumLockUI();
-        showToast(hasActivePremiumLicense() ? `Bienvenido, ${state.profile.name}` : `Bienvenido, ${state.profile.name} (Modo Vista Previa Premium)`);
+        {
+          const info = (typeof getOwnerLicenseInfo === 'function') ? getOwnerLicenseInfo() : { state: hasActivePremiumLicense() ? 'active' : 'expired', daysLeft: 0 };
+          if (info.state === 'trial') {
+            showToast(`⏳ Modo prueba gratis: te quedan ${info.daysLeft} día${info.daysLeft === 1 ? '' : 's'} de prueba.`);
+          } else if (info.state === 'expired') {
+            showToast('⚠️ Tu prueba gratis o licencia venció. Activa tu plan para continuar.');
+          } else {
+            showToast(`Bienvenido, ${state.profile.name}`);
+          }
+        }
         if (typeof openPostLoginCashierModal === 'function') openPostLoginCashierModal();
         syncOfficialBcvRate(false);
       } else {
@@ -4047,6 +4265,23 @@
       document.getElementById('modal-admin-auth').classList.replace('hidden', 'flex');
     }
 
+    function triggerSupervisorGate() {
+      closeDrawer();
+      if (supervisorUnlocked) {
+        showToast('Ya tienes sesión activa como Supervisor');
+        return;
+      }
+      const loginScreen = document.getElementById('login-screen');
+      if (loginScreen) loginScreen.classList.remove('hidden');
+      if (typeof showAuthView === 'function') showAuthView('supervisor-login');
+      const errEl = document.getElementById('login-supervisor-err');
+      if (errEl) errEl.classList.add('hidden');
+      const uEl = document.getElementById('login-supervisor-user');
+      const pEl = document.getElementById('login-supervisor-pass');
+      if (uEl) uEl.value = '';
+      if (pEl) pEl.value = '';
+    }
+
     function renderDrawerMenu() {
       const allItems = (state.uiConfig && state.uiConfig.menuItems) || [];
       const items = isAdminOrSupervisor() ? allItems : allItems.filter(it => !MANAGER_ONLY_TABS.has(it.id));
@@ -4088,6 +4323,10 @@
         `;
       }).join('') + `
         <div class="${style === 'drawer-cards' ? 'col-span-2' : ''} pt-2 mt-2 border-t ${isLight ? 'border-slate-200' : 'border-slate-700/60'} space-y-1">
+          <button id="drawer-open-supervisor" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isLight ? 'text-indigo-700 hover:bg-indigo-50' : 'text-indigo-300 hover:bg-indigo-500/15 hover:text-indigo-200'}">
+            <i data-lucide="user-check" class="w-4 h-4 text-indigo-500"></i>
+            <span>Entrar como Supervisor</span>
+          </button>
           <button id="drawer-open-admin" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isLight ? 'text-amber-700 hover:bg-amber-50' : 'text-amber-300 hover:bg-amber-500/15 hover:text-amber-200'}">
             <i data-lucide="shield-check" class="w-4 h-4 text-amber-500"></i>
             <span>Administrar (Soporte)</span>
@@ -4161,6 +4400,7 @@
       document.querySelectorAll('.drawer-menu-item, .alt-menu-item').forEach(btn => {
         btn.addEventListener('click', () => handleMenuClick(items.find(i => i.id === btn.dataset.menuId)));
       });
+      document.getElementById('drawer-open-supervisor')?.addEventListener('click', triggerSupervisorGate);
       document.getElementById('drawer-open-admin').addEventListener('click', triggerAdminGate);
       document.querySelectorAll('.alt-admin-btn').forEach(btn => btn.addEventListener('click', triggerAdminGate));
 
@@ -5653,6 +5893,95 @@
       lucide.createIcons();
     }
 
+    function getOwnerLicenseInfo() {
+      if (adminUnlocked || supervisorUnlocked) {
+        return { state: 'active', daysLeft: 9999, endsAt: null, plan: 'Acceso Administrativo', key: '' };
+      }
+      if (!activeSessionUser) {
+        return { state: 'none', daysLeft: 0, endsAt: null, plan: '', key: '' };
+      }
+      const key = activeSessionUser.licenseKey || (state.auth && state.auth.username && activeSessionUser.username === state.auth.username ? 'CTK-MASTER-2026' : '');
+      if (key) {
+        const lic = (state.licenses || []).find(l => l && l.key === key && l.active);
+        if (lic) {
+          if (!lic.expiresAt) {
+            return { state: 'active', daysLeft: 9999, endsAt: null, plan: lic.plan || 'Permanente / Master', key };
+          }
+          const diff = new Date(lic.expiresAt).getTime() - Date.now();
+          if (diff > 0) {
+            return { state: 'active', daysLeft: Math.ceil(diff / (24 * 60 * 60 * 1000)), endsAt: lic.expiresAt, plan: lic.plan || 'Licencia Activa', key };
+          }
+        }
+      }
+      const ownerUsr = (state.users || []).find(u => String(u.username || '').toLowerCase() === String(activeSessionUser.ownerKey || activeSessionUser.username || '').toLowerCase()) || activeSessionUser;
+      const tLeft = getUserTrialDaysLeft(ownerUsr);
+      if (tLeft > 0) {
+        return { state: 'trial', daysLeft: tLeft, endsAt: ownerUsr.trialEndsAt || null, plan: 'Prueba Gratis (5 días)', key: '' };
+      }
+      return { state: 'expired', daysLeft: 0, endsAt: (ownerUsr && ownerUsr.trialEndsAt) || null, plan: '', key };
+    }
+
+    function renderTrialStatusCard() {
+      const card = document.getElementById('cfg-trial-status-card');
+      if (!card) return;
+      const info = getOwnerLicenseInfo();
+      const badge = document.getElementById('cfg-trial-badge');
+      const title = document.getElementById('cfg-trial-title');
+      const sub = document.getElementById('cfg-trial-subtitle');
+      const daysEl = document.getElementById('cfg-trial-days-left');
+      const endEl = document.getElementById('cfg-trial-end-date');
+      const bar = document.getElementById('cfg-trial-bar');
+      const progWrap = document.getElementById('cfg-trial-progress-wrap');
+
+      if (info.state === 'active') {
+        card.className = 'bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm space-y-3';
+        if (title) title.textContent = 'Licencia Activa';
+        if (sub) sub.textContent = info.plan || 'Acceso completo habilitado';
+        if (badge) { badge.textContent = '✅ Activa'; badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700'; }
+        if (progWrap) progWrap.classList.toggle('hidden', !info.endsAt);
+        if (info.endsAt) {
+          if (daysEl) daysEl.textContent = `Te quedan ${info.daysLeft} día${info.daysLeft === 1 ? '' : 's'}`;
+          if (endEl) endEl.textContent = `Vence: ${new Date(info.endsAt).toLocaleDateString('es-VE')}`;
+          if (bar) { bar.className = 'h-full bg-emerald-500 rounded-full transition-all'; bar.style.width = `${Math.min(100, Math.max(8, Math.round((info.daysLeft / 30) * 100)))}%`; }
+        }
+      } else if (info.state === 'trial') {
+        const pct = Math.min(100, Math.max(10, Math.round((info.daysLeft / 5) * 100)));
+        card.className = 'bg-white p-5 rounded-2xl border border-amber-300 shadow-sm space-y-3';
+        if (title) title.textContent = 'Modo Prueba Gratis (5 días)';
+        if (sub) sub.textContent = `Este es un modo prueba por 5 días. Te quedan ${info.daysLeft} día${info.daysLeft === 1 ? '' : 's'}.`;
+        if (badge) { badge.textContent = `⏳ ${info.daysLeft} día${info.daysLeft === 1 ? '' : 's'}`; badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800'; }
+        if (progWrap) progWrap.classList.remove('hidden');
+        if (daysEl) daysEl.textContent = `${info.daysLeft} de 5 días restantes`;
+        if (endEl) endEl.textContent = info.endsAt ? `Finaliza: ${new Date(info.endsAt).toLocaleDateString('es-VE')}` : '';
+        if (bar) { bar.className = info.daysLeft <= 2 ? 'h-full bg-amber-500 rounded-full transition-all' : 'h-full bg-emerald-500 rounded-full transition-all'; bar.style.width = `${pct}%`; }
+      } else {
+        card.className = 'bg-rose-50 p-5 rounded-2xl border border-rose-300 shadow-sm space-y-3';
+        if (title) title.textContent = '⚠️ Prueba o Licencia Vencida';
+        if (sub) sub.textContent = 'Tu tiempo de prueba de 5 días o licencia ha terminado.';
+        if (badge) { badge.textContent = '🔒 Bloqueada'; badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-rose-200 text-rose-800'; }
+        if (progWrap) progWrap.classList.remove('hidden');
+        if (daysEl) daysEl.textContent = '0 días restantes';
+        if (endEl) endEl.textContent = 'Activa un plan para continuar';
+        if (bar) { bar.className = 'h-full bg-rose-500 rounded-full'; bar.style.width = '0%'; }
+      }
+    }
+
+    function syncLicenseExpiredLockOverlay() {
+      const overlay = document.getElementById('modal-license-expired-lock');
+      if (!overlay) return;
+      const loginScreen = document.getElementById('login-screen');
+      const isLoggedIn = Boolean(activeSessionUser) && (!loginScreen || loginScreen.classList.contains('hidden'));
+      const shouldLock = isLoggedIn && !adminUnlocked && !supervisorUnlocked && !hasActivePremiumLicense();
+      if (shouldLock) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        if (typeof closeDrawer === 'function') closeDrawer();
+      } else {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+    }
+
     function updatePremiumLockUI() {
       const unlocked = hasActivePremiumLicense();
       const banner = document.getElementById('premium-lock-banner');
@@ -5665,8 +5994,17 @@
         const span = chkBtn.querySelector('span');
         if (span) span.textContent = unlocked ? 'Procesar Cobro (F2)' : 'Procesar Cobro (Premium 🔒)';
       }
+      renderTrialStatusCard();
+      syncLicenseExpiredLockOverlay();
       lucide.createIcons();
     }
+
+    document.getElementById('btn-expired-open-activate')?.addEventListener('click', openPremiumActivateModal);
+    document.getElementById('btn-expired-logout')?.addEventListener('click', () => {
+      const ov = document.getElementById('modal-license-expired-lock');
+      if (ov) { ov.classList.add('hidden'); ov.classList.remove('flex'); }
+      document.getElementById('btn-logout')?.click();
+    });
 
     document.getElementById('btn-open-premium-modal').addEventListener('click', openPremiumActivateModal);
     document.getElementById('btn-close-premium-modal').addEventListener('click', () => {
@@ -6059,6 +6397,15 @@
     // =========================================================================
     // NAVEGACIÓN NATIVA: GESTO ATRÁS (APK / MÓVIL) Y TECLADO PC (ENTER / ESC)
     // =========================================================================
+    document.getElementById('btn-header-go-home')?.addEventListener('click', () => {
+      const lockOv = document.getElementById('modal-license-expired-lock');
+      if (lockOv && !lockOv.classList.contains('hidden')) return;
+      const loginEl = document.getElementById('login-screen');
+      if (loginEl && !loginEl.classList.contains('hidden')) return;
+      if (typeof closeDrawer === 'function') closeDrawer();
+      if (typeof switchTab === 'function') switchTab('home');
+    });
+
     (function setupNativeNavigationAndKeyboard() {
       const CLOSEABLE_MODALS = [
         { id: 'modal-admin-code-confirm', closeId: 'btn-cancel-acc' },
@@ -6139,9 +6486,7 @@
         'insp-u-lic': 'btn-insp-activate-lic',
         'insp-fiscal-url': 'btn-insp-save-fiscal',
         'insp-fiscal-token': 'btn-insp-save-fiscal',
-        'cfg-qp-name': 'btn-cfg-quick-add-product',
-        'cfg-qp-price': 'btn-cfg-quick-add-product',
-        'cfg-qp-stock': 'btn-cfg-quick-add-product',
+        'inv-new-cat-name': 'btn-inv-add-cat',
         'admin-new-seller': 'btn-admin-add-seller',
         'admin-new-method-name': 'btn-admin-add-method',
         'adm-cfg-user': 'btn-adm-cfg-save',
@@ -6151,6 +6496,10 @@
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+          const lockOv = document.getElementById('modal-license-expired-lock');
+          if (lockOv && !lockOv.classList.contains('hidden')) {
+            return;
+          }
           const top = getTopOpenModal();
           if (top) {
             e.preventDefault();
@@ -6162,6 +6511,13 @@
           if (isDrawerOpen() && typeof closeDrawer === 'function') {
             e.preventDefault();
             closeDrawer();
+            return;
+          }
+          const loginEl = document.getElementById('login-screen');
+          const isLoggedIn = !loginEl || loginEl.classList.contains('hidden');
+          if (isLoggedIn && typeof switchTab === 'function' && activeTab !== 'home') {
+            e.preventDefault();
+            switchTab('home');
           }
           return;
         }
