@@ -5,7 +5,7 @@
 // Licencia vencida, Productos unificado, PWA y Caché.
 // =========================================================================
 (function () {
-  const DIAG_VERSION = 'v72';
+  const DIAG_VERSION = 'v10.0';
   const runtimeErrors = [];
 
   window.addEventListener('error', (ev) => {
@@ -291,7 +291,7 @@
       { label: 'Categorías Independientes por Usuario', ok: typeof renderInspectUserCategories === 'function' && typeof activateUserWorkspace === 'function', okMsg: 'Aislamiento por usuario activo (ws.categories).', errMsg: 'Faltan funciones de categorías aisladas.' },
       { label: 'Referencias de Pago Móvil y Transferencias', ok: typeof addPaymentToCheckout === 'function' && typeof updateCheckoutPmRefBox === 'function', okMsg: 'Captura y visualización de Ref: habilitadas.', errMsg: 'Faltan funciones de Pago Móvil.' },
       { label: 'Selector de Íconos del Sistema', ok: typeof applyAppIcon === 'function' && Array.isArray(typeof APP_ICONS_LIST !== 'undefined' ? APP_ICONS_LIST : null), okMsg: `${typeof APP_ICONS_LIST !== 'undefined' ? APP_ICONS_LIST.length : 0} íconos disponibles.`, errMsg: 'Falta applyAppIcon() o APP_ICONS_LIST.' },
-      { label: 'Botones de Actualización y Descarga (.exe / .apk)', ok: Boolean(document.getElementById('btn-login-open-updates')) && Boolean(document.getElementById('btn-prof-open-updates')) && Boolean(document.getElementById('modal-app-updates')) && typeof window.openAppUpdatesModal === 'function', okMsg: 'Botones en Login y Perfil + modal GitHub Releases activos (v72).', errMsg: 'Faltan botones o modal de actualización (.exe / .apk).' },
+      { label: 'Botones de Actualización y Descarga (.exe / .apk)', ok: Boolean(document.getElementById('btn-login-open-updates')) && Boolean(document.getElementById('btn-prof-open-updates')) && Boolean(document.getElementById('modal-app-updates')) && typeof window.openAppUpdatesModal === 'function', okMsg: 'Botones en Login y Perfil + modal GitHub Releases activos (v73).', errMsg: 'Faltan botones o modal de actualización (.exe / .apk).' },
       { label: 'Panel Admin Limpio y Selector Excel por Usuario', ok: Boolean(document.getElementById('admin-excel-user')) && Boolean(document.getElementById('admin-sec-excel')?.contains(document.getElementById('admin-excel-user'))) && !document.getElementById('admin-usd-discount-pct') && !document.getElementById('admin-sellers-list') && !document.getElementById('admin-methods-list'), okMsg: '3 tarjetas duplicadas quitadas y barra de usuarios Excel ubicada solo en Administrador.', errMsg: 'Revisa index.html: faltan cambios de v70 en Admin/Excel.' },
       { label: 'Soporte de Teclado PC y Calculadora', ok: Boolean(window.__ctkKeyboardV68Ready) && Boolean(document.getElementById('modal-calc')) && typeof handleCalcKey === 'function', okMsg: 'Calculadora numérica/teclado PC, atajos F2/F4/F8/Alt y cierre Esc activos.', errMsg: 'Falta inicializar soporte de teclado PC o calculadora.' },
       { label: 'Funciones Supabase (Login + Sync + Master)', ok: typeof syncWithSupabaseCloud === 'function' && typeof pushMasterUsersToSupabase === 'function' && typeof pushUserWorkspaceToSupabase === 'function' && typeof pullLatestAuthFromSupabase === 'function', okMsg: 'Sincronización entre equipos y nube activa.', errMsg: 'Faltan funciones críticas de Supabase.' }

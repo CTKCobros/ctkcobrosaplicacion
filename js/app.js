@@ -7088,10 +7088,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v72)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.0)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v72';
+      const LOCAL_VER = 'v10.0';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
@@ -7109,25 +7109,33 @@
         return false;
       }
 
-      async function checkGithubLatestRelease() {
+      async function checkGithubLatestRelease(showNotice = false) {
         const localEl = document.getElementById('upd-local-ver');
         const remoteEl = document.getElementById('upd-remote-ver');
         const statusEl = document.getElementById('upd-status-msg');
         const exeBtn = document.getElementById('btn-upd-download-exe');
         const apkBtn = document.getElementById('btn-upd-download-apk');
         const apkNote = document.getElementById('upd-apk-note');
+        const refBtn = document.getElementById('btn-upd-refresh');
 
         if (localEl) localEl.textContent = LOCAL_VER;
         if (remoteEl) remoteEl.textContent = 'Buscando...';
+        if (refBtn) refBtn.disabled = true;
         if (statusEl) {
           statusEl.textContent = 'Consultando última versión publicada en GitHub Releases...';
           statusEl.className = 'text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center';
+        }
+        if (showNotice && typeof showToast === 'function') {
+          showToast('Buscando actualización en GitHub...');
         }
         if (exeBtn) exeBtn.href = RELEASES_PAGE;
         if (apkBtn) apkBtn.href = RELEASES_PAGE;
 
         try {
-          const res = await fetch(RELEASES_API, { headers: { 'Accept': 'application/vnd.github+json' } });
+          const res = await fetch(`${RELEASES_API}?_=${Date.now()}`, {
+            cache: 'no-store',
+            headers: { 'Accept': 'application/vnd.github+json' }
+          });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
           const tag = String(data.tag_name || '').trim() || 'Sin tag';
@@ -7144,9 +7152,11 @@
             if (isNewer(tag, LOCAL_VER)) {
               statusEl.textContent = `¡Hay una nueva versión disponible (${tag})! Descarga el instalador actualizado abajo.`;
               statusEl.className = 'text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center';
+              if (showNotice && typeof showToast === 'function') showToast(`Nueva versión disponible: ${tag}`);
             } else {
               statusEl.textContent = `Tienes la versión más reciente (${LOCAL_VER}). También puedes volver a descargar los instaladores abajo.`;
               statusEl.className = 'text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded-xl p-2.5 text-center';
+              if (showNotice && typeof showToast === 'function') showToast(`Ya tienes la última versión (${LOCAL_VER})`);
             }
           }
           if (apkNote) {
@@ -7160,21 +7170,52 @@
             statusEl.textContent = 'No se pudo consultar en automático. Toca cualquiera de los botones para abrir GitHub Releases.';
             statusEl.className = 'text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-center';
           }
+          if (showNotice && typeof showToast === 'function') {
+            showToast('No se pudo consultar GitHub Releases. Abre el enlace directo abajo.', 'warn');
+          }
+        } finally {
+          if (refBtn) refBtn.disabled = false;
         }
       }
 
+      window.checkGithubLatestRelease = checkGithubLatestRelease;
+
       window.openAppUpdatesModal = function() {
         const modal = document.getElementById('modal-app-updates');
-        if (!modal) return;
-        modal.classList.replace('hidden', 'flex');
+        if (!modal) {
+          if (typeof showToast === 'function') showToast('Abriendo GitHub Releases...');
+          window.open(RELEASES_PAGE, '_blank', 'noopener');
+          return;
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
         if (typeof lucide !== 'undefined') lucide.createIcons();
-        checkGithubLatestRelease();
+        checkGithubLatestRelease(false);
       };
 
-      document.getElementById('btn-login-open-updates')?.addEventListener('click', window.openAppUpdatesModal);
-      document.getElementById('btn-prof-open-updates')?.addEventListener('click', window.openAppUpdatesModal);
-      document.getElementById('btn-close-app-updates')?.addEventListener('click', () => {
-        document.getElementById('modal-app-updates')?.classList.replace('flex', 'hidden');
-      });
-      document.getElementById('btn-upd-refresh')?.addEventListener('click', checkGithubLatestRelease);
+      window.closeAppUpdatesModal = function() {
+        const modal = document.getElementById('modal-app-updates');
+        if (!modal) return;
+        modal.classList.remove('flex');
+        modal.classList.add('hidden');
+      };
+
+      // Delegación global de eventos para garantizar que SIEMPRE responda el clic
+      if (!window.__ctkUpdatesDelegated) {
+        window.__ctkUpdatesDelegated = true;
+        document.addEventListener('click', (e) => {
+          const target = e.target && e.target.closest ? e.target.closest('#btn-login-open-updates, #btn-prof-open-updates, #btn-close-app-updates, #btn-upd-refresh') : null;
+          if (!target) return;
+          if (target.id === 'btn-login-open-updates' || target.id === 'btn-prof-open-updates') {
+            e.preventDefault();
+            window.openAppUpdatesModal();
+          } else if (target.id === 'btn-close-app-updates') {
+            e.preventDefault();
+            window.closeAppUpdatesModal();
+          } else if (target.id === 'btn-upd-refresh') {
+            e.preventDefault();
+            window.checkGithubLatestRelease(true);
+          }
+        });
+      }
     })();
