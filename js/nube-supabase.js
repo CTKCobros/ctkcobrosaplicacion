@@ -296,12 +296,49 @@
       if (!baseUrl || !apiKey) return;
       try {
         const headers = buildSupaHeaders(apiKey);
+        // Traer primero la lista remota para fusionar y NUNCA sobrescribir usuarios existentes desde un navegador nuevo
+        try {
+          const getRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent('CTK-TIENDA-MASTER')}&select=payload&limit=1`, { headers });
+          if (getRes.ok) {
+            const rows = await getRes.json();
+            const remote = Array.isArray(rows) && rows[0] && rows[0].payload ? rows[0].payload : null;
+            if (remote) {
+              const delSet = new Set([...(state.deletedUsers || []), ...(remote.deletedUsers || [])].map(x => String(x || '').toLowerCase()));
+              state.deletedUsers = Array.from(delSet).filter(Boolean);
+              const mergedUsers = new Map();
+              (remote.users || []).forEach(ru => {
+                const k = ru && ru.username ? String(ru.username).toLowerCase() : '';
+                if (k && !delSet.has(k)) mergedUsers.set(k, ru);
+              });
+              (state.users || []).forEach(lu => {
+                const k = lu && lu.username ? String(lu.username).toLowerCase() : '';
+                if (!k || delSet.has(k)) return;
+                const prev = mergedUsers.get(k);
+                mergedUsers.set(k, prev ? { ...prev, ...lu } : lu);
+              });
+              state.users = Array.from(mergedUsers.values());
+
+              const delLicSet = new Set([...(state.deletedLicenses || []), ...(remote.deletedLicenses || [])].map(x => String(x || '').toUpperCase()));
+              state.deletedLicenses = Array.from(delLicSet).filter(Boolean);
+              const mergedLics = new Map();
+              (remote.licenses || []).forEach(rl => {
+                const k = rl && rl.key ? String(rl.key).toUpperCase() : '';
+                if (k && !delLicSet.has(k)) mergedLics.set(k, rl);
+              });
+              (state.licenses || []).forEach(ll => {
+                const k = ll && ll.key ? String(ll.key).toUpperCase() : '';
+                if (k && !delLicSet.has(k)) mergedLics.set(k, ll);
+              });
+              state.licenses = Array.from(mergedLics.values());
+            }
+          }
+        } catch (mergeErr) {}
         const masterPayload = {
           syncKey: cfg.syncKey || '',
           emailJs: state.settings.emailJs || null,
           users: state.users || [],
           deletedUsers: state.deletedUsers || [],
-            deletedLicenses: state.deletedLicenses || [],
+          deletedLicenses: state.deletedLicenses || [],
           licenses: state.licenses || [],
           adminAuth: state.adminAuth || null,
           updatedAt: new Date().toISOString()
@@ -509,7 +546,7 @@
         if (!cfg || !cfg.url || !cfg.anonKey) return false;
         const baseUrl = cleanSupaUrl(cfg.url);
         const masterCode = 'CTK-TIENDA-MASTER';
-        const headers = buildSupabaseHeaders(cfg.anonKey);
+        const headers = buildSupaHeaders(cleanAsciiInput(cfg.anonKey));
         const res = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(masterCode)}&select=payload&limit=1`, { headers });
         if (res.ok) {
           const rows = await res.json();
@@ -530,6 +567,14 @@
                   if (ru.email) lu.email = ru.email;
                   if (ru.name) lu.name = ru.name;
                   if (ru.licenseKey !== undefined) lu.licenseKey = ru.licenseKey;
+                  if (ru.trialDays !== undefined) lu.trialDays = ru.trialDays;
+                  if (ru.trialEndsAt !== undefined) lu.trialEndsAt = ru.trialEndsAt;
+                  if (ru.supervisor && ru.supervisor.username) {
+                    lu.supervisor = { ...ru.supervisor };
+                    state.userWorkspaces = state.userWorkspaces || {};
+                    state.userWorkspaces[rk] = state.userWorkspaces[rk] || {};
+                    state.userWorkspaces[rk].supervisor = { ...ru.supervisor };
+                  }
                   if (ru.role) lu.role = ru.role;
                   if (ru.storeCode) lu.storeCode = ru.storeCode;
                   if (ru.countryCode) lu.countryCode = ru.countryCode;

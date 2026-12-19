@@ -3815,8 +3815,8 @@
       state.settings.cloudSync.autoSync = true;
       saveState();
       if (typeof initSupabaseCloudSync === 'function') initSupabaseCloudSync();
-      if (typeof pushMasterUsersToSupabase === 'function') pushMasterUsersToSupabase();
-      if (typeof pushUserWorkspaceToSupabase === 'function') pushUserWorkspaceToSupabase(newSellerRecord);
+      if (typeof pushMasterUsersToSupabase === 'function') await pushMasterUsersToSupabase();
+      if (typeof pushUserWorkspaceToSupabase === 'function') await pushUserWorkspaceToSupabase(newSellerRecord);
       if (typeof syncWithSupabaseCloud === 'function') {
         syncWithSupabaseCloud(true);
       }
