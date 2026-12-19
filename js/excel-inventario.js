@@ -60,59 +60,91 @@
       return candidate;
     }
 
+    function downloadWorkbookReliable(wb, filename) {
+      try {
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([wbout], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 1800);
+        return true;
+      } catch (blobErr) {
+        XLSX.writeFile(wb, filename);
+        return true;
+      }
+    }
+
     function downloadExcelTemplate(userSelectId) {
       if (typeof XLSX === 'undefined') {
-        showToast('Se requiere conexión para generar la plantilla Excel', 'warn');
+        showToast('Se requiere conexión a internet para descargar la plantilla Excel', 'warn');
         return;
       }
-      const cats = (state.categories && state.categories.length) ? state.categories : ['Víveres', 'General'];
-      const wb = XLSX.utils.book_new();
-      const usedNames = new Set();
+      try {
+        const target = getTargetExcelWorkspace(userSelectId);
+        const targetWs = target.ws || state;
+        const products = Array.isArray(targetWs.products) ? targetWs.products : [];
+        const cats = (targetWs.categories && targetWs.categories.length) ? targetWs.categories : ['Víveres', 'General'];
+        const wb = XLSX.utils.book_new();
+        const usedNames = new Set();
 
-      // Hoja 1: Resumen de categorías registradas por el usuario
-      const summaryRows = cats.map((c, i) => {
-        const count = (state.products || []).filter(p => String(p.category || '').toLowerCase() === String(c).toLowerCase()).length;
-        return {
-          Nro: i + 1,
-          Categoria: c,
-          Productos_Registrados: count,
-          Hoja_Asignada: c.slice(0, 31)
-        };
-      });
-      const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
-      XLSX.utils.book_append_sheet(wb, wsSummary, sanitizeExcelSheetName('Resumen_Categorias', usedNames));
+        // Hoja 1: Resumen de categorías registradas por el usuario
+        const summaryRows = cats.map((c, i) => {
+          const count = products.filter(p => String(p.category || '').toLowerCase() === String(c).toLowerCase()).length;
+          return {
+            Nro: i + 1,
+            Categoria: c,
+            Productos_Registrados: count,
+            Hoja_Asignada: c.slice(0, 31)
+          };
+        });
+        const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+        XLSX.utils.book_append_sheet(wb, wsSummary, sanitizeExcelSheetName('Resumen_Categorias', usedNames));
 
-      // Una hoja automática por cada categoría registrada
-      cats.forEach((cat) => {
-        const catProducts = (state.products || []).filter(
-          p => String(p.category || '').toLowerCase() === String(cat).toLowerCase()
-        );
-        const rows = catProducts.length > 0
-          ? catProducts.map(p => ({
-              Codigo: p.sku || '',
-              Nombre: p.name || '',
-              Categoria: cat,
-              Costo_USD: Number(p.costUsd || 0),
-              Precio_USD: Number(p.priceUsd || 0),
-              Cantidad: Number(p.stock || 0),
-              Stock_Minimo: Number(p.minStock || 5)
-            }))
-          : [{
-              Codigo: '',
-              Nombre: '',
-              Categoria: cat,
-              Costo_USD: 0,
-              Precio_USD: 0,
-              Cantidad: 0,
-              Stock_Minimo: 5
-            }];
-        const ws = XLSX.utils.json_to_sheet(rows);
-        XLSX.utils.book_append_sheet(wb, ws, sanitizeExcelSheetName(cat, usedNames));
-      });
+        // Una hoja automática por cada categoría registrada
+        cats.forEach((cat) => {
+          const catProducts = products.filter(
+            p => String(p.category || '').toLowerCase() === String(cat).toLowerCase()
+          );
+          const rows = catProducts.length > 0
+            ? catProducts.map(p => ({
+                Codigo: p.sku || '',
+                Nombre: p.name || '',
+                Categoria: cat,
+                Costo_USD: Number(p.costUsd || 0),
+                Precio_USD: Number(p.priceUsd || 0),
+                Cantidad: Number(p.stock || 0),
+                Stock_Minimo: Number(p.minStock || 5)
+              }))
+            : [{
+                Codigo: '',
+                Nombre: '',
+                Categoria: cat,
+                Costo_USD: 0,
+                Precio_USD: 0,
+                Cantidad: 0,
+                Stock_Minimo: 5
+              }];
+          const ws = XLSX.utils.json_to_sheet(rows);
+          XLSX.utils.book_append_sheet(wb, ws, sanitizeExcelSheetName(cat, usedNames));
+        });
 
-      const usrTag = ((target.usr && target.usr.username) || target.ownerKey || 'Usuario').replace(/[^a-zA-Z0-9_-]/g, '_');
-      XLSX.writeFile(wb, `Inventario_CTK_${usrTag}.xlsx`);
-      showToast(`Plantilla Excel generada con ${cats.length} categoría(s)`);
+        const usrTag = ((target.usr && target.usr.username) || target.ownerKey || 'Usuario').replace(/[^a-zA-Z0-9_-]/g, '_');
+        downloadWorkbookReliable(wb, `Inventario_CTK_${usrTag}.xlsx`);
+        showToast(`Plantilla Excel descargada (${cats.length} categoría(s))`);
+      } catch (err) {
+        console.error('Error al generar plantilla Excel:', err);
+        showToast('No se pudo generar la plantilla Excel. Recarga la página e intenta de nuevo.', 'error');
+      }
     }
 
     function normalizeHeaderKey(k) {
@@ -287,11 +319,9 @@
         );
       });
 
-      const usrTag = (typeof activeSessionUser !== 'undefined' && activeSessionUser && activeSessionUser.username)
-        ? activeSessionUser.username.replace(/[^a-zA-Z0-9_-]/g, '_')
-        : 'Usuario';
+      const usrTag = ((target.usr && target.usr.username) || target.ownerKey || (typeof activeSessionUser !== 'undefined' && activeSessionUser && activeSessionUser.username) || 'Usuario').replace(/[^a-zA-Z0-9_-]/g, '_');
       const dateStr = new Date().toISOString().slice(0, 10);
-      XLSX.writeFile(wb, `Inventario_Completo_CTK_${usrTag}_${dateStr}.xlsx`);
+      downloadWorkbookReliable(wb, `Inventario_Completo_CTK_${usrTag}_${dateStr}.xlsx`);
       showToast(`Inventario exportado (${products.length} productos en ${cats.length} categorías)`);
     }
 

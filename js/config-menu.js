@@ -1,7 +1,7 @@
 // =========================================================================
 // CONFIGURACIÓN DE MENÚ, TEMAS Y PERMISOS (EDITABLE FUERA DE INDEX.HTML)
 // =========================================================================
-    const MANAGER_ONLY_TABS = new Set(['add-product', 'edit-products', 'annual', 'returns', 'accounting', 'settings']);
+    const MANAGER_ONLY_TABS = new Set(['annual', 'returns', 'accounting', 'settings']);
 
     const SECTION_LABELS = {
       pos: 'Caja • Facturación Rápida',

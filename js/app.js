@@ -93,8 +93,6 @@
         menuItems: [
           { id: 'pos', label: 'Caja (Cobro Rápido)', icon: 'shopping-cart', type: 'builtin' },
           { id: 'inventory', label: 'Productos', icon: 'package', type: 'builtin' },
-          { id: 'add-product', label: 'Agregar Productos', icon: 'plus-circle', type: 'action' },
-          { id: 'edit-products', label: 'Editar Productos', icon: 'pencil', type: 'action' },
           { id: 'annual', label: 'Ventas del Año', icon: 'calendar-range', type: 'builtin' },
           { id: 'transactions', label: 'Transacciones', icon: 'arrow-left-right', type: 'builtin' },
           { id: 'sales', label: 'Cierre y Factura', icon: 'file-check-2', type: 'builtin' },
@@ -230,6 +228,9 @@
           }
           if (merged.uiConfig && Array.isArray(merged.uiConfig.menuItems) && !merged.uiConfig.menuItems.some(m => m.id === 'accounting')) {
             merged.uiConfig.menuItems.splice(8, 0, { id: 'accounting', label: 'Libro de Contabilidad', icon: 'book-open', type: 'builtin' });
+          }
+          if (merged.uiConfig && Array.isArray(merged.uiConfig.menuItems)) {
+            merged.uiConfig.menuItems = merged.uiConfig.menuItems.filter(m => m && m.id !== 'add-product' && m.id !== 'edit-products');
           }
           if (merged.uiConfig && Array.isArray(merged.uiConfig.menuItems) && !merged.uiConfig.menuItems.some(m => m.id === 'returns')) {
             merged.uiConfig.menuItems.splice(7, 0, { id: 'returns', label: 'Devoluciones', icon: 'rotate-ccw', type: 'builtin' });
@@ -3120,6 +3121,25 @@
     }
     document.getElementById('prod-sku').addEventListener('input', updateProdScanInfo);
     document.getElementById('prod-name').addEventListener('input', updateProdScanInfo);
+    document.getElementById('inv-quick-add-btn')?.addEventListener('click', () => {
+      if (!isAdminOrSupervisor()) {
+        showToast('Solo el Supervisor o Administrador puede agregar productos', 'warn');
+        return;
+      }
+      openProductModal(null);
+    });
+    document.getElementById('inv-quick-edit-btn')?.addEventListener('click', () => {
+      if (!isAdminOrSupervisor()) {
+        showToast('Solo el Supervisor o Administrador puede editar productos', 'warn');
+        return;
+      }
+      const searchEl = document.getElementById('inv-search');
+      if (searchEl) {
+        searchEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => searchEl.focus(), 250);
+      }
+      showToast('Toca el botón de editar en cualquier producto de la lista');
+    });
     document.getElementById('btn-new-product').addEventListener('click', () => {
       setTimeout(updateProdScanInfo, 50);
     });
@@ -4354,7 +4374,8 @@
     });
 
     function renderDrawerMenu() {
-      const allItems = (state.uiConfig && state.uiConfig.menuItems) || [];
+      const rawItems = (state.uiConfig && state.uiConfig.menuItems) || [];
+      const allItems = rawItems.filter(it => it && it.id !== 'add-product' && it.id !== 'edit-products');
       const items = isAdminOrSupervisor() ? allItems : allItems.filter(it => !MANAGER_ONLY_TABS.has(it.id));
       const style = (state.uiConfig && state.uiConfig.menuStyle) || 'drawer-dark';
 
