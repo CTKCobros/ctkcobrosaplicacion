@@ -202,3 +202,27 @@ CAMBIO ADICIONAL v59:
   de 5 días (#prof-trial-status-card).
 - #modal-supervisor-auth: nuevo recuadro emergente 'Acceso Supervisor' con el
   mismo diseño que 'Acceso Administración' al entrar desde el menú.
+
+
+=========================================================================
+ACTUALIZACION v60 (18/12/2026)
+=========================================================================
+1. Correccion de descarga de plantilla Excel (js/excel-inventario.js):
+   - Se corrigio el error ReferenceError ('target is not defined') en downloadExcelTemplate().
+   - Ahora usa las categorias y productos del usuario seleccionado (target.ws).
+   - Se agrego downloadWorkbookReliable() con Blob + enlace <a download> para que funcione en iPhone Safari, Chrome, Android y Windows.
+   - Tambien se aplico al boton de exportar inventario completo (exportFullInventoryExcel).
+
+2. Unificacion del apartado Productos (index.html, js/app.js, js/config-menu.js):
+   - Se eliminaron 'Agregar Productos' y 'Editar Productos' como entradas separadas del menu lateral.
+   - Se filtran automaticamente en renderDrawerMenu() y al cargar sesiones guardadas para que usuarios existentes vean un solo apartado 'Productos'.
+   - Dentro del encabezado de 'Productos e Inventario' se agregaron los botones rapidos 'Agregar Producto' y 'Editar Productos'.
+
+Archivos a reemplazar en GitHub para v60:
+- index.html
+- sw.js
+- js/excel-inventario.js
+- js/config-menu.js
+- js/app.js
+- js/diagnostico-sintaxis.js
+- LEEME_ESTRUCTURA.txt
