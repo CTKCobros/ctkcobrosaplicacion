@@ -6397,6 +6397,13 @@
     // =========================================================================
     // NAVEGACIÓN NATIVA: GESTO ATRÁS (APK / MÓVIL) Y TECLADO PC (ENTER / ESC)
     // =========================================================================
+    document.querySelectorAll('.home-quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.homeGo;
+        if (target && typeof switchTab === 'function') switchTab(target);
+      });
+    });
+
     document.getElementById('btn-header-go-home')?.addEventListener('click', () => {
       const lockOv = document.getElementById('modal-license-expired-lock');
       if (lockOv && !lockOv.classList.contains('hidden')) return;
