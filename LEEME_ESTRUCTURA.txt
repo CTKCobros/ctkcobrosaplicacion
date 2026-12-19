@@ -652,3 +652,40 @@ Archivos a reemplazar en GitHub para v10.0.3:
 - js/diagnostico-sintaxis.js
 - sw.js
 - LEEME_ESTRUCTURA.txt
+
+====================================================================
+ACTUALIZACION v10.0.3 (VERCEL + .WELL-KNOWN PARA APK SIN BARRA URL)
+====================================================================
+- Agregado vercel.json en la raiz para que Vercel sirva siempre
+  /.well-known/assetlinks.json con Content-Type: application/json.
+- Agregada la carpeta .well-known/ lista con LEEME_ASSETLINKS.txt:
+  coloca ahi tu archivo assetlinks.json exacto de PWABuilder.
+- Version mantenida en v10.0.3 (sin cambios de nomenclatura).
+
+====================================================================
+ACTUALIZACION v10.1.0 (19/12/2026) — VERSION CONSOLIDADA SIN ERRORES
+====================================================================
+- Subida oficial a v10.1.0 (installer.iss: AppVersion=10.1.0).
+- Descarga directa de APK Android blindada: si el ultimo Release solo
+  trae los .exe compilados, el boton "Descargar App Android (.apk)"
+  busca automaticamente la APK mas reciente en los ultimos 10 Releases.
+- Incluye TODO lo acumulado y verificado:
+  * Explorador de archivos "Guardar como..." en Plantilla y Exportar Excel
+    (puente _MAIN_WINDOW + espera pywebviewready + respaldo Descargas).
+  * Doble ruta en instalador .exe (programa + CTKCobros\YYYY-MM\DD-MM-YYYY).
+  * Escaner inteligente con Marca, Modelo y autocompletado por catalogo.
+  * vercel.json + .nojekyll + .well-known/ para APK en pantalla completa.
+  * Boton unificado "Buscar actualizacion" con consulta sin cache.
+
+Archivos a reemplazar en GitHub para v10.1.0:
+- index.html
+- vercel.json
+- manifest.json
+- .nojekyll
+- ctk_cobros_app.py
+- installer.iss
+- sw.js
+- js/app.js
+- js/excel-inventario.js
+- js/diagnostico-sintaxis.js
+- LEEME_ESTRUCTURA.txt
