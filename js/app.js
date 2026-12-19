@@ -4297,10 +4297,48 @@
       document.getElementById('modal-admin-auth').classList.replace('hidden', 'flex');
     }
 
+    function updateSupervisorBannerUI() {
+      const banner = document.getElementById('supervisor-active-banner');
+      if (!banner) return;
+      if (typeof supervisorUnlocked !== 'undefined' && supervisorUnlocked) {
+        banner.classList.remove('hidden');
+        const nameEl = document.getElementById('supervisor-active-banner-name');
+        if (nameEl) {
+          const n = (activeSessionUser && activeSessionUser.name) || (state.profile && state.profile.name) || 'Supervisor / Coordinador';
+          nameEl.textContent = n;
+        }
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function closeSupervisorSession() {
+      if (!supervisorUnlocked) return;
+      const ownerKey = (activeSessionUser && activeSessionUser.ownerKey) || state.activeWorkspaceOwner || 'ctkcobros';
+      const ownerUsrObj = (state.users || []).find(usr => String(usr.username || '').toLowerCase() === String(ownerKey).toLowerCase());
+      supervisorUnlocked = false;
+      adminUnlocked = false;
+      if (ownerUsrObj) {
+        activeSessionUser = { ...ownerUsrObj, ownerKey: String(ownerUsrObj.username || ownerKey).toLowerCase() };
+        state.profile.name = ownerUsrObj.name || ownerUsrObj.username || 'Usuario';
+        state.profile.role = ownerUsrObj.role || 'Cajero';
+      } else {
+        state.profile.role = 'Cajero';
+      }
+      saveState();
+      saveActiveSession(activeTab || 'home');
+      if (typeof renderDrawerMenu === 'function') renderDrawerMenu();
+      updateSupervisorBannerUI();
+      if (typeof updatePremiumLockUI === 'function') updatePremiumLockUI();
+      if (typeof renderInventory === 'function') renderInventory();
+      if (MANAGER_ONLY_TABS.has(activeTab)) switchTab('home');
+      showToast('Sesión de Supervisor cerrada');
+    }
+
     function triggerSupervisorGate() {
       closeDrawer();
       if (supervisorUnlocked) {
-        showToast('Ya tienes sesión activa como Supervisor');
+        closeSupervisorSession();
         return;
       }
       const uEl = document.getElementById('sup-auth-user');
@@ -4415,10 +4453,17 @@
         `;
       }).join('') + `
         <div class="${style === 'drawer-cards' ? 'col-span-2' : ''} pt-2 mt-2 border-t ${isLight ? 'border-slate-200' : 'border-slate-700/60'} space-y-1">
+          ${supervisorUnlocked ? `
+          <button id="drawer-close-supervisor" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition ${isLight ? 'text-rose-700 bg-rose-50 hover:bg-rose-100' : 'text-rose-200 bg-rose-500/15 hover:bg-rose-500/25'}">
+            <i data-lucide="log-out" class="w-4 h-4 text-rose-500"></i>
+            <span>Cerrar Sesión Supervisor</span>
+          </button>
+          ` : `
           <button id="drawer-open-supervisor" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isLight ? 'text-indigo-700 hover:bg-indigo-50' : 'text-indigo-300 hover:bg-indigo-500/15 hover:text-indigo-200'}">
             <i data-lucide="user-check" class="w-4 h-4 text-indigo-500"></i>
             <span>Entrar como Supervisor</span>
           </button>
+          `}
           <button id="drawer-open-admin" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isLight ? 'text-amber-700 hover:bg-amber-50' : 'text-amber-300 hover:bg-amber-500/15 hover:text-amber-200'}">
             <i data-lucide="shield-check" class="w-4 h-4 text-amber-500"></i>
             <span>Administrar (Soporte)</span>
@@ -4493,6 +4538,8 @@
         btn.addEventListener('click', () => handleMenuClick(items.find(i => i.id === btn.dataset.menuId)));
       });
       document.getElementById('drawer-open-supervisor')?.addEventListener('click', triggerSupervisorGate);
+      document.getElementById('drawer-close-supervisor')?.addEventListener('click', () => { closeDrawer(); closeSupervisorSession(); });
+      if (typeof updateSupervisorBannerUI === 'function') updateSupervisorBannerUI();
       document.getElementById('drawer-open-admin').addEventListener('click', triggerAdminGate);
       document.querySelectorAll('.alt-admin-btn').forEach(btn => btn.addEventListener('click', triggerAdminGate));
 
@@ -5493,6 +5540,8 @@
         errEl.classList.remove('hidden');
       }
     });
+
+    document.getElementById('btn-supervisor-lock')?.addEventListener('click', closeSupervisorSession);
 
     document.getElementById('btn-admin-lock').addEventListener('click', () => {
       adminUnlocked = false;
