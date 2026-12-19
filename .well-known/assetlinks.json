@@ -3,6 +3,6 @@
       "target": {
         "namespace": "android_app",
         "package_name": "com.ctksistech.www.twa",
-        "sha256_cert_fingerprints": ["86:1F:4C:07:E0:78:E0:B2:E5:D4:25:77:4D:23:ED:D9:9F:DC:E8:19:20:36:85:13:E7:54:57:75:95:AE:4B:37"]
+        "sha256_cert_fingerprints": ["17:3C:49:C9:0D:5C:AA:14:FE:2E:01:A8:14:C0:42:7D:31:34:0B:E8:D7:1B:30:26:A7:A3:CF:B1:E0:DE:33:4D"]
       }
     }]
