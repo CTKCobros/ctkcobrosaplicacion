@@ -226,3 +226,23 @@ Archivos a reemplazar en GitHub para v60:
 - js/app.js
 - js/diagnostico-sintaxis.js
 - LEEME_ESTRUCTURA.txt
+
+
+=========================================================================
+ACTUALIZACION v61 (19/12/2026)
+=========================================================================
+1. Correccion critica de inicio de sesion entre equipos/navegadores (js/nube-supabase.js):
+   - En pullLatestAuthFromSupabase() habia un error de nombre: llamaba a buildSupabaseHeaders() (inexistente) en vez de buildSupaHeaders(), provocando ReferenceError silencioso y devolviendo false.
+   - Ahora cualquier navegador nuevo (Safari, Chrome, PC, telefono) descarga correctamente CTK-TIENDA-MASTER y el workspace del usuario desde Supabase antes de validar usuario/clave.
+   - Tambien se preservan trialDays, trialEndsAt y supervisor al iniciar sesion desde otro equipo.
+2. Proteccion contra sobrescritura en pushMasterUsersToSupabase():
+   - Ahora consulta y fusiona primero los usuarios y licencias remotos antes de subir cambios, evitando que un navegador nuevo borre cuentas registradas previamente.
+3. Registro inmediato en la nube (js/app.js):
+   - Al registrarse ahora espera (await) que el usuario y su workspace queden subidos a Supabase antes de mostrar la confirmacion.
+
+Archivos a reemplazar en GitHub para v61:
+- js/nube-supabase.js
+- js/app.js
+- sw.js
+- js/diagnostico-sintaxis.js
+- LEEME_ESTRUCTURA.txt
