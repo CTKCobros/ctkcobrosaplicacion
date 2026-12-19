@@ -262,3 +262,38 @@ Archivos a reemplazar en GitHub para v62:
 - sw.js
 - js/diagnostico-sintaxis.js
 - LEEME_ESTRUCTURA.txt
+
+
+=========================================================================
+ACTUALIZACION v63 (19/12/2026)
+=========================================================================
+1. Correccion de botones en pantalla de licencia vencida (index.html, js/app.js):
+   - El bloque HTML #modal-license-expired-lock estaba colocado DESPUES de <script src="js/app.js">, por lo que los listeners de 'Ya tengo una licencia' (#btn-expired-open-activate) y 'Cerrar sesion' (#btn-expired-logout) encontraban null y no se conectaban.
+   - Se movio #modal-license-expired-lock arriba de los scripts en index.html y se reforzaron ambos botones con delegacion de eventos y cierre de sesion directo en js/app.js.
+
+Archivos a reemplazar en GitHub para v63:
+- index.html
+- js/app.js
+- sw.js
+- js/diagnostico-sintaxis.js
+- LEEME_ESTRUCTURA.txt
+
+
+=========================================================================
+ACTUALIZACION v64 (19/12/2026)
+=========================================================================
+1. Diagnostico Completo del Sistema (js/diagnostico-sintaxis.js):
+   - Paso de revisar solo sintaxis a auditar TODO el sistema:
+     * Orden de HTML vs etiquetas <script> (detecta modales o botones puestos debajo de app.js).
+     * Unicidad de IDs en index.html (detecta IDs duplicados).
+     * Integridad de botones (todos los getElementById().addEventListener apuntan a IDs reales).
+     * Deteccion de llamadas rotas a buildSupabaseHeaders().
+     * Captura en vivo de errores JS y promesas rechazadas durante la sesion.
+     * Prueba REAL de conexion a Supabase en vivo (latencia en ms, usuarios y licencias remotas).
+     * Verificacion de Excel (SheetJS + Blob), menu Productos unificado, Supervisor y cierre de sesion, bloqueo de licencia vencida, Pago Movil, temas, iconos, region y PWA/sw.js.
+     * Boton 'Copiar Reporte' para compartir resultados facilmente.
+
+Archivos a reemplazar en GitHub para v64:
+- js/diagnostico-sintaxis.js
+- sw.js
+- LEEME_ESTRUCTURA.txt
