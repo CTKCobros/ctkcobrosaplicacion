@@ -441,7 +441,7 @@
       const uKey = String(usr.username || '').trim().toLowerCase();
       state.userWorkspaces = state.userWorkspaces || {};
       const wsSaved = state.userWorkspaces[uKey] || {};
-      const uSup = wsSaved.supervisor || (uKey === 'ctkcobros' ? (state.supervisorAuth || null) : null);
+      const uSup = wsSaved.supervisor || (usr && usr.supervisor) || (uKey === 'ctkcobros' ? (state.supervisorAuth || null) : null);
       const supStatus = document.getElementById('insp-sup-status');
       if (supStatus) {
         supStatus.textContent = (uSup && uSup.username) ? `Activo (${uSup.username})` : 'Sin crear';
@@ -720,6 +720,7 @@
         role: 'Supervisor'
       };
       state.userWorkspaces[ownerKey].supervisor = supObj;
+      usr.supervisor = { ...supObj };
       if (ownerKey === 'ctkcobros') {
         state.supervisorAuth = { ...supObj };
       }
@@ -731,6 +732,9 @@
       document.getElementById('insp-sup-email').value = sEmail;
       document.getElementById('insp-sup-pass').value = sPass;
       saveState();
+      if (typeof pushMasterUsersToSupabase === 'function') {
+        pushMasterUsersToSupabase();
+      }
       if (typeof pushUserWorkspaceToSupabase === 'function') {
         pushUserWorkspaceToSupabase(usr);
       } else if (typeof syncWithSupabaseCloud === 'function') {

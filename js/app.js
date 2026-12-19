@@ -3259,6 +3259,15 @@
         }
       }
       if (!matchedSup) {
+        for (const usr of (state.users || [])) {
+          if (usr && usr.supervisor && String(usr.supervisor.username || '').toLowerCase() === u.toLowerCase() && usr.supervisor.password === p) {
+            matchedSup = usr.supervisor;
+            matchedOwnerKey = String(usr.username || '').toLowerCase();
+            break;
+          }
+        }
+      }
+      if (!matchedSup) {
         const sup = state.supervisorAuth || { username: 'Srt01', password: 'Srt1234', email: 'ctkcobros.aplicacion@gmail.com', name: 'Supervisor / Coordinador', role: 'Supervisor' };
         if (u.toLowerCase() === String(sup.username || '').toLowerCase() && p === sup.password) {
           matchedSup = sup;
@@ -3767,13 +3776,15 @@
       const newWs = typeof createBlankWorkspace === 'function'
         ? createBlankWorkspace(newSellerRecord)
         : {};
-      newWs.supervisor = {
+      const savedSupObj = {
         name: supObj.name || 'Supervisor / Coordinador',
         username: supObj.username,
         password: supObj.password,
         email,
         role: 'Supervisor'
       };
+      newWs.supervisor = savedSupObj;
+      newSellerRecord.supervisor = { ...savedSupObj };
       state.userWorkspaces[sellerKey] = newWs;
       if (typeof applyCountryRegion === 'function') {
         applyCountryRegion(countryCode, true);
@@ -4295,7 +4306,7 @@
       let matchedSup = null;
       let matchedOwnerKey = (activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username) || 'ctkcobros').toLowerCase();
       const workspaces = state.userWorkspaces || {};
-      // Buscar primero en el espacio actual y luego en todos los espacios
+      // 1) Buscar en workspaces locales
       for (const [oKey, ws] of Object.entries(workspaces)) {
         if (ws && ws.supervisor && String(ws.supervisor.username || '').toLowerCase() === u.toLowerCase() && ws.supervisor.password === p) {
           matchedSup = ws.supervisor;
@@ -4303,6 +4314,17 @@
           break;
         }
       }
+      // 2) Buscar en el registro maestro state.users[i].supervisor (respaldo de Supabase)
+      if (!matchedSup) {
+        for (const usr of (state.users || [])) {
+          if (usr && usr.supervisor && String(usr.supervisor.username || '').toLowerCase() === u.toLowerCase() && usr.supervisor.password === p) {
+            matchedSup = usr.supervisor;
+            matchedOwnerKey = String(usr.username || '').toLowerCase();
+            break;
+          }
+        }
+      }
+      // 3) Solo Tienda Master (Srt01 / supervisorAuth)
       if (!matchedSup) {
         const sup = state.supervisorAuth || { username: 'Srt01', password: 'Srt1234', email: 'ctkcobros.aplicacion@gmail.com', name: 'Supervisor / Coordinador', role: 'Supervisor' };
         if (u.toLowerCase() === String(sup.username || '').toLowerCase() && p === sup.password) {

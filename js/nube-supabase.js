@@ -147,8 +147,20 @@
                     if (ru.licenseKey !== undefined) lu.licenseKey = ru.licenseKey;
                   if (ru.trialDays !== undefined) lu.trialDays = ru.trialDays;
                   if (ru.trialEndsAt !== undefined) lu.trialEndsAt = ru.trialEndsAt;
+                  if (ru.supervisor && ru.supervisor.username) {
+                    lu.supervisor = { ...ru.supervisor };
+                    state.userWorkspaces = state.userWorkspaces || {};
+                    state.userWorkspaces[rk] = state.userWorkspaces[rk] || {};
+                    state.userWorkspaces[rk].supervisor = { ...ru.supervisor };
+                  }
                     if (ru.trialDays !== undefined) lu.trialDays = ru.trialDays;
                     if (ru.trialEndsAt !== undefined) lu.trialEndsAt = ru.trialEndsAt;
+                    if (ru.supervisor && ru.supervisor.username) {
+                      lu.supervisor = { ...ru.supervisor };
+                      state.userWorkspaces = state.userWorkspaces || {};
+                      state.userWorkspaces[rk] = state.userWorkspaces[rk] || {};
+                      state.userWorkspaces[rk].supervisor = { ...ru.supervisor };
+                    }
                     if (ru.role) lu.role = ru.role;
                     if (ru.storeCode) lu.storeCode = ru.storeCode;
                     if (ru.countryCode) lu.countryCode = ru.countryCode;

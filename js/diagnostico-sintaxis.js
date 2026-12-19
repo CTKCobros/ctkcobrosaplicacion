@@ -3,7 +3,7 @@
 // Se actualiza cada vez que se agrega un nuevo apartado o código al sistema.
 // =========================================================================
 (function () {
-  const DIAG_VERSION = 'v58';
+  const DIAG_VERSION = 'v59';
 
   function ensureDiagnosticModal() {
     if (document.getElementById('modal-diagnostico-sintaxis')) return;
