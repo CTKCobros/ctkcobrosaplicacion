@@ -145,6 +145,10 @@
                     if (ru.email) lu.email = ru.email;
                     if (ru.name) lu.name = ru.name;
                     if (ru.licenseKey !== undefined) lu.licenseKey = ru.licenseKey;
+                  if (ru.trialDays !== undefined) lu.trialDays = ru.trialDays;
+                  if (ru.trialEndsAt !== undefined) lu.trialEndsAt = ru.trialEndsAt;
+                    if (ru.trialDays !== undefined) lu.trialDays = ru.trialDays;
+                    if (ru.trialEndsAt !== undefined) lu.trialEndsAt = ru.trialEndsAt;
                     if (ru.role) lu.role = ru.role;
                     if (ru.storeCode) lu.storeCode = ru.storeCode;
                     if (ru.countryCode) lu.countryCode = ru.countryCode;

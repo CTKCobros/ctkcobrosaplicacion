@@ -2080,6 +2080,7 @@
     }
 
     function renderProfile() {
+      if (typeof renderTrialStatusCard === 'function') renderTrialStatusCard();
       const name = state.profile.name || 'Administrador';
       const initials = name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'US';
       document.getElementById('prof-avatar').textContent = initials;
@@ -4271,16 +4272,64 @@
         showToast('Ya tienes sesión activa como Supervisor');
         return;
       }
-      const loginScreen = document.getElementById('login-screen');
-      if (loginScreen) loginScreen.classList.remove('hidden');
-      if (typeof showAuthView === 'function') showAuthView('supervisor-login');
-      const errEl = document.getElementById('login-supervisor-err');
-      if (errEl) errEl.classList.add('hidden');
-      const uEl = document.getElementById('login-supervisor-user');
-      const pEl = document.getElementById('login-supervisor-pass');
+      const uEl = document.getElementById('sup-auth-user');
+      const pEl = document.getElementById('sup-auth-pass');
+      const errEl = document.getElementById('sup-auth-err');
       if (uEl) uEl.value = '';
       if (pEl) pEl.value = '';
+      if (errEl) errEl.classList.add('hidden');
+      const modal = document.getElementById('modal-supervisor-auth');
+      if (modal) modal.classList.replace('hidden', 'flex');
+      setTimeout(() => uEl?.focus(), 60);
     }
+
+    document.getElementById('btn-close-sup-auth')?.addEventListener('click', () => {
+      document.getElementById('modal-supervisor-auth')?.classList.replace('flex', 'hidden');
+    });
+
+    document.getElementById('form-modal-supervisor-auth')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const u = (document.getElementById('sup-auth-user')?.value || '').trim();
+      const p = (document.getElementById('sup-auth-pass')?.value || '').trim();
+      const errEl = document.getElementById('sup-auth-err');
+      let matchedSup = null;
+      let matchedOwnerKey = (activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username) || 'ctkcobros').toLowerCase();
+      const workspaces = state.userWorkspaces || {};
+      // Buscar primero en el espacio actual y luego en todos los espacios
+      for (const [oKey, ws] of Object.entries(workspaces)) {
+        if (ws && ws.supervisor && String(ws.supervisor.username || '').toLowerCase() === u.toLowerCase() && ws.supervisor.password === p) {
+          matchedSup = ws.supervisor;
+          matchedOwnerKey = oKey;
+          break;
+        }
+      }
+      if (!matchedSup) {
+        const sup = state.supervisorAuth || { username: 'Srt01', password: 'Srt1234', email: 'ctkcobros.aplicacion@gmail.com', name: 'Supervisor / Coordinador', role: 'Supervisor' };
+        if (u.toLowerCase() === String(sup.username || '').toLowerCase() && p === sup.password) {
+          matchedSup = sup;
+          matchedOwnerKey = 'ctkcobros';
+        }
+      }
+      if (matchedSup) {
+        const ownerUserObj = (state.users || []).find(usr => usr.username.toLowerCase() === matchedOwnerKey);
+        if (typeof activateUserWorkspace === 'function') activateUserWorkspace(matchedOwnerKey, ownerUserObj);
+        adminUnlocked = false;
+        supervisorUnlocked = true;
+        activeSessionUser = { username: matchedSup.username, password: matchedSup.password, name: matchedSup.name || 'Supervisor / Coordinador', role: 'Supervisor', email: matchedSup.email, ownerKey: matchedOwnerKey, licenseKey: (ownerUserObj && ownerUserObj.licenseKey) || '' };
+        state.profile.name = activeSessionUser.name;
+        state.profile.role = 'Supervisor';
+        saveState();
+        saveActiveSession(activeTab || 'home');
+        document.getElementById('modal-supervisor-auth')?.classList.replace('flex', 'hidden');
+        if (typeof renderDrawerMenu === 'function') renderDrawerMenu();
+        if (typeof updatePremiumLockUI === 'function') updatePremiumLockUI();
+        if (typeof renderInventory === 'function') renderInventory();
+        showToast('Modo Supervisor activado: ' + activeSessionUser.name);
+      } else if (errEl) {
+        errEl.textContent = 'Usuario o clave de Supervisor incorrectos.';
+        errEl.classList.remove('hidden');
+      }
+    });
 
     function renderDrawerMenu() {
       const allItems = (state.uiConfig && state.uiConfig.menuItems) || [];
@@ -5963,6 +6012,80 @@
         if (daysEl) daysEl.textContent = '0 días restantes';
         if (endEl) endEl.textContent = 'Activa un plan para continuar';
         if (bar) { bar.className = 'h-full bg-rose-500 rounded-full'; bar.style.width = '0%'; }
+      }
+
+      // Sincronizar también el contador en Perfil de Usuario (#view-profile)
+      const pCard = document.getElementById('prof-trial-status-card');
+      if (pCard) {
+        const pBadge = document.getElementById('prof-trial-badge');
+        const pTitle = document.getElementById('prof-trial-title');
+        const pSub = document.getElementById('prof-trial-subtitle');
+        const pDays = document.getElementById('prof-trial-days-left');
+        const pEnd = document.getElementById('prof-trial-end-date');
+        const pBar = document.getElementById('prof-trial-bar');
+        const pProg = document.getElementById('prof-trial-progress-wrap');
+        if (info.state === 'active') {
+          pCard.className = 'bg-white p-5 rounded-2xl border border-emerald-200 shadow-sm space-y-3';
+          if (pTitle) pTitle.textContent = 'Licencia Activa';
+          if (pSub) pSub.textContent = info.plan || 'Acceso completo habilitado';
+          if (pBadge) { pBadge.textContent = '✅ Activa'; pBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-700'; }
+          if (pProg) pProg.classList.toggle('hidden', !info.endsAt);
+          if (info.endsAt) {
+            if (pDays) pDays.textContent = `Te quedan ${info.daysLeft} día${info.daysLeft === 1 ? '' : 's'}`;
+            if (pEnd) pEnd.textContent = `Vence: ${new Date(info.endsAt).toLocaleDateString('es-VE')}`;
+            if (pBar) { pBar.className = 'h-full bg-emerald-500 rounded-full transition-all'; pBar.style.width = `${Math.min(100, Math.max(8, Math.round((info.daysLeft / 30) * 100)))}%`; }
+          }
+        } else if (info.state === 'trial') {
+          const pct = Math.min(100, Math.max(10, Math.round((info.daysLeft / 5) * 100)));
+          pCard.className = 'bg-white p-5 rounded-2xl border border-amber-300 shadow-sm space-y-3';
+          if (pTitle) pTitle.textContent = 'Modo Prueba Gratis (5 días)';
+          if (pSub) pSub.textContent = `Este es un modo prueba por 5 días. Te quedan ${info.daysLeft} día${info.daysLeft === 1 ? '' : 's'}.`;
+          if (pBadge) { pBadge.textContent = `⏳ ${info.daysLeft} día${info.daysLeft === 1 ? '' : 's'}`; pBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-100 text-amber-800'; }
+          if (pProg) pProg.classList.remove('hidden');
+          if (pDays) pDays.textContent = `${info.daysLeft} de 5 días restantes`;
+          if (pEnd) pEnd.textContent = info.endsAt ? `Finaliza: ${new Date(info.endsAt).toLocaleDateString('es-VE')}` : '';
+          if (pBar) { pBar.className = info.daysLeft <= 2 ? 'h-full bg-amber-500 rounded-full transition-all' : 'h-full bg-emerald-500 rounded-full transition-all'; pBar.style.width = `${pct}%`; }
+        } else {
+          pCard.className = 'bg-rose-50 p-5 rounded-2xl border border-rose-300 shadow-sm space-y-3';
+          if (pTitle) pTitle.textContent = '⚠️ Prueba o Licencia Vencida';
+          if (pSub) pSub.textContent = 'Tu tiempo de prueba de 5 días o licencia ha terminado.';
+          if (pBadge) { pBadge.textContent = '🔒 Bloqueada'; pBadge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-rose-200 text-rose-800'; }
+          if (pProg) pProg.classList.remove('hidden');
+          if (pDays) pDays.textContent = '0 días restantes';
+          if (pEnd) pEnd.textContent = 'Activa un plan para continuar';
+          if (pBar) { pBar.className = 'h-full bg-rose-500 rounded-full'; pBar.style.width = '0%'; }
+        }
+      }
+
+      // Sincronizar también el contador visible en la pantalla de Inicio (#view-home)
+      const hCard = document.getElementById('home-trial-badge-card');
+      if (hCard) {
+        const hIcon = document.getElementById('home-trial-icon');
+        const hTitle = document.getElementById('home-trial-title');
+        const hSub = document.getElementById('home-trial-sub');
+        const hBarWrap = document.getElementById('home-trial-bar-wrap');
+        const hBar = document.getElementById('home-trial-bar');
+        const hWa = document.getElementById('home-trial-wa-btn');
+
+        if (info.state === 'trial') {
+          const pct = Math.min(100, Math.max(10, Math.round((info.daysLeft / 5) * 100)));
+          hCard.className = 'rounded-2xl border border-amber-300 bg-amber-50/90 p-3 sm:p-3.5 shadow-xs space-y-2';
+          if (hIcon) hIcon.textContent = '⏳';
+          if (hTitle) hTitle.textContent = `Modo Prueba Gratis: te quedan ${info.daysLeft} día${info.daysLeft === 1 ? '' : 's'}`;
+          if (hSub) hSub.textContent = info.endsAt ? `${info.daysLeft} de 5 días • Vence el ${new Date(info.endsAt).toLocaleDateString('es-VE')}` : `${info.daysLeft} de 5 días restantes`;
+          if (hBarWrap) hBarWrap.classList.remove('hidden');
+          if (hBar) { hBar.className = info.daysLeft <= 2 ? 'h-full bg-amber-500 rounded-full transition-all' : 'h-full bg-emerald-500 rounded-full transition-all'; hBar.style.width = `${pct}%`; }
+          if (hWa) hWa.classList.remove('hidden');
+        } else if (info.state === 'active' && info.endsAt) {
+          hCard.className = 'rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 sm:p-3.5 shadow-xs space-y-1.5';
+          if (hIcon) hIcon.textContent = '✅';
+          if (hTitle) hTitle.textContent = `Licencia Activa (${info.plan || 'Plan'})`;
+          if (hSub) hSub.textContent = `Te quedan ${info.daysLeft} día${info.daysLeft === 1 ? '' : 's'} • Vence el ${new Date(info.endsAt).toLocaleDateString('es-VE')}`;
+          if (hBarWrap) hBarWrap.classList.add('hidden');
+          if (hWa) hWa.classList.add('hidden');
+        } else {
+          hCard.classList.add('hidden');
+        }
       }
     }
 

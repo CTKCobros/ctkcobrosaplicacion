@@ -3,7 +3,7 @@
 // Se actualiza cada vez que se agrega un nuevo apartado o código al sistema.
 // =========================================================================
 (function () {
-  const DIAG_VERSION = 'v57';
+  const DIAG_VERSION = 'v58';
 
   function ensureDiagnosticModal() {
     if (document.getElementById('modal-diagnostico-sintaxis')) return;
@@ -106,7 +106,7 @@
     const requiredIds = [
       'login-screen', 'form-login', 'form-register', 'reg-country',
       'view-pos', 'view-inventory', 'view-settings', 'view-admin',
-      'modal-checkout', 'modal-admin-inspect-user', 'modal-admin-quick-license', 'modal-admin-code-confirm', 'acc-code-input', 'btn-insp-activate-lic', 'cfg-usd-discount-pct', 'btn-cfg-save-usd-disc', 'inv-add-category-card', 'inv-new-cat-name', 'btn-inv-add-cat', 'insp-usd-discount-pct', 'insp-user-sellers-list', 'insp-user-methods-list', 'insp-fiscal-mode', 'btn-insp-save-fiscal', 'btn-back-inspect-user', 'drawer-whatsapp-link', 'drawer-open-supervisor', 'acc-category', 'acc-payment-method', 'acc-cat-summary', 'acc-health-banner', 'acc-method-summary-body', 'btn-acc-mode-out', 'btn-acc-mode-in', 'btn-acc-print', 'ql-plan', 'reg-trial-notice', 'cfg-trial-status-card', 'modal-license-expired-lock', 'btn-expired-whatsapp', 'btn-header-go-home', 'reg-pair-box', 'reg-pair-user', 'reg-pair-pass',
+      'modal-checkout', 'modal-admin-inspect-user', 'modal-admin-quick-license', 'modal-admin-code-confirm', 'acc-code-input', 'btn-insp-activate-lic', 'cfg-usd-discount-pct', 'btn-cfg-save-usd-disc', 'inv-add-category-card', 'inv-new-cat-name', 'btn-inv-add-cat', 'insp-usd-discount-pct', 'insp-user-sellers-list', 'insp-user-methods-list', 'insp-fiscal-mode', 'btn-insp-save-fiscal', 'btn-back-inspect-user', 'drawer-whatsapp-link', 'drawer-open-supervisor', 'acc-category', 'acc-payment-method', 'acc-cat-summary', 'acc-health-banner', 'acc-method-summary-body', 'btn-acc-mode-out', 'btn-acc-mode-in', 'btn-acc-print', 'ql-plan', 'reg-trial-notice', 'cfg-trial-status-card', 'home-trial-badge-card', 'prof-trial-status-card', 'modal-supervisor-auth', 'modal-license-expired-lock', 'btn-expired-whatsapp', 'btn-header-go-home', 'reg-pair-box', 'reg-pair-user', 'reg-pair-pass',
       'form-admin-quick-license', 'insp-user-cats-list', 'btn-insp-add-cat',
       'admin-app-icons', 'btn-apply-app-icon', 'admin-design-themes', 'admin-users-list',
       'adm-cfg-users-overview', 'login-logo-img', 'header-logo-img', 'drawer-logo-img'
