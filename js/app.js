@@ -6214,11 +6214,26 @@
       lucide.createIcons();
     }
 
-    document.getElementById('btn-expired-open-activate')?.addEventListener('click', openPremiumActivateModal);
-    document.getElementById('btn-expired-logout')?.addEventListener('click', () => {
-      const ov = document.getElementById('modal-license-expired-lock');
-      if (ov) { ov.classList.add('hidden'); ov.classList.remove('flex'); }
-      document.getElementById('btn-logout')?.click();
+    document.addEventListener('click', (ev) => {
+      if (ev.target.closest('#btn-expired-open-activate')) {
+        openPremiumActivateModal();
+        return;
+      }
+      if (ev.target.closest('#btn-expired-logout')) {
+        const ov = document.getElementById('modal-license-expired-lock');
+        if (ov) { ov.classList.add('hidden'); ov.classList.remove('flex'); }
+        adminUnlocked = false;
+        supervisorUnlocked = false;
+        activeSessionUser = null;
+        if (typeof clearActiveSession === 'function') clearActiveSession();
+        if (typeof closeDrawer === 'function') closeDrawer();
+        const lp = document.getElementById('login-pass');
+        const le = document.getElementById('login-error');
+        const ls = document.getElementById('login-screen');
+        if (lp) lp.value = '';
+        if (le) le.classList.add('hidden');
+        if (ls) ls.classList.remove('hidden');
+      }
     });
 
     document.getElementById('btn-open-premium-modal').addEventListener('click', openPremiumActivateModal);
