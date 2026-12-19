@@ -5,7 +5,7 @@
 // Licencia vencida, Productos unificado, PWA y Caché.
 // =========================================================================
 (function () {
-  const DIAG_VERSION = 'v68';
+  const DIAG_VERSION = 'v71';
   const runtimeErrors = [];
 
   window.addEventListener('error', (ev) => {
@@ -283,7 +283,7 @@
 
     // 7. Módulos funcionales clave del sistema
     const fnChecks = [
-      { label: 'Excel (SheetJS + Plantilla + Exportar)', ok: typeof XLSX !== 'undefined' && typeof downloadExcelTemplate === 'function' && typeof downloadWorkbookReliable === 'function' && typeof exportFullInventoryExcel === 'function', okMsg: 'Librería XLSX y descargador Blob activos (iOS/Android/PC).', errMsg: 'Falta XLSX o funciones de descarga/exportación Excel.' },
+      { label: 'Excel (SheetJS + Plantilla + Exportar)', ok: typeof downloadExcelTemplate === 'function' && typeof downloadWorkbookReliable === 'function' && typeof downloadCsvFallback === 'function' && typeof exportFullInventoryExcel === 'function', okMsg: (typeof XLSX !== 'undefined' ? 'Librería XLSX + descargador Blob + respaldo CSV activos.' : 'Sin CDN XLSX: respaldo CSV compatible con Excel activo.'), errMsg: 'Falta XLSX o funciones de descarga/exportación Excel.' },
       { label: 'Menú Productos Unificado', ok: !document.getElementById('drawer-add-product') && !document.getElementById('drawer-edit-products') && Boolean(document.getElementById('inv-quick-add-btn')) && Boolean(document.getElementById('inv-quick-edit-btn')), okMsg: 'Solo existe un apartado "Productos" con botones Agregar/Editar dentro.', errMsg: 'Aún hay entradas duplicadas o faltan botones rápidos en Productos.' },
       { label: 'Modo Supervisor y Cierre de Sesión', ok: typeof triggerSupervisorGate === 'function' && typeof closeSupervisorSession === 'function' && typeof updateSupervisorBannerUI === 'function', okMsg: 'Acceso y cierre de sesión de Supervisor operativos.', errMsg: 'Faltan funciones de cierre/banner de Supervisor.' },
       { label: 'Bloqueo por Licencia/Prueba Vencida', ok: typeof syncLicenseExpiredLockOverlay === 'function' && typeof openPremiumActivateModal === 'function' && typeof hasActivePremiumLicense === 'function', okMsg: 'Bloqueo total, activación de licencia y cierre de sesión listos.', errMsg: 'Faltan funciones del bloqueo de licencia vencida.' },
@@ -291,6 +291,7 @@
       { label: 'Categorías Independientes por Usuario', ok: typeof renderInspectUserCategories === 'function' && typeof activateUserWorkspace === 'function', okMsg: 'Aislamiento por usuario activo (ws.categories).', errMsg: 'Faltan funciones de categorías aisladas.' },
       { label: 'Referencias de Pago Móvil y Transferencias', ok: typeof addPaymentToCheckout === 'function' && typeof updateCheckoutPmRefBox === 'function', okMsg: 'Captura y visualización de Ref: habilitadas.', errMsg: 'Faltan funciones de Pago Móvil.' },
       { label: 'Selector de Íconos del Sistema', ok: typeof applyAppIcon === 'function' && Array.isArray(typeof APP_ICONS_LIST !== 'undefined' ? APP_ICONS_LIST : null), okMsg: `${typeof APP_ICONS_LIST !== 'undefined' ? APP_ICONS_LIST.length : 0} íconos disponibles.`, errMsg: 'Falta applyAppIcon() o APP_ICONS_LIST.' },
+      { label: 'Panel Admin Limpio y Selector Excel por Usuario', ok: Boolean(document.getElementById('admin-excel-user')) && Boolean(document.getElementById('admin-sec-excel')?.contains(document.getElementById('admin-excel-user'))) && !document.getElementById('admin-usd-discount-pct') && !document.getElementById('admin-sellers-list') && !document.getElementById('admin-methods-list'), okMsg: '3 tarjetas duplicadas quitadas y barra de usuarios Excel ubicada solo en Administrador.', errMsg: 'Revisa index.html: faltan cambios de v70 en Admin/Excel.' },
       { label: 'Soporte de Teclado PC y Calculadora', ok: Boolean(window.__ctkKeyboardV68Ready) && Boolean(document.getElementById('modal-calc')) && typeof handleCalcKey === 'function', okMsg: 'Calculadora numérica/teclado PC, atajos F2/F4/F8/Alt y cierre Esc activos.', errMsg: 'Falta inicializar soporte de teclado PC o calculadora.' },
       { label: 'Funciones Supabase (Login + Sync + Master)', ok: typeof syncWithSupabaseCloud === 'function' && typeof pushMasterUsersToSupabase === 'function' && typeof pushUserWorkspaceToSupabase === 'function' && typeof pullLatestAuthFromSupabase === 'function', okMsg: 'Sincronización entre equipos y nube activa.', errMsg: 'Faltan funciones críticas de Supabase.' }
     ];

@@ -5,14 +5,20 @@
       const users = state.users || [];
       const activeOwner = String(state.activeWorkspaceOwner || 'ctkcobros').toLowerCase();
       const wrap = document.getElementById('inv-excel-user-wrap');
-      if (wrap) wrap.classList.toggle('hidden', typeof adminUnlocked === 'undefined' || !adminUnlocked);
+      if (wrap) wrap.classList.toggle('hidden', true);
+      const countBadge = document.getElementById('admin-excel-user-count');
+      if (countBadge) {
+        countBadge.textContent = `${users.length} ${users.length === 1 ? 'usuario' : 'usuarios'}`;
+      }
       ['inv-excel-user', 'admin-excel-user'].forEach(id => {
         const sel = document.getElementById(id);
         if (!sel) return;
         const prev = sel.value;
         const opts = users.map(u => {
           const key = String(u.username || '').toLowerCase();
-          return `<option value="${key}">${u.name || u.username} (${u.username})</option>`;
+          const ws = (state.userWorkspaces && state.userWorkspaces[key]) || (key === activeOwner ? state : null);
+          const prodCount = ws && Array.isArray(ws.products) ? ws.products.length : 0;
+          return `<option value="${key}">${u.name || u.username} (@${u.username}) — ${prodCount} prod.</option>`;
         }).join('');
         sel.innerHTML = opts || `<option value="${activeOwner}">${activeOwner}</option>`;
         if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
@@ -60,46 +66,157 @@
       return candidate;
     }
 
+    function downloadCsvFallback(filename, headers, rows) {
+      const esc = (v) => {
+        const s = String(v === undefined || v === null ? '' : v);
+        return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [headers.map(esc).join(',')];
+      rows.forEach(r => lines.push(headers.map(h => esc(r[h])).join(',')));
+      // BOM UTF-8 para que Microsoft Excel abra acentos y ñ correctamente
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename.replace(/\.xlsx$/i, '.csv');
+      a.style.display = 'none';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        try { document.body.removeChild(a); } catch (e) {}
+        try { URL.revokeObjectURL(url); } catch (e) {}
+      }, 2500);
+      return true;
+    }
+
     function downloadWorkbookReliable(wb, filename) {
+      // 1) Blob + <a download> (PC Chrome/Edge, Android, Safari moderno)
       try {
-        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true });
         const blob = new Blob([wbout], {
           type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         });
+        if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
+          window.navigator.msSaveOrOpenBlob(blob, filename);
+          return true;
+        }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = filename;
+        a.style.display = 'none';
         a.rel = 'noopener';
         document.body.appendChild(a);
         a.click();
         setTimeout(() => {
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        }, 1800);
+          try { document.body.removeChild(a); } catch (e) {}
+          try { URL.revokeObjectURL(url); } catch (e) {}
+        }, 2500);
         return true;
       } catch (blobErr) {
+        console.warn('Blob download fallback a XLSX.writeFile:', blobErr);
+      }
+      // 2) Fallback nativo SheetJS
+      try {
         XLSX.writeFile(wb, filename);
         return true;
+      } catch (wfErr) {
+        console.warn('XLSX.writeFile fallback a base64:', wfErr);
       }
+      // 3) Fallback Data URI (WebViews antiguos)
+      const b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+      const a = document.createElement('a');
+      a.href = 'data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,' + b64;
+      a.download = filename;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} }, 1500);
+      return true;
     }
 
     function downloadExcelTemplate(userSelectId) {
-      if (typeof XLSX === 'undefined') {
-        showToast('Se requiere conexión a internet para descargar la plantilla Excel', 'warn');
+      let target;
+      try {
+        target = getTargetExcelWorkspace(userSelectId);
+      } catch (e) {
+        target = { ownerKey: 'usuario', isLive: true, ws: state || {}, usr: null };
+      }
+      const targetWs = (target && target.ws) ? target.ws : (state || {});
+      const products = Array.isArray(targetWs.products) ? targetWs.products : [];
+      const rawCats = Array.isArray(targetWs.categories) && targetWs.categories.length
+        ? targetWs.categories
+        : (typeof state !== 'undefined' && Array.isArray(state.categories) && state.categories.length ? state.categories : ['Víveres', 'General']);
+      const seenCat = new Set();
+      const cats = [];
+      rawCats.forEach(c => {
+        const s = String(c || '').trim();
+        if (s && !seenCat.has(s.toLowerCase())) {
+          seenCat.add(s.toLowerCase());
+          cats.push(s);
+        }
+      });
+      if (!cats.length) cats.push('General');
+
+      const usrTag = String((target.usr && target.usr.username) || target.ownerKey || 'Usuario')
+        .replace(/[^a-zA-Z0-9_-]/g, '_') || 'Usuario';
+      const filename = `Inventario_CTK_${usrTag}.xlsx`;
+
+      const buildFlatTemplateRows = () => {
+        const all = [];
+        cats.forEach(cat => {
+          const catProducts = products.filter(
+            p => p && String(p.category || '').trim().toLowerCase() === cat.toLowerCase()
+          );
+          if (catProducts.length > 0) {
+            catProducts.forEach(p => all.push({
+              Codigo: String(p.sku || ''),
+              Nombre: String(p.name || ''),
+              Categoria: cat,
+              Costo_USD: Number(p.costUsd || 0) || 0,
+              Precio_USD: Number(p.priceUsd || 0) || 0,
+              Cantidad: Number(p.stock || 0) || 0,
+              Stock_Minimo: Number(p.minStock || 5) || 5
+            }));
+          } else {
+            all.push({
+              Codigo: '',
+              Nombre: '',
+              Categoria: cat,
+              Costo_USD: 0,
+              Precio_USD: 0,
+              Cantidad: 0,
+              Stock_Minimo: 5
+            });
+          }
+        });
+        return all;
+      };
+
+      // Si SheetJS no cargó (sin internet / CDN bloqueado), descarga CSV compatible con Excel al instante
+      if (typeof XLSX === 'undefined' || !XLSX.utils) {
+        try {
+          downloadCsvFallback(
+            filename,
+            ['Codigo', 'Nombre', 'Categoria', 'Costo_USD', 'Precio_USD', 'Cantidad', 'Stock_Minimo'],
+            buildFlatTemplateRows()
+          );
+          showToast(`Plantilla CSV (compatible con Excel) descargada (${cats.length} categoría(s))`);
+        } catch (csvErr) {
+          console.error('Error CSV fallback:', csvErr);
+          showToast('Error al descargar plantilla: ' + (csvErr && csvErr.message ? csvErr.message : 'verifica permisos del navegador'), 'error');
+        }
         return;
       }
+
       try {
-        const target = getTargetExcelWorkspace(userSelectId);
-        const targetWs = target.ws || state;
-        const products = Array.isArray(targetWs.products) ? targetWs.products : [];
-        const cats = (targetWs.categories && targetWs.categories.length) ? targetWs.categories : ['Víveres', 'General'];
         const wb = XLSX.utils.book_new();
         const usedNames = new Set();
 
         // Hoja 1: Resumen de categorías registradas por el usuario
         const summaryRows = cats.map((c, i) => {
-          const count = products.filter(p => String(p.category || '').toLowerCase() === String(c).toLowerCase()).length;
+          const count = products.filter(p => p && String(p.category || '').trim().toLowerCase() === c.toLowerCase()).length;
           return {
             Nro: i + 1,
             Categoria: c,
@@ -113,17 +230,17 @@
         // Una hoja automática por cada categoría registrada
         cats.forEach((cat) => {
           const catProducts = products.filter(
-            p => String(p.category || '').toLowerCase() === String(cat).toLowerCase()
+            p => p && String(p.category || '').trim().toLowerCase() === cat.toLowerCase()
           );
           const rows = catProducts.length > 0
             ? catProducts.map(p => ({
-                Codigo: p.sku || '',
-                Nombre: p.name || '',
+                Codigo: String(p.sku || ''),
+                Nombre: String(p.name || ''),
                 Categoria: cat,
-                Costo_USD: Number(p.costUsd || 0),
-                Precio_USD: Number(p.priceUsd || 0),
-                Cantidad: Number(p.stock || 0),
-                Stock_Minimo: Number(p.minStock || 5)
+                Costo_USD: Number(p.costUsd || 0) || 0,
+                Precio_USD: Number(p.priceUsd || 0) || 0,
+                Cantidad: Number(p.stock || 0) || 0,
+                Stock_Minimo: Number(p.minStock || 5) || 5
               }))
             : [{
                 Codigo: '',
@@ -138,12 +255,20 @@
           XLSX.utils.book_append_sheet(wb, ws, sanitizeExcelSheetName(cat, usedNames));
         });
 
-        const usrTag = ((target.usr && target.usr.username) || target.ownerKey || 'Usuario').replace(/[^a-zA-Z0-9_-]/g, '_');
-        downloadWorkbookReliable(wb, `Inventario_CTK_${usrTag}.xlsx`);
+        downloadWorkbookReliable(wb, filename);
         showToast(`Plantilla Excel descargada (${cats.length} categoría(s))`);
       } catch (err) {
-        console.error('Error al generar plantilla Excel:', err);
-        showToast('No se pudo generar la plantilla Excel. Recarga la página e intenta de nuevo.', 'error');
+        console.error('Error al generar plantilla Excel (.xlsx), probando CSV:', err);
+        try {
+          downloadCsvFallback(
+            filename,
+            ['Codigo', 'Nombre', 'Categoria', 'Costo_USD', 'Precio_USD', 'Cantidad', 'Stock_Minimo'],
+            buildFlatTemplateRows()
+          );
+          showToast(`Plantilla descargada en CSV compatible con Excel (${cats.length} categoría(s))`, 'warn');
+        } catch (csvErr) {
+          showToast('No se pudo generar la plantilla: ' + (err && err.message ? err.message : 'error desconocido'), 'error');
+        }
       }
     }
 
@@ -327,3 +452,15 @@
 
     document.getElementById('btn-inv-excel-export-all')?.addEventListener('click', () => exportFullInventoryExcel('inv-excel-user'));
     document.getElementById('btn-admin-excel-export-all')?.addEventListener('click', () => exportFullInventoryExcel('admin-excel-user'));
+
+
+    document.getElementById('admin-excel-user')?.addEventListener('change', () => {
+      const target = getTargetExcelWorkspace('admin-excel-user');
+      const selCat = document.getElementById('admin-excel-cat');
+      if (selCat && target && target.ws) {
+        const cats = (Array.isArray(target.ws.categories) && target.ws.categories.length)
+          ? target.ws.categories
+          : (state.categories && state.categories.length ? state.categories : ['Víveres', 'General']);
+        selCat.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      }
+    });

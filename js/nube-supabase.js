@@ -204,7 +204,54 @@
               state.settings.emailJs = { ...remote.emailJs };
               if (typeof renderEmailJsAdminUI === 'function') renderEmailJsAdminUI();
             }
-            if (remote.appIcon && typeof applyAppIcon === 'function') {
+            if (remote.globalUiConfig && typeof remote.globalUiConfig === 'object') {
+              state.uiConfig = state.uiConfig || {};
+              const remoteUiTs = String(remote.globalUiUpdatedAt || '');
+              const localUiTs = String(state.uiConfig._globalUiUpdatedAt || '');
+              const shouldApplyGlobalUi = !(typeof adminUnlocked !== 'undefined' && adminUnlocked) || (remoteUiTs && remoteUiTs > localUiTs);
+              if (shouldApplyGlobalUi) {
+                const g = remote.globalUiConfig;
+                const prevJson = JSON.stringify({
+                  themeColor: state.uiConfig.themeColor,
+                  customColorHex: state.uiConfig.customColorHex,
+                  designTheme: state.uiConfig.designTheme,
+                  colorMode: state.uiConfig.colorMode,
+                  menuStyle: state.uiConfig.menuStyle,
+                  menuPalette: state.uiConfig.menuPalette,
+                  menuItems: state.uiConfig.menuItems,
+                  posLayout: state.uiConfig.posLayout,
+                  paymentTheme: state.uiConfig.paymentTheme,
+                  appIcon: state.uiConfig.appIcon,
+                  loginSubtitle: state.uiConfig.loginSubtitle,
+                  receiptFooter: state.uiConfig.receiptFooter
+                });
+                const nextUi = {
+                  themeColor: g.themeColor,
+                  customColorHex: g.customColorHex,
+                  designTheme: g.designTheme,
+                  colorMode: g.colorMode,
+                  menuStyle: g.menuStyle,
+                  menuPalette: g.menuPalette,
+                  menuItems: g.menuItems,
+                  posLayout: g.posLayout,
+                  paymentTheme: g.paymentTheme,
+                  appIcon: g.appIcon,
+                  loginSubtitle: g.loginSubtitle,
+                  receiptFooter: g.receiptFooter
+                };
+                if (JSON.stringify(nextUi) !== prevJson) {
+                  Object.keys(nextUi).forEach(k => {
+                    if (nextUi[k] !== undefined) state.uiConfig[k] = nextUi[k];
+                  });
+                  if (remoteUiTs) state.uiConfig._globalUiUpdatedAt = remoteUiTs;
+                  if (typeof applyThemeColor === 'function') applyThemeColor(state.uiConfig.themeColor || 'blue');
+                  if (typeof applyAppIcon === 'function') applyAppIcon(state.uiConfig.appIcon || 'azul-real');
+                  if (typeof renderDrawerMenu === 'function') renderDrawerMenu();
+                  if (typeof applyPageVisuals === 'function') applyPageVisuals();
+                  if (typeof saveState === 'function') saveState();
+                }
+              }
+            } else if (remote.appIcon && typeof applyAppIcon === 'function') {
               state.uiConfig = state.uiConfig || {};
               if (state.uiConfig.appIcon !== remote.appIcon) {
                 state.uiConfig.appIcon = remote.appIcon;
@@ -224,6 +271,21 @@
             licenses: state.licenses || [],
             adminAuth: state.adminAuth || null,
             appIcon: (state.uiConfig && state.uiConfig.appIcon) || 'azul-real',
+            globalUiConfig: {
+              themeColor: (state.uiConfig && state.uiConfig.themeColor) || 'blue',
+              customColorHex: (state.uiConfig && state.uiConfig.customColorHex) || '#2563eb',
+              designTheme: (state.uiConfig && state.uiConfig.designTheme) || 'modern',
+              colorMode: (state.uiConfig && state.uiConfig.colorMode) || 'light',
+              menuStyle: (state.uiConfig && state.uiConfig.menuStyle) || 'drawer-dark',
+              menuPalette: (state.uiConfig && state.uiConfig.menuPalette) || null,
+              menuItems: (state.uiConfig && Array.isArray(state.uiConfig.menuItems)) ? state.uiConfig.menuItems : [],
+              posLayout: (state.uiConfig && state.uiConfig.posLayout) || 'default',
+              paymentTheme: (state.uiConfig && state.uiConfig.paymentTheme) || 'classic',
+              appIcon: (state.uiConfig && state.uiConfig.appIcon) || 'azul-real',
+              loginSubtitle: (state.uiConfig && state.uiConfig.loginSubtitle) || 'Inicia sesión para acceder a la caja',
+              receiptFooter: (state.uiConfig && state.uiConfig.receiptFooter) || '¡Gracias por su compra!'
+            },
+            globalUiUpdatedAt: new Date().toISOString(),
             updatedAt: new Date().toISOString()
           };
           const upMaster = await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {

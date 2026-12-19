@@ -5002,13 +5002,20 @@
         ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800'
         : 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600';
 
-      // Populate USD Cash Discount in Admin
-      const usdPct = Number(state.settings.usdCashDiscountPct || 0);
-      document.getElementById('admin-usd-discount-pct').value = String(usdPct);
-      document.getElementById('admin-usd-disc-badge').textContent = usdPct > 0 ? `${usdPct}% Activo` : '0% (Desactivado)';
-      document.getElementById('admin-usd-disc-badge').className = usdPct > 0
-        ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700'
-        : 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700';
+      // Sync Admin Excel registered users dropdown
+      if (typeof syncExcelUserDropdowns === 'function') syncExcelUserDropdowns();
+
+      // Populate USD Cash Discount in Admin (solo si el bloque existe en el DOM)
+      const usdSelEl = document.getElementById('admin-usd-discount-pct');
+      const usdBadgeEl = document.getElementById('admin-usd-disc-badge');
+      if (usdSelEl && usdBadgeEl) {
+        const usdPct = Number(state.settings.usdCashDiscountPct || 0);
+        usdSelEl.value = String(usdPct);
+        usdBadgeEl.textContent = usdPct > 0 ? `${usdPct}% Activo` : '0% (Desactivado)';
+        usdBadgeEl.className = usdPct > 0
+          ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700'
+          : 'px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700';
+      }
 
       // Populate User Creds & Fiscal Data in Admin
       document.getElementById('cfg-auth-user').value = state.auth.username;
@@ -5053,40 +5060,46 @@
         });
       }
 
-      // Render Vendedores
-      document.getElementById('admin-sellers-list').innerHTML = (state.sellers || []).map((s, idx) => `
-        <div class="flex items-center justify-between p-2 bg-slate-50 rounded-xl border border-slate-100">
-          <span class="font-semibold text-slate-800">${s}</span>
-          ${(state.sellers || []).length > 1 ? `<button data-del-seller="${idx}" class="btn-del-seller text-rose-600 hover:text-rose-800 font-bold">Eliminar</button>` : '<span class="text-[10px] text-slate-400">Base</span>'}
-        </div>
-      `).join('');
-      document.querySelectorAll('.btn-del-seller').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.sellers.splice(Number(btn.dataset.delSeller), 1);
-          saveState();
-          populateSellersSelects();
-          renderAdmin();
-        });
-      });
-
-      // Render Métodos de Pago
-      document.getElementById('admin-methods-list').innerHTML = (state.paymentMethods || []).map((pm, idx) => `
-        <div class="flex items-center justify-between p-2 bg-slate-50 rounded-xl border border-slate-100">
-          <div>
-            <span class="font-semibold text-slate-800">${pm.name}</span>
-            <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${pm.currency === 'BS' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}">${pm.currency === 'BS' ? 'VES Bs.' : 'USD $'}</span>
+      // Render Vendedores (solo si el bloque existe en el DOM)
+      const admSellersListEl = document.getElementById('admin-sellers-list');
+      if (admSellersListEl) {
+        admSellersListEl.innerHTML = (state.sellers || []).map((s, idx) => `
+          <div class="flex items-center justify-between p-2 bg-slate-50 rounded-xl border border-slate-100">
+            <span class="font-semibold text-slate-800">${s}</span>
+            ${(state.sellers || []).length > 1 ? `<button data-del-seller="${idx}" class="btn-del-seller text-rose-600 hover:text-rose-800 font-bold">Eliminar</button>` : '<span class="text-[10px] text-slate-400">Base</span>'}
           </div>
-          ${(state.paymentMethods || []).length > 1 ? `<button data-del-pm="${idx}" class="btn-del-pm text-rose-600 hover:text-rose-800 font-bold">Eliminar</button>` : ''}
-        </div>
-      `).join('');
-      document.querySelectorAll('.btn-del-pm').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.paymentMethods.splice(Number(btn.dataset.delPm), 1);
-          saveState();
-          populatePaymentMethodsUI();
-          renderAdmin();
+        `).join('');
+        admSellersListEl.querySelectorAll('.btn-del-seller').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.sellers.splice(Number(btn.dataset.delSeller), 1);
+            saveState();
+            populateSellersSelects();
+            renderAdmin();
+          });
         });
-      });
+      }
+
+      // Render Métodos de Pago (solo si el bloque existe en el DOM)
+      const admMethodsListEl = document.getElementById('admin-methods-list');
+      if (admMethodsListEl) {
+        admMethodsListEl.innerHTML = (state.paymentMethods || []).map((pm, idx) => `
+          <div class="flex items-center justify-between p-2 bg-slate-50 rounded-xl border border-slate-100">
+            <div>
+              <span class="font-semibold text-slate-800">${pm.name}</span>
+              <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${pm.currency === 'BS' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}">${pm.currency === 'BS' ? 'VES Bs.' : 'USD $'}</span>
+            </div>
+            ${(state.paymentMethods || []).length > 1 ? `<button data-del-pm="${idx}" class="btn-del-pm text-rose-600 hover:text-rose-800 font-bold">Eliminar</button>` : ''}
+          </div>
+        `).join('');
+        admMethodsListEl.querySelectorAll('.btn-del-pm').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.paymentMethods.splice(Number(btn.dataset.delPm), 1);
+            saveState();
+            populatePaymentMethodsUI();
+            renderAdmin();
+          });
+        });
+      }
 
       // Render Gestión de Licencias de Usuario
       const licList = state.licenses || [];
@@ -5588,7 +5601,7 @@
       }
     });
 
-    document.getElementById('btn-admin-save-usd-disc').addEventListener('click', () => {
+    document.getElementById('btn-admin-save-usd-disc')?.addEventListener('click', () => {
       state.settings.usdCashDiscountPct = Number(document.getElementById('admin-usd-discount-pct').value) || 0;
       saveState();
       renderAdmin();
@@ -5597,7 +5610,7 @@
         : 'Descuento automático en Efectivo USD desactivado');
     });
 
-    document.getElementById('btn-admin-add-seller').addEventListener('click', () => {
+    document.getElementById('btn-admin-add-seller')?.addEventListener('click', () => {
       const name = document.getElementById('admin-new-seller').value.trim();
       if (!name) return;
       state.sellers = state.sellers || [];
@@ -5609,7 +5622,7 @@
       showToast(`Vendedor "${name}" agregado`);
     });
 
-    document.getElementById('btn-admin-add-method').addEventListener('click', () => {
+    document.getElementById('btn-admin-add-method')?.addEventListener('click', () => {
       const name = document.getElementById('admin-new-method-name').value.trim();
       const currency = document.getElementById('admin-new-method-cur').value;
       if (!name) return;
@@ -6915,8 +6928,6 @@
         'insp-fiscal-url': 'btn-insp-save-fiscal',
         'insp-fiscal-token': 'btn-insp-save-fiscal',
         'inv-new-cat-name': 'btn-inv-add-cat',
-        'admin-new-seller': 'btn-admin-add-seller',
-        'admin-new-method-name': 'btn-admin-add-method',
         'adm-cfg-user': 'btn-adm-cfg-save',
         'adm-cfg-email': 'btn-adm-cfg-save',
         'adm-cfg-new-pass': 'btn-adm-cfg-save'
