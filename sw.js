@@ -56,6 +56,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (reqUrl.origin !== self.location.origin) return;
+  // Nunca interceptar verificacion Android (.well-known) ni descargas de APK
+  if (reqUrl.pathname.startsWith('/.well-known/') || reqUrl.pathname.endsWith('.apk')) return;
 
   // Network-first para HTML y manifest.json (evita caché vieja al instalar/actualizar)
   const isNavOrManifest =

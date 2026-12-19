@@ -689,3 +689,14 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - js/excel-inventario.js
 - js/diagnostico-sintaxis.js
 - LEEME_ESTRUCTURA.txt
+
+
+=== INTEGRACION APK ANDROID (v10.1.0) ===
+- .well-known/assetlinks.json: Archivo REAL de verificacion Digital Asset Links para com.ctksistech.www.twa
+  (SHA-256: 17:3C:49:C9:0D:5C:AA:14:FE:2E:01:A8:14:C0:42:7D:31:34:0B:E8:D7:1B:30:26:A7:A3:CF:B1:E0:DE:33:4D).
+  Con este archivo desplegado en Vercel + vercel.json, Android oculta la barra https:// de arriba.
+- CTK.Cobros.apk (2.24 MB): APK compilada incluida directamente en la raiz del proyecto para descarga directa
+  en https://www.ctksistech.com/CTK.Cobros.apk (y tambien compatible con GitHub Releases).
+- sw.js: Actualizado para no interceptar /.well-known/ ni archivos .apk (siempre directos de red).
+- SEGURIDAD: signing.keystore y signing-key-info.txt NO se incluyen en este ZIP ni deben subirse a GitHub.
+  CTK Cobros.aab tampoco se incluye porque solo se usa para publicar en Google Play Console.
