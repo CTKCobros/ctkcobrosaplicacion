@@ -66,6 +66,29 @@
       return candidate;
     }
 
+    function arrayBufferToBase64(buf) {
+      const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+      let binary = '';
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    function utf8ToBase64(str) {
+      try {
+        return btoa(unescape(encodeURIComponent(str)));
+      } catch (_) {
+        const enc = new TextEncoder().encode(str);
+        return arrayBufferToBase64(enc);
+      }
+    }
+
+    function hasDesktopApi() {
+      return Boolean(window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_download_file === 'function');
+    }
+
     function downloadCsvFallback(filename, headers, rows) {
       const esc = (v) => {
         const s = String(v === undefined || v === null ? '' : v);
@@ -74,7 +97,19 @@
       const lines = [headers.map(esc).join(',')];
       rows.forEach(r => lines.push(headers.map(h => esc(r[h])).join(',')));
       // BOM UTF-8 para que Microsoft Excel abra acentos y ñ correctamente
-      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const csvText = '\uFEFF' + lines.join('\r\n');
+      const csvName = filename.replace(/\.xlsx$/i, '.csv');
+      if (hasDesktopApi()) {
+        window.pywebview.api.save_download_file(csvName, utf8ToBase64(csvText))
+          .then((res) => {
+            if (res && res.ok && typeof showToast === 'function') {
+              showToast(`Plantilla CSV guardada en Descargas: ${csvName}`);
+            }
+          })
+          .catch(() => {});
+        return true;
+      }
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -91,6 +126,26 @@
     }
 
     function downloadWorkbookReliable(wb, filename) {
+      // 0) Si corre dentro del ejecutable Windows (.exe), guardar directo por puente nativo Python
+      if (hasDesktopApi()) {
+        try {
+          const b64Native = XLSX.write(wb, { bookType: 'xlsx', type: 'base64', compression: true });
+          window.pywebview.api.save_download_file(filename, b64Native)
+            .then((res) => {
+              if (res && res.ok) {
+                if (typeof showToast === 'function') showToast(`Archivo guardado en Descargas y en CTKCobros: ${filename}`);
+              } else if (typeof showToast === 'function') {
+                showToast('No se pudo guardar la plantilla en disco', 'warn');
+              }
+            })
+            .catch(() => {
+              if (typeof showToast === 'function') showToast('Error al guardar archivo desde el ejecutable', 'error');
+            });
+          return true;
+        } catch (natErr) {
+          console.warn('Native desktop save fallback a Blob:', natErr);
+        }
+      }
       // 1) Blob + <a download> (PC Chrome/Edge, Android, Safari moderno)
       try {
         const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true });
@@ -388,6 +443,22 @@
           renderInventory();
           if (typeof renderAdmin === 'function' && activeTab === 'admin') renderAdmin();
           if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
+          if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_inventory_backup === 'function') {
+            try {
+              const b64File = arrayBufferToBase64(ev.target.result);
+              const prodJson = JSON.stringify(targetWs.products || []);
+              const label = `Importación ${file.name} (${added} nuevos, ${updated} actualizados)`;
+              window.pywebview.api.save_inventory_backup(file.name, b64File, prodJson, label)
+                .then((res) => {
+                  if (res && res.ok && typeof showToast === 'function') {
+                    showToast(`Respaldo físico creado en CTKCobros/${res.dayFolder}`);
+                  }
+                })
+                .catch(() => {});
+            } catch (bkErr) {
+              console.warn('No se pudo crear respaldo físico:', bkErr);
+            }
+          }
           fileInput.value = '';
           showToast(`Excel anexado a ${target.ownerKey}: ${added} nuevos, ${updated} actualizados`);
         } catch (err) {

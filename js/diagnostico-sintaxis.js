@@ -5,7 +5,7 @@
 // Licencia vencida, Productos unificado, PWA y Caché.
 // =========================================================================
 (function () {
-  const DIAG_VERSION = 'v10.0';
+  const DIAG_VERSION = 'v10.0.1';
   const runtimeErrors = [];
 
   window.addEventListener('error', (ev) => {

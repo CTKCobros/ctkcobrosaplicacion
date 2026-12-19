@@ -1523,7 +1523,11 @@
         document.getElementById('prod-id').value = p.id;
         document.getElementById('prod-sku').value = p.sku;
         populateCategorySelect(p.category);
-        document.getElementById('prod-name').value = p.name;
+        document.getElementById('prod-name').value = p.name || '';
+        const bEl = document.getElementById('prod-brand');
+        const mEl = document.getElementById('prod-model');
+        if (bEl) bEl.value = p.brand || '';
+        if (mEl) mEl.value = p.model || '';
         document.getElementById('prod-cost').value = p.costUsd;
         document.getElementById('prod-price').value = p.priceUsd;
         document.getElementById('prod-stock').value = p.stock;
@@ -1531,9 +1535,18 @@
       } else {
         document.getElementById('modal-prod-title').textContent = 'Nuevo Producto';
         document.getElementById('prod-id').value = '';
-        document.getElementById('prod-sku').value = '759' + Math.floor(1000 + Math.random() * 9000);
+        document.getElementById('prod-sku').value = '';
+        const bEl = document.getElementById('prod-brand');
+        const mEl = document.getElementById('prod-model');
+        if (bEl) bEl.value = '';
+        if (mEl) mEl.value = '';
+        setTimeout(() => {
+          const skuIn = document.getElementById('prod-sku');
+          if (skuIn) skuIn.focus();
+        }, 80);
       }
       document.getElementById('modal-product').classList.replace('hidden', 'flex');
+      if (typeof updateProdScanInfo === 'function') setTimeout(updateProdScanInfo, 30);
     }
 
     // =========================================================================
@@ -2722,6 +2735,8 @@
         sku: document.getElementById('prod-sku').value.trim(),
         category: document.getElementById('prod-cat').value.trim(),
         name: document.getElementById('prod-name').value.trim(),
+        brand: (document.getElementById('prod-brand')?.value || '').trim(),
+        model: (document.getElementById('prod-model')?.value || '').trim(),
         costUsd: Number(document.getElementById('prod-cost').value),
         priceUsd: Number(document.getElementById('prod-price').value),
         stock: Number(document.getElementById('prod-stock').value),
@@ -3052,14 +3067,17 @@
       }
 
       if (scannerTarget === 'product-sku') {
-        document.getElementById('prod-sku').value = raw;
-        if (prod && !document.getElementById('prod-name').value.trim()) {
-          document.getElementById('prod-name').value = prod.name;
-        }
-        updateProdScanInfo();
-        showToast(prod ? `Código: ${raw} • ${prod.name}` : `Código capturado: ${raw}`);
         stopScanner();
         document.getElementById('modal-scanner').classList.replace('flex', 'hidden');
+        if (typeof autofillProductByBarcode === 'function') {
+          autofillProductByBarcode(raw, { focusCost: true, showFeedback: true });
+        } else {
+          document.getElementById('prod-sku').value = raw;
+          if (prod && !document.getElementById('prod-name').value.trim()) {
+            document.getElementById('prod-name').value = prod.name;
+          }
+          updateProdScanInfo();
+        }
         return;
       }
 
@@ -3123,24 +3141,175 @@
 
     document.getElementById('btn-open-scanner').addEventListener('click', () => launchScanner('pos'));
     document.getElementById('btn-scan-inv-search').addEventListener('click', () => launchScanner('inventory-search'));
-    function updateProdScanInfo() {
-      const skuVal = (document.getElementById('prod-sku').value || '').trim();
-      const nameVal = (document.getElementById('prod-name').value || '').trim();
+    // =========================================================================
+    // AUTOCOMPLETADO POR CÓDIGO DE BARRAS (LOCAL + OPEN FOOD/PRODUCTS/BEAUTY)
+    // =========================================================================
+    const __barcodeLookupCache = Object.create(null);
+
+    function setProdScanStatus(code, text, tone = 'blue') {
       const box = document.getElementById('prod-sku-scan-info');
-      if (!box) return;
-      if (!skuVal) {
+      const codeLbl = document.getElementById('prod-scan-code-lbl');
+      const nameLbl = document.getElementById('prod-scan-name-lbl');
+      if (!box || !codeLbl || !nameLbl) return;
+      if (!code) {
         box.classList.add('hidden');
         return;
       }
+      const toneMap = {
+        blue: 'px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-xs flex items-center justify-between gap-2',
+        emerald: 'px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs flex items-center justify-between gap-2',
+        amber: 'px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-xs flex items-center justify-between gap-2',
+      };
+      box.className = toneMap[tone] || toneMap.blue;
+      codeLbl.textContent = 'Código: ' + code;
+      nameLbl.textContent = text;
+    }
+
+    async function fetchOpenFactsProduct(url) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4500);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal, headers: { 'Accept': 'application/json' } });
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (!data || data.status !== 1 || !data.product) return null;
+        const p = data.product;
+        const name = String(p.product_name_es || p.product_name || p.generic_name_es || p.generic_name || '').trim();
+        const brand = String(p.brands || '').split(',')[0].trim();
+        const model = String(p.quantity || p.generic_name_es || p.generic_name || '').trim();
+        if (!name && !brand) return null;
+        const cleanModel = (model && model.toLowerCase() !== name.toLowerCase()) ? model : '';
+        return { source: 'online', name: name || brand, brand, model: cleanModel };
+      } catch (_) {
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function lookupBarcodeProduct(rawCode) {
+      const code = String(rawCode || '').trim();
+      if (!code) return null;
+
+      // 1) Buscar primero en inventario local
+      const localMatch = state.products.find(p => (p.sku || '').toLowerCase() === code.toLowerCase());
+      if (localMatch) {
+        return {
+          source: 'local',
+          name: localMatch.name || '',
+          brand: localMatch.brand || '',
+          model: localMatch.model || '',
+          costUsd: localMatch.costUsd,
+          priceUsd: localMatch.priceUsd,
+          minStock: localMatch.minStock,
+          category: localMatch.category
+        };
+      }
+
+      // 2) Caché en memoria de la sesión
+      if (__barcodeLookupCache[code] !== undefined) return __barcodeLookupCache[code];
+
+      // 3) Si es un código de barras numérico (EAN-8, UPC-A, EAN-13, etc.), consultar catálogos públicos
+      if (!/^\d{6,14}$/.test(code)) return null;
+
+      const fields = 'product_name,product_name_es,brands,quantity,generic_name,generic_name_es';
+      const endpoints = [
+        `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`,
+        `https://world.openproductsfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`,
+        `https://world.openbeautyfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=${fields}`,
+      ];
+      for (const ep of endpoints) {
+        const hit = await fetchOpenFactsProduct(ep);
+        if (hit) {
+          __barcodeLookupCache[code] = hit;
+          return hit;
+        }
+      }
+      __barcodeLookupCache[code] = null;
+      return null;
+    }
+
+    async function autofillProductByBarcode(rawCode, opts = {}) {
+      const { focusCost = true, showFeedback = true } = opts;
+      const code = String(rawCode || '').trim();
+      const skuEl = document.getElementById('prod-sku');
+      const nameEl = document.getElementById('prod-name');
+      const brandEl = document.getElementById('prod-brand');
+      const modelEl = document.getElementById('prod-model');
+      const costEl = document.getElementById('prod-cost');
+      const priceEl = document.getElementById('prod-price');
+      const minEl = document.getElementById('prod-min');
+      if (!code || !skuEl || !nameEl) return;
+
+      skuEl.value = code;
+      setProdScanStatus(code, 'Buscando nombre, marca y modelo...', 'blue');
+
+      const info = await lookupBarcodeProduct(code);
+      if (skuEl.value.trim() !== code) return;
+
+      if (info) {
+        if (info.name) nameEl.value = info.name;
+        if (brandEl && info.brand) brandEl.value = info.brand;
+        if (modelEl && info.model) modelEl.value = info.model;
+        if (info.source === 'local') {
+          if (costEl && !costEl.value && info.costUsd != null) costEl.value = info.costUsd;
+          if (priceEl && !priceEl.value && info.priceUsd != null) priceEl.value = info.priceUsd;
+          if (minEl && info.minStock != null) minEl.value = info.minStock;
+          setProdScanStatus(code, `Ya registrado: ${info.name}`, 'emerald');
+          if (showFeedback) showToast(`Producto encontrado en tu inventario: ${info.name}`);
+        } else {
+          const extra = [info.brand, info.model].filter(Boolean).join(' • ');
+          setProdScanStatus(code, `Encontrado: ${info.name}${extra ? ' (' + extra + ')' : ''}`, 'emerald');
+          if (showFeedback) showToast(`¡Listo! Solo pon costo y cantidad (${info.name})`);
+        }
+        if (focusCost && costEl) {
+          setTimeout(() => { costEl.focus(); costEl.select?.(); }, 80);
+        }
+      } else {
+        setProdScanStatus(code, 'No encontrado en catálogo público — escríbelo una vez y queda guardado', 'amber');
+        if (showFeedback) showToast(`Código ${code} no está en catálogo público. Escribe el nombre una vez.`, 'warn');
+        if (!nameEl.value.trim()) {
+          setTimeout(() => nameEl.focus(), 80);
+        }
+      }
+    }
+    window.autofillProductByBarcode = autofillProductByBarcode;
+
+    function updateProdScanInfo() {
+      const skuVal = (document.getElementById('prod-sku').value || '').trim();
+      const nameVal = (document.getElementById('prod-name').value || '').trim();
+      if (!skuVal) {
+        setProdScanStatus('', '');
+        return;
+      }
       const match = state.products.find(p => (p.sku || '').toLowerCase() === skuVal.toLowerCase());
-      box.classList.remove('hidden');
-      document.getElementById('prod-scan-code-lbl').textContent = 'Código: ' + skuVal;
-      document.getElementById('prod-scan-name-lbl').textContent = nameVal
-        ? 'Producto: ' + nameVal
-        : (match ? 'Registrado: ' + match.name : 'Nuevo producto (escribe el nombre)');
+      setProdScanStatus(
+        skuVal,
+        nameVal
+          ? 'Producto: ' + nameVal
+          : (match ? 'Registrado: ' + match.name : 'Presiona Enter o la lupa para buscar en catálogo'),
+        match ? 'emerald' : 'blue'
+      );
     }
     document.getElementById('prod-sku').addEventListener('input', updateProdScanInfo);
     document.getElementById('prod-name').addEventListener('input', updateProdScanInfo);
+    document.getElementById('prod-sku').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        const code = (e.target.value || '').trim();
+        if (code) autofillProductByBarcode(code, { focusCost: true, showFeedback: true });
+      }
+    });
+    document.getElementById('btn-lookup-prod-sku')?.addEventListener('click', () => {
+      const code = (document.getElementById('prod-sku').value || '').trim();
+      if (!code) {
+        showToast('Escanea o escribe primero un código de barras', 'warn');
+        document.getElementById('prod-sku').focus();
+        return;
+      }
+      autofillProductByBarcode(code, { focusCost: true, showFeedback: true });
+    });
     document.getElementById('inv-quick-add-btn')?.addEventListener('click', () => {
       if (!isAdminOrSupervisor()) {
         showToast('Solo el Supervisor o Administrador puede agregar productos', 'warn');
@@ -7088,10 +7257,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.0)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.0.1)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.0';
+      const LOCAL_VER = 'v10.0.1';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
