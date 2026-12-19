@@ -484,6 +484,20 @@
 
     <!-- ==================== VISTA INICIAL (LIMPIA, MODERNA, SIN DUPLICADOS) ==================== -->
     <section id="view-home" class="tab-view relative overflow-hidden min-h-[70vh] bg-gradient-to-br from-white via-[#f7faff] to-[#edf4ff] rounded-3xl border border-blue-100/90 shadow-sm flex flex-col justify-between p-4 sm:p-8 pb-24 sm:pb-8">
+      <div id="supervisor-active-banner" class="hidden relative z-10 w-full max-w-2xl mx-auto mb-3 rounded-2xl bg-gradient-to-r from-[#0f2557] to-[#1e3a8a] text-white px-4 py-3 shadow-md border border-blue-400/30 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-400/25 border border-indigo-300/40 flex items-center justify-center shrink-0">
+            <i data-lucide="user-check" class="w-5 h-5 text-indigo-200"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold tracking-tight text-white truncate">Modo Supervisor Activo</div>
+            <div id="supervisor-active-banner-name" class="text-[11px] text-blue-200 truncate">Supervisor / Coordinador</div>
+          </div>
+        </div>
+        <button id="btn-supervisor-lock" type="button" class="px-3.5 py-2 bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold rounded-xl shadow-sm transition shrink-0">
+          Cerrar Sesión Supervisor
+        </button>
+      </div>
       <!-- Marca de agua ultra sutil en esquina -->
       <div aria-hidden="true" class="pointer-events-none select-none absolute -bottom-10 -right-10 text-7xl sm:text-9xl font-black tracking-tighter text-blue-900/[0.03] -rotate-12">
         CTK

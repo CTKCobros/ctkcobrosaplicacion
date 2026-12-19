@@ -246,3 +246,19 @@ Archivos a reemplazar en GitHub para v61:
 - sw.js
 - js/diagnostico-sintaxis.js
 - LEEME_ESTRUCTURA.txt
+
+
+=========================================================================
+ACTUALIZACION v62 (19/12/2026)
+=========================================================================
+1. Apartado para cerrar sesion de Supervisor (index.html, js/app.js):
+   - Cuando el modo Supervisor esta activo, aparece el banner 'Modo Supervisor Activo' en la pantalla de inicio con el boton 'Cerrar Sesion Supervisor' (estilo similar a 'Bloquear Panel' de Administracion).
+   - En el menu lateral, 'Entrar como Supervisor' cambia automaticamente a 'Cerrar Sesion Supervisor'.
+   - Al cerrar sesion de Supervisor (closeSupervisorSession), vuelve al modo normal del usuario/cajero sin cerrar la sesion completa de la tienda.
+
+Archivos a reemplazar en GitHub para v62:
+- index.html
+- js/app.js
+- sw.js
+- js/diagnostico-sintaxis.js
+- LEEME_ESTRUCTURA.txt
