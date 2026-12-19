@@ -1,7 +1,7 @@
 [Setup]
 AppId={{8D6E4A21-6C74-4E88-9F3B-4A1E9C202601}}
 AppName=CTK Cobros
-AppVersion=2.8
+AppVersion=71
 AppPublisher=CTK Cobros - ctksistech.com
 AppPublisherURL=https://ctksistech.com
 AppSupportURL=https://ctksistech.com
@@ -21,6 +21,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 PrivilegesRequired=admin
+CloseApplications=yes
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"

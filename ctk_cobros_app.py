@@ -1,13 +1,138 @@
+import ctypes
 import functools
 import http.server
+import json
 import os
+import re
 import shutil
 import socket
 import socketserver
 import subprocess
 import sys
+import tempfile
 import threading
+import urllib.request
 import webbrowser
+
+APP_VERSION = "v71"
+GITHUB_REPO = "CTKCobros/ctkcobrosaplicacion"
+UPDATE_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+
+
+def parse_version_tuple(tag: str) -> tuple:
+    nums = [int(n) for n in re.findall(r"\d+", str(tag or ""))]
+    return tuple(nums) if nums else (0,)
+
+
+def is_newer_version(remote_tag: str, local_tag: str) -> bool:
+    return parse_version_tuple(remote_tag) > parse_version_tuple(local_tag)
+
+
+def show_windows_confirm(title: str, message: str) -> bool:
+    if sys.platform != "win32":
+        return False
+    try:
+        # MB_YESNO (0x4) | MB_ICONINFORMATION (0x40) | MB_TOPMOST (0x40000)
+        res = ctypes.windll.user32.MessageBoxW(0, message, title, 0x00000004 | 0x00000040 | 0x00040000)
+        return res == 6  # IDYES
+    except Exception:
+        return False
+
+
+def show_windows_info(title: str, message: str) -> None:
+    if sys.platform != "win32":
+        return
+    try:
+        ctypes.windll.user32.MessageBoxW(0, message, title, 0x00000000 | 0x00000040 | 0x00040000)
+    except Exception:
+        pass
+
+
+def download_and_launch_installer(download_url: str, asset_name: str, fallback_page: str) -> None:
+    try:
+        upd_dir = os.path.join(tempfile.gettempdir(), "CTK_Cobros_Update")
+        os.makedirs(upd_dir, exist_ok=True)
+        dest_path = os.path.join(upd_dir, asset_name or "CTK_Cobros_Instalador.exe")
+        req = urllib.request.Request(
+            download_url,
+            headers={"User-Agent": f"CTK-Cobros-Updater/{APP_VERSION}"},
+        )
+        with urllib.request.urlopen(req, timeout=60) as resp, open(dest_path, "wb") as out:
+            shutil.copyfileobj(resp, out)
+        if os.path.isfile(dest_path) and os.path.getsize(dest_path) > 100000:
+            if sys.platform == "win32":
+                try:
+                    os.startfile(dest_path)
+                except OSError:
+                    subprocess.Popen([dest_path])
+            os._exit(0)
+    except Exception:
+        pass
+    try:
+        webbrowser.open(fallback_page or download_url)
+    except Exception:
+        pass
+
+
+def check_for_updates_worker() -> None:
+    try:
+        req = urllib.request.Request(
+            UPDATE_API_URL,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "User-Agent": f"CTK-Cobros-Updater/{APP_VERSION}",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        remote_tag = str(data.get("tag_name") or "").strip()
+        if not remote_tag or not is_newer_version(remote_tag, APP_VERSION):
+            return
+
+        release_page = str(data.get("html_url") or f"https://github.com/{GITHUB_REPO}/releases/latest")
+        assets = data.get("assets") or []
+        chosen_url = ""
+        chosen_name = ""
+        for a in assets:
+            name = str(a.get("name") or "")
+            if "instalador" in name.lower() and name.lower().endswith(".exe"):
+                chosen_url = str(a.get("browser_download_url") or "")
+                chosen_name = name
+                break
+        if not chosen_url:
+            for a in assets:
+                name = str(a.get("name") or "")
+                if name.lower().endswith(".exe"):
+                    chosen_url = str(a.get("browser_download_url") or "")
+                    chosen_name = name
+                    break
+
+        msg = (
+            f"¡Hay una nueva actualización de CTK Cobros disponible!\n\n"
+            f"Versión instalada: {APP_VERSION}\n"
+            f"Nueva versión: {remote_tag}\n\n"
+            f"Tus datos locales se conservan.\n"
+            f"¿Deseas descargar y actualizar ahora?"
+        )
+        if show_windows_confirm("Actualización disponible — CTK Cobros", msg):
+            if chosen_url:
+                show_windows_info(
+                    "Descargando actualización",
+                    "Se descargará el nuevo instalador en segundo plano y se abrirá automáticamente.\nPor favor espera unos segundos.",
+                )
+                download_and_launch_installer(chosen_url, chosen_name, release_page)
+            else:
+                webbrowser.open(release_page)
+    except Exception:
+        # Sin conexión o sin release publicado: el sistema abre normal en modo offline
+        pass
+
+
+def start_update_check_async() -> None:
+    if sys.platform != "win32":
+        return
+    t = threading.Thread(target=check_for_updates_worker, daemon=True)
+    t.start()
 
 
 def get_app_dir() -> str:
@@ -127,11 +252,14 @@ def main():
     url = f"http://127.0.0.1:{port}/index.html"
     httpd = start_server(web_dir, port)
 
+    # Verifica en segundo plano si existe una versión más nueva en GitHub Releases
+    start_update_check_async()
+
     try:
         import webview
 
         webview.create_window(
-            "CTK Cobros",
+            f"CTK Cobros ({APP_VERSION})",
             url,
             width=1280,
             height=820,

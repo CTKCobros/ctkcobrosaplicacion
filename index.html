@@ -21,6 +21,7 @@
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>if (typeof XLSX === "undefined") { document.write('<script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>'); }</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -841,10 +842,6 @@
         <div id="inv-excel-user-wrap" class="hidden">
           <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Usuario destino (Inventario Independiente)</label>
           <select id="inv-excel-user" class="w-full px-3 py-2 text-xs bg-blue-50 border border-blue-200 rounded-xl font-semibold text-blue-900"></select>
-        </div>
-        <div>
-          <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Usuario Registrado (Importar / Exportar su Inventario)</label>
-          <select id="admin-excel-user" class="w-full px-3 py-2 text-xs bg-blue-50 border border-blue-200 rounded-xl font-semibold text-blue-900"></select>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
           <div>
@@ -2246,6 +2243,16 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
             </button>
           </div>
         </div>
+        <div class="p-3 bg-blue-50/90 border border-blue-200 rounded-xl space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="admin-excel-user" class="text-[11px] font-bold text-blue-950 uppercase tracking-wide flex items-center gap-1.5">
+              <i data-lucide="users" class="w-3.5 h-3.5 text-blue-700"></i>
+              <span>Seleccionar Usuario Registrado (Importar / Exportar su Inventario)</span>
+            </label>
+            <span id="admin-excel-user-count" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">0 usuarios</span>
+          </div>
+          <select id="admin-excel-user" class="w-full px-3 py-2.5 text-xs bg-white border border-blue-300 rounded-xl font-bold text-slate-900 shadow-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
           <div>
             <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Categoría por defecto</label>
@@ -2370,71 +2377,9 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
         </div>
       </div>
 
-      <!-- Descuento Automático por Pago en Efectivo USD ($) -->
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="font-bold text-slate-800 text-sm">Descuento Automático en Efectivo USD ($)</h3>
-            <p class="text-xs text-slate-500">Se aplica automáticamente al cobrar con Efectivo USD en Caja (del 5% al 75%)</p>
-          </div>
-          <span id="admin-usd-disc-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700">0% (Desactivado)</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="admin-usd-discount-pct" class="px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl">
-            <option value="0">0% (Desactivado)</option>
-            <option value="5">5% de descuento</option>
-            <option value="10">10% de descuento</option>
-            <option value="15">15% de descuento</option>
-            <option value="20">20% de descuento</option>
-            <option value="25">25% de descuento</option>
-            <option value="30">30% de descuento</option>
-            <option value="35">35% de descuento</option>
-            <option value="40">40% de descuento</option>
-            <option value="45">45% de descuento</option>
-            <option value="50">50% de descuento</option>
-            <option value="55">55% de descuento</option>
-            <option value="60">60% de descuento</option>
-            <option value="65">65% de descuento</option>
-            <option value="70">70% de descuento</option>
-            <option value="75">75% de descuento</option>
-          </select>
-          <button id="btn-admin-save-usd-disc" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">
-            Aplicar Descuento USD
-          </button>
-        </div>
-      </div>
-
-      <!-- Gestión de Vendedores y Métodos de Pago -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- Vendedores -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <div>
-            <h3 class="font-bold text-slate-800 text-sm">Gestión de Vendedores</h3>
-            <p class="text-xs text-slate-500">Agrega o elimina los vendedores que aparecen al cobrar</p>
-          </div>
-          <div class="flex gap-2">
-            <input id="admin-new-seller" type="text" placeholder="Nombre completo del vendedor..." class="flex-1 px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
-            <button id="btn-admin-add-seller" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">+ Agregar</button>
-          </div>
-          <div id="admin-sellers-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
-        </div>
-
-        <!-- Métodos de Pago -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <div>
-            <h3 class="font-bold text-slate-800 text-sm">Métodos de Pago del Sistema</h3>
-            <p class="text-xs text-slate-500">Se agregan automáticamente en Caja, Transacciones y Cuadre de Cierre</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <input id="admin-new-method-name" type="text" placeholder="Nombre (Ej. Transferencia Bancamiga)" class="flex-1 min-w-[160px] px-3 py-1.5 text-xs border border-slate-200 rounded-xl" />
-            <select id="admin-new-method-cur" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-xl bg-white font-semibold">
-              <option value="BS">Bolívares (VES Bs.)</option>
-              <option value="USD">Dólares (USD $)</option>
-            </select>
-            <button id="btn-admin-add-method" type="button" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">+ Agregar</button>
-          </div>
-          <div id="admin-methods-list" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
-        </div>
+      <div class="px-4 py-2.5 rounded-2xl border border-blue-200 bg-blue-50/70 text-[11px] font-semibold text-blue-900 flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0"></i>
+        <span>El <b>Descuento Automático USD</b>, la <b>Gestión de Vendedores</b> y los <b>Métodos de Pago</b> se editan de forma independiente dentro de cada usuario en <b>Usuarios Registrados → Editar</b>.</span>
       </div>
 
       <!-- Credenciales del Usuario de Caja y Datos Fiscales (Solo Administrador) -->

@@ -383,3 +383,90 @@ Archivos a reemplazar en GitHub para v68:
   3. js/diagnostico-sintaxis.js
   4. sw.js
   5. LEEME_ESTRUCTURA.txt
+
+
+=============================================================================
+ACTUALIZACION v69 (19/12/2026)
+=============================================================================
+- Ejecutable Windows (.exe) 100% autocontenido (TODOS los archivos del sistema
+  siguen incluidos dentro de CTK_Cobros.exe y CTK_Cobros_Instalador.exe).
+- Auto-actualizador Windows integrado en ctk_cobros_app.py:
+  Al abrir el programa, revisa en segundo plano si existe una version mas
+  nueva en GitHub Releases (CTKCobros/ctkcobrosaplicacion).
+  Si detecta una nueva version (ejemplo: v70), muestra un aviso de Windows:
+  "Hay una nueva actualizacion de CTK Cobros disponible" y permite descargar
+  e instalar automaticamente conservando la carpeta datos_locales.
+  Si no hay internet, abre normalmente en modo offline sin errores.
+- Workflow .github/workflows/build-exe.yml actualizado para leer APP_VERSION
+  desde ctk_cobros_app.py, compilar ambos EXE y publicar automaticamente el
+  GitHub Release correspondiente en cada push a main/master/principal.
+- installer.iss actualizado a AppVersion=69 con CloseApplications=yes.
+- Diagnostico Completo actualizado a v69 y Service Worker a
+  ctk-cobros-modular-v69.
+
+Archivos a reemplazar en GitHub para v69:
+  1. ctk_cobros_app.py
+  2. .github/workflows/build-exe.yml
+  3. installer.iss
+  4. js/diagnostico-sintaxis.js
+  5. sw.js
+  6. LEEME_ESTRUCTURA.txt
+
+Importante para futuras actualizaciones (v70, v71...):
+  Subir siempre APP_VERSION en ctk_cobros_app.py (por ejemplo "v70") para que
+  GitHub Actions publique el nuevo Release y el aviso aparezca en los .exe.
+
+
+=============================================================================
+ACTUALIZACION v70 (19/12/2026)
+=============================================================================
+- Panel Administrador limpiado: se quitaron las 3 tarjetas duplicadas
+  (Descuento Automatico en Efectivo USD, Gestion de Vendedores y Metodos de
+  Pago del Sistema). Ahora se editan de forma independiente por cada usuario
+  desde Usuarios Registrados -> Editar.
+- Selector de usuarios registrados para Importar y Exportar Inventario Excel
+  movido EXCLUSIVAMENTE al bloque del Administrador (#admin-sec-excel),
+  mostrando contador y cantidad de productos por usuario; los usuarios
+  regulares ya no ven esa barra en su vista de Productos.
+- Diseno global sincronizado en todo el sistema (CTK-TIENDA-MASTER):
+  colores, tema, modo claro/oscuro, estilo de barra/menu, paleta, items del
+  menu, iconos, tema de pago y textos globales se propagan a todos los
+  usuarios desde Supabase.
+- APP_VERSION actualizado a v70 (ctk_cobros_app.py) e installer.iss a 70
+  para disparar el Release y auto-actualizador de Windows automaticamente.
+- Diagnostico Completo v70 y Service Worker ctk-cobros-modular-v70.
+
+Archivos a reemplazar en GitHub para v70:
+  1. index.html
+  2. js/app.js
+  3. js/excel-inventario.js
+  4. js/nube-supabase.js
+  5. js/diagnostico-sintaxis.js
+  6. ctk_cobros_app.py
+  7. installer.iss
+  8. sw.js
+  9. LEEME_ESTRUCTURA.txt
+
+
+=============================================================================
+ACTUALIZACION v71 (19/12/2026)
+=============================================================================
+- Plantilla Excel reforzada (js/excel-inventario.js):
+  * Triple metodo de descarga .xlsx: Blob <a download>, XLSX.writeFile() y
+    Data URI base64 para compatibilidad en PC, Android, iPhone Safari y WebView.
+  * Respaldo automatico a CSV UTF-8 (compatible con Excel con acentos y ñ)
+    si SheetJS no carga por falta de internet o bloqueo del CDN.
+  * Deduplicacion y limpieza segura de nombres de categorias (evita errores
+    cuando hay categorias duplicadas o caracteres no validos).
+  * Segundo CDN de respaldo (unpkg.com) si jsdelivr falla en index.html.
+- APP_VERSION actualizado a v71 (ctk_cobros_app.py) e installer.iss a 71.
+- Diagnostico Completo v71 y Service Worker ctk-cobros-modular-v71.
+
+Archivos a reemplazar en GitHub para v71:
+  1. index.html
+  2. js/excel-inventario.js
+  3. js/diagnostico-sintaxis.js
+  4. ctk_cobros_app.py
+  5. installer.iss
+  6. sw.js
+  7. LEEME_ESTRUCTURA.txt
