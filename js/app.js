@@ -7257,10 +7257,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.0.3)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.1.0)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.0.3';
+      const LOCAL_VER = 'v10.1.0';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
@@ -7311,7 +7311,32 @@
           const assets = Array.isArray(data.assets) ? data.assets : [];
           const exeAsset = assets.find(a => /instalador/i.test(a.name || '') && /\.exe$/i.test(a.name || ''))
             || assets.find(a => /\.exe$/i.test(a.name || ''));
-          const apkAsset = assets.find(a => /\.apk$/i.test(a.name || ''));
+          let apkAsset = assets.find(a => /\.apk$/i.test(a.name || ''));
+          let apkTag = apkAsset ? tag : '';
+
+          // Si el último Release solo trae los .exe, buscar la APK más reciente en los últimos 10 Releases
+          if (!apkAsset) {
+            try {
+              const allRes = await fetch(`https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases?per_page=10&_=${Date.now()}`, {
+                cache: 'no-store',
+                headers: { 'Accept': 'application/vnd.github+json' }
+              });
+              if (allRes.ok) {
+                const list = await allRes.json();
+                if (Array.isArray(list)) {
+                  for (const rel of list) {
+                    const relAssets = Array.isArray(rel && rel.assets) ? rel.assets : [];
+                    const found = relAssets.find(a => /\.apk$/i.test(a.name || ''));
+                    if (found) {
+                      apkAsset = found;
+                      apkTag = String(rel.tag_name || '').trim();
+                      break;
+                    }
+                  }
+                }
+              }
+            } catch (_) {}
+          }
 
           if (remoteEl) remoteEl.textContent = tag;
           if (exeBtn) exeBtn.href = (exeAsset && exeAsset.browser_download_url) || data.html_url || RELEASES_PAGE;
@@ -7330,7 +7355,7 @@
           }
           if (apkNote) {
             apkNote.textContent = apkAsset
-              ? `Archivo Android detectado: ${apkAsset.name}`
+              ? `Archivo Android detectado: ${apkAsset.name}${apkTag ? ' (' + apkTag + ')' : ''}`
               : 'Cuando subas un .apk al Release en GitHub, este botón lo descargará directamente.';
           }
         } catch (err) {
