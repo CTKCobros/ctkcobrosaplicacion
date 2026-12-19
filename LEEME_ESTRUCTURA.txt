@@ -496,3 +496,51 @@ Archivos a reemplazar en GitHub para v72:
   6. installer.iss
   7. sw.js
   8. LEEME_ESTRUCTURA.txt
+
+
+=============================================================================
+ACTUALIZACION v73 (19/12/2026)
+=============================================================================
+- Botones renombrados exactamente a "Buscar actualización" en Inicio de Sesion,
+  Perfil de Usuario y dentro del modal #modal-app-updates.
+- Clic reforzado con delegacion global de eventos + onclick directo y
+  classList.remove/add para abrir siempre el modal sin fallos.
+- Consulta sin cache (?_=<timestamp>) a GitHub Releases y aviso inmediato
+  (toast) al presionar "Buscar actualización" dentro del modal.
+- APP_VERSION actualizado a v73 (ctk_cobros_app.py) e installer.iss a 73.
+- Diagnostico Completo v73 y Service Worker ctk-cobros-modular-v73.
+
+Archivos a reemplazar en GitHub para v73:
+  1. index.html
+  2. js/app.js
+  3. js/diagnostico-sintaxis.js
+  4. ctk_cobros_app.py
+  5. installer.iss
+  6. sw.js
+  7. LEEME_ESTRUCTURA.txt
+
+====================================================================
+ACTUALIZACION v10.0 (19/12/2026) — NUEVO REINICIO DE VERSIONADO
+====================================================================
+- Reinicio oficial de numeracion del proyecto en v10.0 (a partir de aqui
+  las siguientes versiones seran v10.1, v10.2, etc.).
+- Botones renombrados exactamente a "Buscar actualización" en:
+  * Esquina superior derecha del inicio de sesion (#btn-login-open-updates)
+  * Perfil de usuario (#btn-prof-open-updates)
+  * Boton de refresco dentro del modal (#btn-upd-refresh)
+- Correccion del clic del boton "Buscar actualización":
+  * Handlers onclick directos + delegacion global de eventos en js/app.js.
+  * Apertura/cierre robusto usando classList (hidden/flex).
+  * Consulta a GitHub Releases sin cache (?_=${Date.now()} + cache: 'no-store').
+  * Deshabilita temporalmente el boton y muestra aviso (toast) inmediato.
+- APP_VERSION actualizado a "v10.0" (ctk_cobros_app.py) e installer.iss a 10.0.
+- Diagnostico Completo v10.0 y Service Worker ctk-cobros-modular-v10.0.
+
+Archivos a reemplazar en GitHub para v10.0:
+- index.html
+- js/app.js
+- js/diagnostico-sintaxis.js
+- sw.js
+- ctk_cobros_app.py
+- installer.iss
+- LEEME_ESTRUCTURA.txt

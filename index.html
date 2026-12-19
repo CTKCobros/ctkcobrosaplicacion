@@ -46,10 +46,9 @@
 
   <!-- ==================== PANTALLA DE INICIO DE SESIÓN ==================== -->
   <div id="login-screen" class="fixed inset-0 bg-slate-950/95 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-    <button id="btn-login-open-updates" type="button" class="fixed top-3 right-3 z-[60] px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md text-[11px] font-bold flex items-center gap-1.5 shadow-lg transition">
-      <i data-lucide="download" class="w-3.5 h-3.5 text-sky-300"></i>
-      <span>Actualizar / App (.exe / .apk)</span>
-      <span class="px-1.5 py-0.5 rounded-full bg-sky-500/80 text-[10px] font-extrabold">v72</span>
+    <button id="btn-login-open-updates" type="button" onclick="window.openAppUpdatesModal && window.openAppUpdatesModal()" class="fixed top-3 right-3 z-[60] px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md text-xs font-bold flex items-center gap-1.5 shadow-lg transition cursor-pointer">
+      <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sky-300"></i>
+      <span>Buscar actualización</span>
     </button>
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
       <div class="p-5 bg-blue-950 text-white text-center space-y-1">
@@ -1234,13 +1233,13 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="font-extrabold text-slate-800 text-sm">Actualizar o Descargar Aplicación</h3>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v72</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v10.0</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">Busca nuevas versiones y descarga el instalador Windows (.exe) o la app Android (.apk)</p>
         </div>
-        <button id="btn-prof-open-updates" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs transition">
+        <button id="btn-prof-open-updates" type="button" onclick="window.openAppUpdatesModal && window.openAppUpdatesModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs transition cursor-pointer">
           <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-          <span>Buscar Actualización / .exe / .apk</span>
+          <span>Buscar actualización</span>
         </button>
       </div>
 
@@ -3563,7 +3562,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
         <div class="grid grid-cols-2 gap-2 text-center">
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             <p class="text-[10px] font-bold uppercase text-slate-400">Versión actual</p>
-            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v72</p>
+            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v10.0</p>
           </div>
           <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
             <p class="text-[10px] font-bold uppercase text-blue-500">Última en GitHub</p>
@@ -3584,9 +3583,9 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
             <i data-lucide="smartphone" class="w-4 h-4"></i>
             <span>Descargar App Android (.apk)</span>
           </a>
-          <button id="btn-upd-refresh" type="button" class="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition">
+          <button id="btn-upd-refresh" type="button" onclick="window.checkGithubLatestRelease && window.checkGithubLatestRelease(true)" class="w-full py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>Buscar actualización ahora</span>
+            <span>Buscar actualización</span>
           </button>
         </div>
         <p id="upd-apk-note" class="text-[10px] text-center text-slate-400">
