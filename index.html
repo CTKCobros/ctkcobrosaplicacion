@@ -84,90 +84,139 @@
       </form>
 
       <!-- Vista 2: Registro con Código del Programador -->
-      <form id="form-register" class="hidden p-5 space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre Completo</label>
-          <input id="reg-name" type="text" required placeholder="Ej. María Pérez" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      <form id="form-register" class="hidden p-5 space-y-4">
+        <!-- Indicador limpio estilo paso a paso (inspirado en Wink POS) -->
+        <div class="flex items-center justify-between gap-1.5 bg-slate-50 border border-slate-200 rounded-2xl p-1.5 text-[11px] font-bold">
+          <button type="button" data-reg-step-pill="1" class="reg-step-pill flex-1 py-1.5 px-2 rounded-xl bg-blue-600 text-white shadow-xs transition">1. Cuenta</button>
+          <button type="button" data-reg-step-pill="2" class="reg-step-pill flex-1 py-1.5 px-2 rounded-xl text-slate-500 transition">2. Supervisor</button>
+          <button type="button" data-reg-step-pill="3" class="reg-step-pill flex-1 py-1.5 px-2 rounded-xl text-slate-500 transition">3. Activar</button>
         </div>
-        <div class="grid grid-cols-2 gap-2">
+
+        <!-- Paso 1: Datos principales y región -->
+        <div id="reg-step-1" class="space-y-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Usuario</label>
-            <input id="reg-user" type="text" required placeholder="Ej. mperez" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <h4 class="text-sm font-extrabold text-slate-900">Crea tu cuenta en segundos</h4>
+            <p class="text-[11px] text-slate-500">Empieza gratis por 5 días con todo incluido.</p>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
-            <div class="relative flex items-center"><input id="reg-pass" type="password" required placeholder="" class="pr-10 w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" /><button type="button" data-toggle-eye="reg-pass" title="Mostrar / ocultar clave" class="absolute right-2.5 text-slate-400 hover:text-blue-600 p-1"><i data-lucide="eye" class="w-4 h-4"></i></button></div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nombre Completo</label>
+            <input id="reg-name" type="text" required placeholder="Ej. María Pérez" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Región / País (Latinoamérica)</label>
-          <select id="reg-country" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
-          <div id="reg-region-preview" class="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1"></div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Correo Gmail (para registro y recuperación)</label>
-          <input id="reg-email" type="email" required placeholder="tucorreo@gmail.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Usuario</label>
+              <input id="reg-user" type="text" required placeholder="Ej. mperez" class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Contraseña</label>
+              <div class="relative flex items-center">
+                <input id="reg-pass" type="password" required placeholder="" class="pr-10 w-full px-3 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                <button type="button" data-toggle-eye="reg-pass" title="Mostrar / ocultar clave" class="absolute right-2.5 text-slate-400 hover:text-blue-600 p-1"><i data-lucide="eye" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700">¿Quieres elegir estos datos como Usuario (Supervisor) o Vendedor?</label>
-            <p class="text-[10px] text-slate-500">El correo Gmail de arriba servirá para recuperar ambos accesos.</p>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Correo Gmail (registro y recuperación)</label>
+            <input id="reg-email" type="email" required placeholder="tucorreo@gmail.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
-          <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Región / País (Latinoamérica)</label>
+            <select id="reg-country" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+            <div id="reg-region-preview" class="mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1"></div>
+            <div id="reg-ve-location-box" class="hidden mt-2.5 p-3 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2">
+              <p class="text-[11px] font-bold text-blue-900">Ubicación en Venezuela</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Estado</label>
+                  <select id="reg-ve-state" class="w-full px-3 py-2 text-xs border border-blue-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Ciudad / Municipio</label>
+                  <select id="reg-ve-city" class="w-full px-3 py-2 text-xs border border-blue-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button id="reg-btn-next-1" type="button" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-xs transition">
+            Siguiente →
+          </button>
+        </div>
+
+        <!-- Paso 2: Rol y acceso de Supervisor -->
+        <div id="reg-step-2" class="hidden space-y-3">
+          <div>
+            <h4 class="text-sm font-extrabold text-slate-900">Configura tu equipo</h4>
+            <p class="text-[11px] text-slate-500">El correo Gmail del paso anterior servirá para recuperar ambos accesos.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
             <label class="cursor-pointer">
               <input type="radio" name="reg-role-mode" value="vendedor" checked class="sr-only peer" />
-              <div class="p-2 rounded-xl border-2 border-slate-200 bg-white text-center text-xs font-bold text-slate-600 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 transition">
+              <div class="p-3 rounded-xl border-2 border-slate-200 bg-white text-center text-xs font-bold text-slate-600 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 transition">
                 Vendedor (Caja)
-                <span class="block text-[10px] font-normal text-slate-500">Inicio normal</span>
+                <span class="block text-[10px] font-normal text-slate-500 mt-0.5">Inicio normal</span>
               </div>
             </label>
             <label class="cursor-pointer">
               <input type="radio" name="reg-role-mode" value="usuario" class="sr-only peer" />
-              <div class="p-2 rounded-xl border-2 border-slate-200 bg-white text-center text-xs font-bold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition">
+              <div class="p-3 rounded-xl border-2 border-slate-200 bg-white text-center text-xs font-bold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition">
                 Usuario (Supervisor)
-                <span class="block text-[10px] font-normal text-slate-500">Entra por Supervisión</span>
+                <span class="block text-[10px] font-normal text-slate-500 mt-0.5">Entra por Supervisión</span>
               </div>
             </label>
           </div>
-          <div id="reg-pair-box" class="pt-2 border-t border-slate-200 space-y-2">
+          <div id="reg-pair-box" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
             <div>
               <p id="reg-pair-title" class="text-xs font-bold text-indigo-800">Datos de inicio del Usuario (Supervisor)</p>
               <p id="reg-pair-subtitle" class="text-[10px] text-slate-500">Este acceso entrará directamente por el apartado de Supervisión</p>
             </div>
             <div>
-              <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Nombre completo (opcional)</label>
-              <input id="reg-pair-name" type="text" placeholder="Ej. Supervisor de Tienda" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label class="block text-[11px] font-semibold text-slate-700 mb-0.5">Nombre completo (opcional)</label>
+              <input id="reg-pair-name" type="text" placeholder="Ej. Supervisor de Tienda" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label id="reg-pair-user-lbl" class="block text-[10px] font-semibold text-slate-600 mb-0.5">Usuario Supervisor</label>
-                <input id="reg-pair-user" type="text" required placeholder="Ej. sup_tienda" class="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <label id="reg-pair-user-lbl" class="block text-[11px] font-semibold text-slate-700 mb-0.5">Usuario Supervisor</label>
+                <input id="reg-pair-user" type="text" required placeholder="Ej. sup_tienda" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
               <div>
-                <label id="reg-pair-pass-lbl" class="block text-[10px] font-semibold text-slate-600 mb-0.5">Clave Supervisor</label>
+                <label id="reg-pair-pass-lbl" class="block text-[11px] font-semibold text-slate-700 mb-0.5">Clave Supervisor</label>
                 <div class="relative flex items-center">
-                  <input id="reg-pair-pass" type="password" required placeholder="" class="pr-9 w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  <input id="reg-pair-pass" type="password" required placeholder="" class="pr-9 w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
                   <button type="button" data-toggle-eye="reg-pair-pass" title="Mostrar / ocultar clave" class="absolute right-2 text-slate-400 hover:text-blue-600 p-0.5"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-        <div id="reg-otp-box" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 space-y-2">
-          <p class="text-[11px] font-semibold text-blue-900">Enviamos un código de 6 dígitos a <strong id="reg-otp-email-lbl"></strong></p>
-          <div class="flex gap-2">
-            <input id="reg-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="" class="flex-1 px-3 py-2 text-sm bg-white border border-blue-300 rounded-xl font-mono font-bold text-center tracking-widest" />
-            <button id="btn-reg-resend-otp" type="button" class="px-2.5 py-2 bg-white border border-blue-300 text-blue-700 text-xs font-bold rounded-xl hover:bg-blue-100">Reenviar</button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="reg-btn-back-2" type="button" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl transition">← Atrás</button>
+            <button id="reg-btn-next-2" type="button" class="py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-xs transition">Siguiente →</button>
           </div>
         </div>
-        <p id="reg-error" class="hidden text-xs font-semibold text-rose-600"></p>
-        <div id="reg-trial-notice" class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 font-semibold">
-          Este es un modo prueba por 5 días gratis al registrarte. Luego podrás activar tu plan: Quincenal, Mensual, Cada 3 meses o Anual.
+
+        <!-- Paso 3: Verificación Gmail y activación de prueba 5 días -->
+        <div id="reg-step-3" class="hidden space-y-3">
+          <div>
+            <h4 class="text-sm font-extrabold text-slate-900">Verifica tu correo y accede</h4>
+            <p class="text-[11px] text-slate-500">Un último paso para activar tu tienda en la nube automáticamente.</p>
+          </div>
+          <div id="reg-trial-notice" class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 font-semibold leading-relaxed">
+            Prueba gratis por <strong>5 días</strong> al registrarte. Incluye sincronización automática en la nube, inventario, caja y contabilidad. Luego podrás activar tu plan: Quincenal, Mensual, Cada 3 meses o Anual.
+          </div>
+          <div id="reg-otp-box" class="hidden p-3.5 rounded-2xl bg-blue-50 border border-blue-200 space-y-2">
+            <p class="text-[11px] font-semibold text-blue-900">Enviamos un código de 6 dígitos a <strong id="reg-otp-email-lbl"></strong></p>
+            <div class="flex gap-2">
+              <input id="reg-otp-input" type="text" inputmode="numeric" maxlength="6" placeholder="" class="flex-1 px-3 py-2 text-sm bg-white border border-blue-300 rounded-xl font-mono font-bold text-center tracking-widest" />
+              <button id="btn-reg-resend-otp" type="button" class="px-3 py-2 bg-white border border-blue-300 text-blue-700 text-xs font-bold rounded-xl hover:bg-blue-100">Reenviar</button>
+            </div>
+          </div>
+          <button id="btn-reg-submit" type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-sm transition">
+            Enviar Código al Gmail y Crear Cuenta
+          </button>
+          <button id="reg-btn-back-3" type="button" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">← Atrás</button>
         </div>
-        <button id="btn-reg-submit" type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition">
-          Enviar Código al Gmail y Crear Cuenta
-        </button>
-        <button type="button" id="btn-back-login-1" class="w-full py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800">
+
+        <p id="reg-error" class="hidden text-xs font-semibold text-rose-600"></p>
+        <button type="button" id="btn-back-login-1" class="w-full py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 border-t border-slate-100 pt-2.5">
           ← Volver a Iniciar Sesión
         </button>
       </form>
@@ -1157,6 +1206,24 @@
           <span class="ctk-sec-pill"><i data-lucide="user-circle" class="w-3.5 h-3.5"></i> Cuenta y Equipo</span>
           <h2 class="font-extrabold text-xl tracking-tight">Mi Perfil y Accesos</h2>
           <p class="text-xs text-slate-300">Administra tus datos personales, licencia activa y accesos independientes de Supervisor y Vendedor.</p>
+        </div>
+      </div>
+
+      <!-- Apariencia: Modo Claro / Modo Oscuro -->
+      <div id="prof-theme-mode-card" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-extrabold text-slate-800 text-sm">Apariencia del Sistema</h3>
+          <p id="prof-theme-active-label" class="text-xs text-slate-500">Elige entre Modo Claro (Wink Limpio) o Modo Oscuro</p>
+        </div>
+        <div class="inline-flex p-1 bg-slate-100 border border-slate-200 rounded-2xl gap-1">
+          <button id="btn-prof-mode-light" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-white text-slate-900 shadow-xs">
+            <i data-lucide="sun" class="w-4 h-4 text-amber-500"></i>
+            <span>Claro</span>
+          </button>
+          <button id="btn-prof-mode-dark" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900">
+            <i data-lucide="moon" class="w-4 h-4 text-indigo-500"></i>
+            <span>Oscuro</span>
+          </button>
         </div>
       </div>
 
@@ -2979,8 +3046,9 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
       </div>
       <div id="receipt-print-area" class="p-5 overflow-y-auto text-xs text-slate-800 space-y-3 bg-white"></div>
       <div class="p-4 pt-2 border-t border-slate-100 space-y-2 no-print bg-white">
-        <button id="btn-share-receipt" type="button" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition">
-          COMPARTIR
+        <button id="btn-share-receipt" type="button" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 transition">
+          <i data-lucide="share-2" class="w-4 h-4"></i>
+          <span>COMPARTIR POR WHATSAPP</span>
         </button>
         <button id="btn-close-receipt-bottom" type="button" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm rounded-xl transition">
           CERRAR
@@ -3089,6 +3157,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
           <button data-calc="." class="calc-btn py-2.5 rounded-xl bg-slate-50 border border-slate-200 hover:bg-slate-100">.</button>
           <button data-calc="=" class="calc-btn py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700">=</button>
         </div>
+        <p class="text-[10px] text-center text-slate-400">Teclado PC activo: 0-9, + - * /, coma/punto, Enter (=), Retroceso, Supr/C, Esc</p>
       </div>
     </div>
   </div>

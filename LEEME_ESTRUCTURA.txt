@@ -314,3 +314,72 @@ Archivos a reemplazar en GitHub para v65:
 - js/diagnostico-sintaxis.js
 - sw.js
 - LEEME_ESTRUCTURA.txt
+
+
+=========================================================================
+ACTUALIZACION v66 (19/12/2026)
+=========================================================================
+1. Registro limpio por pasos estilo Wink POS (index.html, js/app.js):
+   - Se organizo el formulario #form-register en 3 pasos claros con barra superior:
+     * Paso 1: Cuenta (nombre, usuario, clave, Gmail y region/pais).
+     * Paso 2: Supervisor (eleccion de rol y segundo acceso).
+     * Paso 3: Activar (resumen prueba gratis 5 dias, OTP Gmail y crear cuenta).
+   - Mantiene todos los IDs y validaciones originales.
+2. Factura sin QR + compartir ordenado por WhatsApp (js/app.js, index.html):
+   - Se elimino el codigo QR (#receipt-qr-box) del comprobante.
+   - El boton 'COMPARTIR POR WHATSAPP' abre directamente WhatsApp con una factura ordenada (negocio, RIF, #comprobante, fecha, cliente, cajero, tasa, detalle de productos, subtotal, IVA, total USD/Bs y pagos).
+3. Impresion nitida y legible (css/estilos.css):
+   - Se reescribio @media print con texto negro puro (#000000), fondo blanco, sin sombras/blur/opacidad, tipografia monoespaciada en negrita (11px-13px) y ancho optimizado de 74mm para impresoras termicas de 80mm.
+
+Archivos a reemplazar en GitHub para v66:
+- index.html
+- css/estilos.css
+- js/app.js
+- sw.js
+- js/diagnostico-sintaxis.js
+- LEEME_ESTRUCTURA.txt
+
+
+=========================================================================
+ACTUALIZACION v67 (19/12/2026)
+=========================================================================
+1. Estados y ciudades de Venezuela en el registro (index.html, js/app.js):
+   - Al elegir Venezuela (VE) en el Paso 1 del registro, aparecen los selectores de Estado (24 estados + Distrito Capital) y Ciudad / Municipio (incluyendo Guanarito y demas municipios de Portuguesa).
+   - Se guardan en veState y veCity dentro del registro del usuario.
+2. Nuevo tema 'Wink Limpio' (css/estilos.css, js/app.js):
+   - Disponible en DESIGN_THEMES como 'wink'.
+3. Selector Modo Claro / Modo Oscuro en Perfil de Usuario (index.html, js/app.js):
+   - Boton doble Claro / Oscuro dentro de #view-profile que cambia entre Wink Limpio y Oscuro Nocturno y guarda la preferencia.
+
+Archivos a reemplazar en GitHub para v67:
+- index.html
+- css/estilos.css
+- js/app.js
+- sw.js
+- js/diagnostico-sintaxis.js
+- LEEME_ESTRUCTURA.txt
+
+
+=============================================================================
+ACTUALIZACION v68 (19/12/2026)
+=============================================================================
+- Calculadora Rapida con soporte completo de teclado PC (fila superior y
+  teclado numerico): digitos 0-9, operadores + - * / (y tecla X), punto y
+  coma decimal, %, parentesis ( ), Enter / = para calcular, Retroceso para
+  borrar un digito, Supr / C para limpiar y Esc para cerrar.
+- Cierre con tecla Esc ampliado a todos los modales principales (Calculadora,
+  Escaner, Recibo, Tasa, Producto, Pago, Claves de Cierre/Supervisor/Admin,
+  Editar Venta, Instalar App y modales de Administracion).
+- Atajos de productividad PC (sin interferir al escribir en campos):
+  F2 cobrar en POS | F4 o Alt+C calculadora | F8 o Alt+E escaner |
+  / buscar producto | Alt+M abrir/cerrar menu | Alt+1..7 cambiar pestanas.
+- Enter en Actualizar Tasa del Dia aplica la tasa directamente.
+- Diagnostico Completo actualizado a v68 con chequeo de Teclado PC y
+  Calculadora. Service Worker actualizado a ctk-cobros-modular-v68.
+
+Archivos a reemplazar en GitHub para v68:
+  1. index.html
+  2. js/app.js
+  3. js/diagnostico-sintaxis.js
+  4. sw.js
+  5. LEEME_ESTRUCTURA.txt
