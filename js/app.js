@@ -1224,10 +1224,9 @@
         </div>
 
         ${bizOverride ? '' : `
-        <div class="pt-3 border-t border-slate-100 flex flex-col items-center gap-1.5">
-          <div id="receipt-qr-box" class="p-3 bg-white border-2 border-slate-200 rounded-2xl shadow-xs"></div>
-          <p class="text-[10px] text-slate-500 text-center">Escanea el QR para guardar tu factura digital en tu teléfono</p>
-          <p class="text-[10px] font-semibold text-slate-400 text-center">${(state.uiConfig && state.uiConfig.receiptFooter) || '¡Gracias por su compra!'}</p>
+        <div class="pt-3 border-t border-slate-200 flex flex-col items-center gap-1">
+          <p class="text-[11px] font-bold text-slate-800 text-center">${(state.uiConfig && state.uiConfig.receiptFooter) || '¡Gracias por su compra!'}</p>
+          <p class="text-[10px] text-slate-500 text-center">CTK Cobros • Comprobante Digital</p>
         </div>`}
       `;
     }
@@ -1242,14 +1241,33 @@
       const dateStr = d.toLocaleDateString('es-VE') + ' ' + d.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
       const client = sale.client || { name: 'Consumidor Final', doc: 'N/A', phone: 'N/A' };
 
+      const prodLines = (sale.items || []).map(i =>
+        `• ${i.qty} x ${i.name} — ${fmtUsd(Number(i.priceUsd) * Number(i.qty || 1))}`
+      );
+      const payLines = (sale.payments || []).map(p =>
+        `• ${p.method}: ${p.currency === 'Bs' ? fmtBs(p.amount) : fmtUsd(p.amount)}${p.ref ? ' (Ref: ' + p.ref + ')' : ''}`
+      );
       const shareLines = [
-        `FACTURA #${sale.number}${sale.controlNumber ? ' | CTRL: ' + sale.controlNumber : ''}`,
-        `${state.settings.bizName} (${state.settings.bizRif})`,
-        `Fecha: ${dateStr}`,
-        `Tasa BCV: Bs. ${Number(sale.rateBs).toFixed(2)}`,
-        `Cliente: ${client.name} (${client.doc})`,
-        `Productos: ${(sale.items || []).map(i => i.qty + 'x ' + i.name).join(', ')}`,
-        `Total: ${fmtUsd(sale.totalUsd)} / ${fmtBs(sale.totalBs)}`
+        `*${String(state.settings.bizName || 'CTK Cobros').toUpperCase()}*`,
+        `RIF: ${state.settings.bizRif || 'N/A'}`,
+        `━━━━━━━━━━━━━━━━━━`,
+        `📄 *COMPROBANTE #${sale.number}*${sale.controlNumber ? ' | CTRL: ' + sale.controlNumber : ''}`,
+        `📅 Fecha: ${dateStr}`,
+        `👤 Cliente: ${client.name} (${client.doc || 'N/A'})`,
+        `🧑‍💼 Cajero: ${sale.cashier || (state.profile && state.profile.name) || 'Vendedor'}`,
+        `💱 Tasa BCV: Bs. ${Number(sale.rateBs).toFixed(2)}`,
+        `━━━━━━━━━━━━━━━━━━`,
+        `*DETALLE DE PRODUCTOS:*`,
+        ...(prodLines.length ? prodLines : ['• Sin detalle']),
+        `━━━━━━━━━━━━━━━━━━`,
+        `Subtotal: ${fmtUsd(sale.subtotalUsd)}`,
+        ...(sale.discountUsd > 0 ? [`Descuento: -${fmtUsd(sale.discountUsd)}`] : []),
+        `IVA (${state.settings.ivaRate || 0}%): ${fmtUsd(sale.ivaUsd)}`,
+        `*TOTAL USD: ${fmtUsd(sale.totalUsd)}*`,
+        `*TOTAL BS: ${fmtBs(sale.totalBs)}*`,
+        ...(payLines.length ? [`━━━━━━━━━━━━━━━━━━`, `*PAGO:*`, ...payLines] : []),
+        `━━━━━━━━━━━━━━━━━━`,
+        `${(state.uiConfig && state.uiConfig.receiptFooter) || '¡Gracias por su compra!'}`
       ];
       lastReceiptShareText = shareLines.join('\n');
 
@@ -1304,7 +1322,7 @@
         qrPayload = candidateUrl;
       } catch (e) {}
 
-      renderQrInto('receipt-qr-box', qrPayload);
+      // QR eliminado por preferencia del usuario; se prioriza WhatsApp ordenado e impresión nítida.
       lucide.createIcons();
     }
 
@@ -2731,20 +2749,22 @@
       document.getElementById('modal-receipt').classList.replace('flex', 'hidden');
     });
     document.getElementById('btn-share-receipt').addEventListener('click', async () => {
-      if (navigator.share) {
+      if (!lastReceiptShareText) {
+        showToast('No hay factura cargada para compartir', 'warn');
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try { await navigator.clipboard.writeText(lastReceiptShareText); } catch (e) {}
+      }
+      const waUrl = 'https://wa.me/?text=' + encodeURIComponent(lastReceiptShareText);
+      const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+      if (!win && navigator.share) {
         try {
           await navigator.share({ title: state.settings.bizName + ' — Comprobante', text: lastReceiptShareText });
           return;
         } catch (e) {}
       }
-      if (navigator.clipboard) {
-        try {
-          await navigator.clipboard.writeText(lastReceiptShareText);
-          showToast('Comprobante copiado para compartir por WhatsApp');
-          return;
-        } catch (e) {}
-      }
-      showToast('Usa Imprimir o captura el comprobante', 'warn');
+      showToast('Abriendo factura ordenada en WhatsApp');
     });
     document.getElementById('btn-pub-close').addEventListener('click', () => {
       document.getElementById('public-ticket-viewer').classList.replace('flex', 'hidden');
@@ -3690,6 +3710,158 @@
     });
     updateRegRoleModeUI();
 
+    function setRegWizardStep(step) {
+      const s = Math.min(3, Math.max(1, Number(step) || 1));
+      [1, 2, 3].forEach(n => {
+        const panel = document.getElementById('reg-step-' + n);
+        if (panel) panel.classList.toggle('hidden', n !== s);
+      });
+      document.querySelectorAll('.reg-step-pill').forEach(btn => {
+        const n = Number(btn.dataset.regStepPill);
+        if (n === s) {
+          btn.className = 'reg-step-pill flex-1 py-1.5 px-2 rounded-xl bg-blue-600 text-white shadow-xs transition';
+        } else if (n < s) {
+          btn.className = 'reg-step-pill flex-1 py-1.5 px-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 transition';
+        } else {
+          btn.className = 'reg-step-pill flex-1 py-1.5 px-2 rounded-xl text-slate-500 transition';
+        }
+      });
+      const errEl = document.getElementById('reg-error');
+      if (errEl) errEl.classList.add('hidden');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+    window.setRegWizardStep = setRegWizardStep;
+
+    const VE_STATES_CITIES = {
+      'Amazonas': ['Puerto Ayacucho', 'San Fernando de Atabapo', 'Maroa'],
+      'Anzoátegui': ['Barcelona', 'Puerto La Cruz', 'Lechería', 'Guanta', 'El Tigre', 'Anaco', 'Cantaura'],
+      'Apure': ['San Fernando de Apure', 'Guasdualito', 'Elorza', 'Achaguas', 'Biruaca'],
+      'Aragua': ['Maracay', 'Turmero', 'La Victoria', 'Cagua', 'El Limón', 'Villa de Cura', 'Colonia Tovar'],
+      'Barinas': ['Barinas', 'Socopó', 'Santa Bárbara', 'Barinitas', 'Sabaneta', 'Ciudad Bolivia'],
+      'Bolívar': ['Ciudad Bolívar', 'Ciudad Guayana (Puerto Ordaz / San Félix)', 'Upata', 'Caicara del Orinoco', 'Tumeremo'],
+      'Carabobo': ['Valencia', 'Puerto Cabello', 'Guacara', 'Naguanagua', 'San Diego', 'Tocuyito', 'Bejuma'],
+      'Cojedes': ['San Carlos', 'Tinaquillo', 'Tinaco', 'Las Vegas'],
+      'Delta Amacuro': ['Tucupita', 'Pedernales', 'Curiapo'],
+      'Distrito Capital': ['Caracas (Libertador)'],
+      'Falcón': ['Coro', 'Punto Fijo', 'Tucacas', 'Chichiriviche', 'Dabajuro', 'Churuguara'],
+      'Guárico': ['San Juan de los Morros', 'Calabozo', 'Valle de la Pascua', 'Zaraza', 'Altagracia de Orituco'],
+      'La Guaira': ['La Guaira', 'Maiquetía', 'Catia La Mar', 'Macuto', 'Caraballeda'],
+      'Lara': ['Barquisimeto', 'Cabudare', 'Carora', 'El Tocuyo', 'Quíbor', 'Duaca'],
+      'Mérida': ['Mérida', 'El Vigía', 'Ejido', 'Tovar', 'Lagunillas', 'Mucuchíes'],
+      'Miranda': ['Los Teques', 'Guarenas', 'Guatire', 'Charallave', 'Ocumare del Tuy', 'Baruta', 'Chacao', 'Petare', 'Higuerote'],
+      'Monagas': ['Maturín', 'Punta de Mata', 'Caripito', 'Temblador', 'Caripe'],
+      'Nueva Esparta': ['Porlamar', 'Pampatar', 'La Asunción', 'Juan Griego', 'El Valle'],
+      'Portuguesa': ['Guanarito', 'Guanare', 'Acarigua', 'Araure', 'Turén', 'Ospino', 'Biscucuy', 'Agua Blanca', 'Papelón', 'Píritu', 'Boconoíto'],
+      'Sucre': ['Cumaná', 'Carúpano', 'Güiria', 'Cumanacoa', 'Río Caribe'],
+      'Táchira': ['San Cristóbal', 'Táriba', 'Rubio', 'San Antonio del Táchira', 'La Grita', 'Colón'],
+      'Trujillo': ['Valera', 'Trujillo', 'Boconó', 'Sabana de Mendoza', 'Betijoque'],
+      'Yaracuy': ['San Felipe', 'Yaritagua', 'Chivacoa', 'Nirgua', 'Cocorote'],
+      'Zulia': ['Maracaibo', 'San Francisco', 'Cabimas', 'Ciudad Ojeda', 'Machiques', 'Santa Bárbara del Zulia']
+    };
+
+    function syncRegVeCities() {
+      const stSel = document.getElementById('reg-ve-state');
+      const ctSel = document.getElementById('reg-ve-city');
+      if (!stSel || !ctSel) return;
+      const st = stSel.value || 'Portuguesa';
+      const cities = VE_STATES_CITIES[st] || ['Capital'];
+      ctSel.innerHTML = cities.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function syncRegVeLocationVisibility() {
+      const box = document.getElementById('reg-ve-location-box');
+      const ctry = document.getElementById('reg-country');
+      const stSel = document.getElementById('reg-ve-state');
+      if (!box || !ctry) return;
+      const isVe = String(ctry.value || 'VE').toUpperCase() === 'VE';
+      box.classList.toggle('hidden', !isVe);
+      if (isVe && stSel && !stSel.options.length) {
+        const states = Object.keys(VE_STATES_CITIES).sort();
+        stSel.innerHTML = states.map(s => `<option value="${s}"${s === 'Portuguesa' ? ' selected' : ''}>${s}</option>`).join('');
+        syncRegVeCities();
+      }
+    }
+
+    document.getElementById('reg-country')?.addEventListener('change', syncRegVeLocationVisibility);
+    document.getElementById('reg-ve-state')?.addEventListener('change', syncRegVeCities);
+    setTimeout(syncRegVeLocationVisibility, 120);
+
+    function updateProfileColorModeUI() {
+      const curTheme = (state.uiConfig && state.uiConfig.designTheme) || 'modern';
+      const isDark = curTheme === 'dark' || curTheme === 'telegram-dark';
+      const btnL = document.getElementById('btn-prof-mode-light');
+      const btnD = document.getElementById('btn-prof-mode-dark');
+      const lbl = document.getElementById('prof-theme-active-label');
+      if (btnL && btnD) {
+        if (isDark) {
+          btnD.className = 'px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-slate-900 text-white shadow-xs';
+          btnL.className = 'px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900';
+        } else {
+          btnL.className = 'px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-white text-slate-900 shadow-xs';
+          btnD.className = 'px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition text-slate-600 hover:text-slate-900';
+        }
+      }
+      if (lbl) {
+        lbl.textContent = isDark ? 'Activo: Modo Oscuro Nocturno' : `Activo: Modo Claro (${curTheme === 'wink' ? 'Wink Limpio' : curTheme})`;
+      }
+    }
+    window.updateProfileColorModeUI = updateProfileColorModeUI;
+
+    function setProfileColorMode(mode) {
+      state.uiConfig = state.uiConfig || {};
+      state.uiConfig.designTheme = mode === 'dark' ? 'dark' : 'wink';
+      state.uiConfig.colorMode = mode === 'dark' ? 'dark' : 'light';
+      saveState();
+      if (typeof applyDesignTheme === 'function') applyDesignTheme();
+      else {
+        document.body.classList.remove('theme-dark', 'theme-wink', 'theme-telegram-dark', 'theme-telegram', 'theme-emerald', 'theme-amber', 'theme-rose', 'theme-ocean');
+        document.body.classList.add(mode === 'dark' ? 'theme-dark' : 'theme-wink');
+      }
+      updateProfileColorModeUI();
+      showToast(mode === 'dark' ? 'Modo Oscuro activado' : 'Modo Claro (Wink Limpio) activado');
+    }
+
+    document.getElementById('btn-prof-mode-light')?.addEventListener('click', () => setProfileColorMode('light'));
+    document.getElementById('btn-prof-mode-dark')?.addEventListener('click', () => setProfileColorMode('dark'));
+    setTimeout(updateProfileColorModeUI, 200);
+
+    function validateRegStep(step) {
+      const errEl = document.getElementById('reg-error');
+      const showErr = (m) => { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } return false; };
+      if (step === 1) {
+        if (!document.getElementById('reg-name')?.value.trim()) return showErr('Ingresa tu nombre completo.');
+        if (!document.getElementById('reg-user')?.value.trim()) return showErr('Ingresa un nombre de usuario.');
+        if (!document.getElementById('reg-pass')?.value.trim()) return showErr('Ingresa una contraseña.');
+        const em = document.getElementById('reg-email')?.value.trim() || '';
+        if (!em || !em.includes('@')) return showErr('Ingresa un correo Gmail válido.');
+        return true;
+      }
+      if (step === 2) {
+        if (!document.getElementById('reg-pair-user')?.value.trim()) return showErr('Ingresa el usuario del segundo acceso (Supervisor).');
+        if (!document.getElementById('reg-pair-pass')?.value.trim()) return showErr('Ingresa la clave del segundo acceso (Supervisor).');
+        return true;
+      }
+      return true;
+    }
+
+    document.getElementById('reg-btn-next-1')?.addEventListener('click', () => {
+      if (validateRegStep(1)) setRegWizardStep(2);
+    });
+    document.getElementById('reg-btn-back-2')?.addEventListener('click', () => setRegWizardStep(1));
+    document.getElementById('reg-btn-next-2')?.addEventListener('click', () => {
+      if (validateRegStep(2)) setRegWizardStep(3);
+    });
+    document.getElementById('reg-btn-back-3')?.addEventListener('click', () => setRegWizardStep(2));
+    document.querySelectorAll('.reg-step-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = Number(btn.dataset.regStepPill);
+        if (target === 1 || (target === 2 && validateRegStep(1)) || (target === 3 && validateRegStep(1) && validateRegStep(2))) {
+          setRegWizardStep(target);
+        }
+      });
+    });
+    document.getElementById('btn-show-register')?.addEventListener('click', () => { setRegWizardStep(1); syncRegVeLocationVisibility(); });
+
     document.getElementById('form-register').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('reg-name').value.trim();
@@ -3788,6 +3960,8 @@
         trialEndsAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
         storeCode: getUserStoreCode(sellerObj.username),
         countryCode,
+        veState: countryCode === 'VE' ? (document.getElementById('reg-ve-state')?.value || '') : '',
+        veCity: countryCode === 'VE' ? (document.getElementById('reg-ve-city')?.value || '') : '',
         registeredAt: new Date().toISOString(),
         syncedToSupabase: false
       };
@@ -4036,6 +4210,7 @@
     }
 
     const DESIGN_THEMES = [
+      { id: 'wink',      name: 'Wink Limpio',        desc: 'Estilo POS moderno ultra limpio, blanco con acentos azul/esmeralda' },
       { id: 'modern',    name: 'Moderno Suave',      desc: 'Tarjetas redondeadas y sombras suaves' },
       { id: 'dark',      name: 'Oscuro Nocturno',    desc: 'Modo oscuro completo para trabajar de noche' },
       { id: 'ios',       name: 'iOS Glass',          desc: 'Cristal translúcido y bordes suaves Apple' },
@@ -6646,13 +6821,26 @@
     });
 
     (function setupNativeNavigationAndKeyboard() {
+      window.__ctkKeyboardV68Ready = true;
       const CLOSEABLE_MODALS = [
         { id: 'modal-admin-code-confirm', closeId: 'btn-cancel-acc' },
         { id: 'modal-admin-quick-license', closeId: 'btn-cancel-ql' },
+        { id: 'modal-confirm-delete-user', closeId: 'btn-close-del-user-modal' },
+        { id: 'modal-register-user-team', closeId: 'btn-close-user-team' },
         { id: 'modal-admin-inspect-user', closeId: 'btn-back-inspect-user' },
+        { id: 'modal-calc', closeId: 'btn-close-calc' },
+        { id: 'modal-scanner', closeId: 'btn-close-scanner' },
+        { id: 'modal-receipt', closeId: 'btn-close-receipt' },
+        { id: 'modal-rate', closeId: 'btn-cancel-rate' },
+        { id: 'modal-cierre-auth', closeId: 'btn-close-cierre-auth' },
+        { id: 'modal-supervisor-auth', closeId: 'btn-close-sup-auth' },
+        { id: 'modal-admin-auth', closeId: 'btn-close-admin-auth' },
+        { id: 'modal-edit-sale', closeId: 'btn-close-edit-sale' },
+        { id: 'modal-product', closeId: 'btn-close-product' },
+        { id: 'modal-checkout-client', closeId: 'btn-close-pre-client' },
         { id: 'modal-checkout', closeId: 'btn-close-checkout' },
-        { id: 'modal-activate-premium', closeId: 'btn-close-premium-modal' },
-        { id: 'modal-delete-user-countdown', closeId: 'btn-cancel-del-user' }
+        { id: 'modal-install-app', closeId: 'btn-close-install-modal' },
+        { id: 'modal-activate-premium', closeId: 'btn-close-premium-modal' }
       ];
 
       function getTopOpenModal() {
@@ -6719,6 +6907,7 @@
 
       // PC Keyboard: Enter shortcuts for standalone input+button pairs & Escape to close
       const ENTER_MAP = {
+        'quick-rate-input': 'btn-apply-rate',
         'insp-new-cat-name': 'btn-insp-add-cat',
         'insp-new-seller-name': 'btn-insp-add-seller',
         'insp-new-method-name': 'btn-insp-add-method',
@@ -6734,6 +6923,105 @@
       };
 
       document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+        const calcModal = document.getElementById('modal-calc');
+        const calcOpen = calcModal && !calcModal.classList.contains('hidden');
+        const lockOvGlobal = document.getElementById('modal-license-expired-lock');
+        const isLocked = lockOvGlobal && !lockOvGlobal.classList.contains('hidden');
+        const loginElGlobal = document.getElementById('login-screen');
+        const isLoggedInGlobal = !loginElGlobal || loginElGlobal.classList.contains('hidden');
+
+        // 1) Soporte completo de teclado PC dentro de la Calculadora Rápida
+        if (calcOpen && !isLocked && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const k = e.key;
+          if (k === 'Escape') {
+            e.preventDefault();
+            document.getElementById('btn-close-calc')?.click();
+            return;
+          }
+          if (!isTyping) {
+            if (/^[0-9]$/.test(k)) {
+              e.preventDefault();
+              handleCalcKey(k);
+              return;
+            }
+            if (k === '.' || k === ',') {
+              e.preventDefault();
+              handleCalcKey('.');
+              return;
+            }
+            if (k === '+' || k === '-' || k === '*' || k === '/' || k === '%' || k === '(' || k === ')') {
+              e.preventDefault();
+              handleCalcKey(k);
+              return;
+            }
+            if (k === 'x' || k === 'X') {
+              e.preventDefault();
+              handleCalcKey('*');
+              return;
+            }
+            if (k === 'Enter' || k === '=') {
+              e.preventDefault();
+              handleCalcKey('=');
+              return;
+            }
+            if (k === 'Backspace') {
+              e.preventDefault();
+              handleCalcKey('DEL');
+              return;
+            }
+            if (k === 'Delete' || k === 'c' || k === 'C') {
+              e.preventDefault();
+              handleCalcKey('C');
+              return;
+            }
+          }
+        }
+
+        // 2) Atajos rápidos de teclado PC (cuando no se está escribiendo en un campo)
+        if (isLoggedInGlobal && !isLocked && !isTyping) {
+          if (e.key === 'F4' || (e.altKey && (e.key === 'c' || e.key === 'C'))) {
+            e.preventDefault();
+            if (calcOpen) document.getElementById('btn-close-calc')?.click();
+            else openCalcModal();
+            return;
+          }
+          if (e.key === 'F8' || (e.altKey && (e.key === 'e' || e.key === 'E'))) {
+            e.preventDefault();
+            const scanBtn = document.getElementById('btn-open-scanner');
+            if (scanBtn) scanBtn.click();
+            return;
+          }
+          if (e.altKey && (e.key === 'm' || e.key === 'M')) {
+            e.preventDefault();
+            if (isDrawerOpen() && typeof closeDrawer === 'function') closeDrawer();
+            else if (typeof openDrawer === 'function') openDrawer();
+            return;
+          }
+          if (e.altKey && ['1','2','3','4','5','6','7'].includes(e.key) && typeof switchTab === 'function') {
+            const tabOrder = ['home', 'pos', 'inventory', 'transactions', 'accounting', 'profile', 'settings'];
+            const idx = Number(e.key) - 1;
+            if (tabOrder[idx]) {
+              e.preventDefault();
+              if (typeof closeDrawer === 'function') closeDrawer();
+              switchTab(tabOrder[idx]);
+              return;
+            }
+          }
+          if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !calcOpen) {
+            const targetSearch = (typeof activeTab !== 'undefined' && activeTab === 'inventory')
+              ? document.getElementById('inv-search')
+              : document.getElementById('pos-search');
+            if (targetSearch && targetSearch.offsetParent !== null) {
+              e.preventDefault();
+              targetSearch.focus();
+              targetSearch.select?.();
+              return;
+            }
+          }
+        }
+
         if (e.key === 'Escape') {
           const lockOv = document.getElementById('modal-license-expired-lock');
           if (lockOv && !lockOv.classList.contains('hidden')) {
