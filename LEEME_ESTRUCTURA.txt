@@ -470,3 +470,29 @@ Archivos a reemplazar en GitHub para v71:
   5. installer.iss
   6. sw.js
   7. LEEME_ESTRUCTURA.txt
+
+
+=============================================================================
+ACTUALIZACION v72 (19/12/2026)
+=============================================================================
+- Boton "Actualizar / App (.exe / .apk) v72" agregado en la esquina superior
+  derecha del Inicio de Sesion (#login-screen).
+- Tarjeta y boton "Buscar Actualizacion / .exe / .apk" agregado en Perfil de
+  Usuario (#view-profile).
+- Nuevo modal #modal-app-updates conectado en vivo a GitHub Releases:
+  compara version local (v72) vs ultima version publicada y ofrece botones
+  directos para descargar el Instalador Windows (.exe) y la App Android (.apk).
+- pushMasterUsersToSupabase() en js/nube-supabase.js ahora avisa si Supabase
+  devuelve un error HTTP (404/401/403) en lugar de fallar en silencio.
+- APP_VERSION actualizado a v72 (ctk_cobros_app.py) e installer.iss a 72.
+- Diagnostico Completo v72 y Service Worker ctk-cobros-modular-v72.
+
+Archivos a reemplazar en GitHub para v72:
+  1. index.html
+  2. js/app.js
+  3. js/nube-supabase.js
+  4. js/diagnostico-sintaxis.js
+  5. ctk_cobros_app.py
+  6. installer.iss
+  7. sw.js
+  8. LEEME_ESTRUCTURA.txt
