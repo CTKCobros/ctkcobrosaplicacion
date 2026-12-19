@@ -1,7 +1,7 @@
 [Setup]
 AppId={{8D6E4A21-6C74-4E88-9F3B-4A1E9C202601}}
 AppName=CTK Cobros
-AppVersion=10.0
+AppVersion=10.0.1
 AppPublisher=CTK Cobros - ctksistech.com
 AppPublisherURL=https://ctksistech.com
 AppSupportURL=https://ctksistech.com
@@ -32,6 +32,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Dirs]
 Name: "{app}\datos_locales"; Permissions: users-modify; Flags: uninsneveruninstall
 
+[Registry]
+Root: HKCU; Subkey: "Software\CTK Cobros"; ValueType: string; ValueName: "DataDir"; ValueData: "{code:GetDataDir}"; Flags: uninsdeletevalue
+
 [Files]
 Source: "dist\CTK_Cobros.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ctk_cobros.ico"; DestDir: "{app}"; Flags: ignoreversion
@@ -53,3 +56,58 @@ Name: "{autodesktop}\CTK Cobros"; Filename: "{app}\CTK_Cobros.exe"; IconFilename
 
 [Run]
 Filename: "{app}\CTK_Cobros.exe"; Description: "Abrir CTK Cobros ahora"; Flags: nowait postinstall skipifsilent
+
+[Code]
+var
+  DataDirPage: TInputDirWizardPage;
+
+function GetDataDir(Param: string): string;
+begin
+  if DataDirPage <> nil then
+    Result := RemoveBackslashUnlessRoot(DataDirPage.Values[0])
+  else
+    Result := ExpandConstant('{userdocs}\CTKCobros');
+end;
+
+procedure InitializeWizard;
+begin
+  DataDirPage := CreateInputDirPage(
+    wpSelectDir,
+    'Carpeta de Inventarios y Respaldos',
+    '¿Dónde deseas guardar el respaldo físico de tu inventario?',
+    'Selecciona la carpeta principal. Dentro se creará automáticamente una carpeta por cada mes (ej: 2027-01) y, al importar inventarios, una carpeta con la fecha (ej: 01-01-2027).',
+    False,
+    'CTKCobros'
+  );
+  DataDirPage.Add('Ruta de inventarios (carpeta CTKCobros):');
+  DataDirPage.Values[0] := ExpandConstant('{userdocs}\CTKCobros');
+end;
+
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: string): string;
+begin
+  Result := '';
+  if MemoDirInfo <> '' then
+    Result := Result + MemoDirInfo + NewLine + NewLine;
+  Result := Result + 'Carpeta de inventarios físicos (CTKCobros):' + NewLine + Space + GetDataDir('') + NewLine + NewLine;
+  if MemoTasksInfo <> '' then
+    Result := Result + MemoTasksInfo + NewLine;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  DataDir, MonthDir, CfgPath, EscDir, JsonContent: string;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    DataDir := GetDataDir('');
+    MonthDir := AddBackslash(DataDir) + GetDateTimeString('yyyy-mm', '-', ':');
+    ForceDirectories(DataDir);
+    ForceDirectories(MonthDir);
+
+    EscDir := DataDir;
+    StringChangeEx(EscDir, '\', '\\', True);
+    JsonContent := '{' + #13#10 + '  "data_dir": "' + EscDir + '"' + #13#10 + '}';
+    CfgPath := ExpandConstant('{app}\config_rutas.json');
+    SaveStringToFile(CfgPath, JsonContent, False);
+  end;
+end;

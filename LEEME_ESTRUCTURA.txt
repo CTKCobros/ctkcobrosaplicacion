@@ -544,3 +544,59 @@ Archivos a reemplazar en GitHub para v10.0:
 - ctk_cobros_app.py
 - installer.iss
 - LEEME_ESTRUCTURA.txt
+
+====================================================================
+ACTUALIZACION v10.1 (19/12/2026) — ESCANER INTELIGENTE DE PRODUCTOS
+====================================================================
+- Campos nuevos en Nuevo/Editar Producto (#modal-product):
+  * Marca (#prod-brand)
+  * Modelo / Presentación (#prod-model)
+  Ambos se guardan en cada producto y se sincronizan con Supabase.
+- Autocompletado automático al escanear con pistola USB o cámara:
+  * Busca primero en inventario local (state.products).
+  * Si no existe localmente, consulta en línea catálogos públicos y
+    gratuitos (Open Food Facts, Open Products Facts, Open Beauty Facts).
+  * Rellena Nombre, Marca y Modelo automáticamente y salta el cursor
+    directo a Costo ($) para que solo escribas costo y cantidad.
+  * Intercepta Enter en #prod-sku para que la pistola USB nunca envíe
+    el formulario vacío por error.
+  * Nuevo botón lupa (#btn-lookup-prod-sku) junto al código de barras.
+- APP_VERSION actualizado a "v10.1" (ctk_cobros_app.py) e installer.iss a 10.1.
+- Diagnostico Completo v10.1 y Service Worker ctk-cobros-modular-v10.1.
+
+Archivos a reemplazar en GitHub para v10.1:
+- index.html
+- js/app.js
+- js/diagnostico-sintaxis.js
+- sw.js
+- ctk_cobros_app.py
+- installer.iss
+- LEEME_ESTRUCTURA.txt
+
+====================================================================
+ACTUALIZACION v10.0.1 (19/12/2026) — DOBLE RUTA EXE + DESCARGA NATIVA
+====================================================================
+- Descarga de plantilla Excel (.xlsx) y CSV reparada dentro del .exe:
+  * Puente nativo CTKDesktopAPI (window.pywebview.api.save_download_file)
+    que guarda directo en Descargas y en CTKCobros\YYYY-MM\Plantillas\
+    evitando que WebView2 bloquee los enlaces de descarga.
+- Instalador installer.iss con DOS rutas configurables:
+  1) Ruta del programa (por defecto C:\CTK_Cobros).
+  2) Ruta de inventarios fisicos (por defecto Documentos\CTKCobros),
+     guardada en config_rutas.json y en el registro de Windows.
+- Estructura automatica de carpetas fisicas (ademas de la nube Supabase):
+  * CTKCobros\YYYY-MM\             (carpeta de cada mes + inventario_mes_YYYY-MM.json)
+  * CTKCobros\YYYY-MM\DD-MM-YYYY\ (carpeta con la fecha en cada importacion, ej: 01-01-2027)
+    Incluye el Excel/CSV importado, inventario_DD-MM-YYYY.json y resumen_DD-MM-YYYY.txt.
+- Version unificada en v10.0.1 (installer.iss: AppVersion=10.0.1).
+- Incluye todas las mejoras previas (v10.1 escaner con nombre/marca/modelo).
+
+Archivos a reemplazar en GitHub para v10.0.1:
+- index.html
+- js/app.js
+- js/excel-inventario.js
+- js/diagnostico-sintaxis.js
+- sw.js
+- ctk_cobros_app.py
+- installer.iss
+- LEEME_ESTRUCTURA.txt

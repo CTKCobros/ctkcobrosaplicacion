@@ -1,6 +1,8 @@
 import ctypes
 import functools
 import http.server
+import base64
+import datetime
 import json
 import os
 import re
@@ -14,7 +16,7 @@ import threading
 import urllib.request
 import webbrowser
 
-APP_VERSION = "v10.0"
+APP_VERSION = "v10.0.1"
 GITHUB_REPO = "CTKCobros/ctkcobrosaplicacion"
 UPDATE_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 
@@ -244,6 +246,181 @@ def open_in_app_browser(url: str, storage_dir: str) -> bool:
     return False
 
 
+
+def get_inventory_data_dir():
+    """Devuelve la carpeta raíz CTKCobros elegida durante la instalación."""
+    # 1) config_rutas.json escrito por installer.iss
+    try:
+        app_root = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
+        cfg_file = os.path.join(app_root, "config_rutas.json")
+        if os.path.exists(cfg_file):
+            with open(cfg_file, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            d = str(data.get("data_dir") or "").strip()
+            if d:
+                os.makedirs(d, exist_ok=True)
+                return d
+    except Exception:
+        pass
+
+    # 2) Registro de Windows HKCU\Software\CTK Cobros\DataDir
+    if os.name == "nt":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\CTK Cobros") as k:
+                d, _ = winreg.QueryValueEx(k, "DataDir")
+                d = str(d or "").strip()
+                if d:
+                    os.makedirs(d, exist_ok=True)
+                    return d
+        except Exception:
+            pass
+
+    # 3) Por defecto: Documentos\CTKCobros
+    default_dir = os.path.join(os.path.expanduser("~"), "Documents", "CTKCobros")
+    os.makedirs(default_dir, exist_ok=True)
+    return default_dir
+
+
+def get_month_folder(data_dir=None, dt=None):
+    """Devuelve/crea CTKCobros\YYYY-MM."""
+    root = data_dir or get_inventory_data_dir()
+    now = dt or datetime.datetime.now()
+    month_name = now.strftime("%Y-%m")
+    month_dir = os.path.join(root, month_name)
+    os.makedirs(month_dir, exist_ok=True)
+    return month_dir, month_name
+
+
+def sanitize_filename(name):
+    raw = os.path.basename(str(name or "archivo.xlsx")).strip()
+    cleaned = re.sub(r'[<>:"/\\|?*]', "_", raw)
+    return cleaned or "archivo.xlsx"
+
+
+class CTKDesktopAPI:
+    """Puente nativo JS -> Python para descargas y respaldos físicos en CTKCobros."""
+
+    def get_storage_info(self):
+        try:
+            data_dir = get_inventory_data_dir()
+            month_dir, month_name = get_month_folder(data_dir)
+            return {
+                "ok": True,
+                "isDesktop": True,
+                "dataDir": data_dir,
+                "monthDir": month_dir,
+                "monthName": month_name,
+            }
+        except Exception as exc:
+            return {"ok": False, "isDesktop": True, "error": str(exc)}
+
+    def save_download_file(self, filename, base64_data):
+        """Guarda plantillas Excel/CSV directamente en Descargas y en CTKCobros\YYYY-MM\Plantillas."""
+        try:
+            safe_name = sanitize_filename(filename)
+            raw_bytes = base64.b64decode(base64_data)
+
+            data_dir = get_inventory_data_dir()
+            month_dir, _ = get_month_folder(data_dir)
+            tpl_dir = os.path.join(month_dir, "Plantillas")
+            os.makedirs(tpl_dir, exist_ok=True)
+            backup_path = os.path.join(tpl_dir, safe_name)
+            with open(backup_path, "wb") as fh:
+                fh.write(raw_bytes)
+
+            downloads_dir = os.path.join(os.path.expanduser("~"), "Downloads")
+            os.makedirs(downloads_dir, exist_ok=True)
+            dl_path = os.path.join(downloads_dir, safe_name)
+            with open(dl_path, "wb") as fh:
+                fh.write(raw_bytes)
+
+            return {"ok": True, "filename": safe_name, "path": dl_path, "backupPath": backup_path}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def save_inventory_backup(self, filename, base64_data="", products_json="[]", label=""):
+        """Crea CTKCobros\YYYY-MM\DD-MM-YYYY\ y guarda el archivo importado + JSON + resumen."""
+        try:
+            now = datetime.datetime.now()
+            data_dir = get_inventory_data_dir()
+            month_dir, month_name = get_month_folder(data_dir, now)
+            # Windows no permite '/' en nombres de carpeta, usamos DD-MM-YYYY (ej: 01-01-2027)
+            day_folder_name = now.strftime("%d-%m-%Y")
+            day_dir = os.path.join(month_dir, day_folder_name)
+            os.makedirs(day_dir, exist_ok=True)
+
+            saved_files = []
+            if base64_data:
+                safe_name = sanitize_filename(filename or f"importacion_{day_folder_name}.xlsx")
+                dest_file = os.path.join(day_dir, safe_name)
+                with open(dest_file, "wb") as fh:
+                    fh.write(base64.b64decode(base64_data))
+                saved_files.append(dest_file)
+
+            products = []
+            try:
+                parsed = json.loads(products_json or "[]")
+                if isinstance(parsed, list):
+                    products = parsed
+            except Exception:
+                products = []
+
+            day_json_path = os.path.join(day_dir, f"inventario_{day_folder_name}.json")
+            payload = {
+                "version": APP_VERSION,
+                "fecha": now.strftime("%d/%m/%Y %H:%M:%S"),
+                "mes": month_name,
+                "etiqueta": str(label or "Importación de inventario"),
+                "total_productos": len(products),
+                "productos": products,
+            }
+            with open(day_json_path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, ensure_ascii=False, indent=2)
+            saved_files.append(day_json_path)
+
+            # Resumen legible
+            summary_path = os.path.join(day_dir, f"resumen_{day_folder_name}.txt")
+            with open(summary_path, "w", encoding="utf-8") as fh:
+                fh.write(
+                    f"CTK Cobros ({APP_VERSION}) - Respaldo de Inventario\n"
+                    f"Fecha: {now.strftime('%d/%m/%Y %H:%M:%S')}\n"
+                    f"Detalle: {payload['etiqueta']}\n"
+                    f"Total de productos: {len(products)}\n"
+                    f"Carpeta: {day_dir}\n"
+                )
+            saved_files.append(summary_path)
+
+            # Consolidado del mes
+            month_json_path = os.path.join(month_dir, f"inventario_mes_{month_name}.json")
+            with open(month_json_path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, ensure_ascii=False, indent=2)
+
+            return {
+                "ok": True,
+                "dataDir": data_dir,
+                "monthDir": month_dir,
+                "dayDir": day_dir,
+                "dayFolder": day_folder_name,
+                "monthJson": month_json_path,
+                "files": saved_files,
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def open_inventory_folder(self):
+        try:
+            data_dir = get_inventory_data_dir()
+            month_dir, _ = get_month_folder(data_dir)
+            if os.name == "nt":
+                os.startfile(month_dir)
+            else:
+                webbrowser.open("file://" + month_dir)
+            return {"ok": True, "path": month_dir}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+
 def main():
     web_dir = get_web_dir()
     storage_dir = get_storage_dir()
@@ -253,17 +430,30 @@ def main():
     httpd = start_server(web_dir, port)
 
     # Verifica en segundo plano si existe una versión más nueva en GitHub Releases
+    # Garantiza la carpeta mensual física CTKCobros\YYYY-MM al abrir
+    try:
+        get_month_folder()
+    except Exception:
+        pass
+
     start_update_check_async()
 
     try:
         import webview
 
+        try:
+            webview.settings["ALLOW_DOWNLOADS"] = True
+        except Exception:
+            pass
+
+        api = CTKDesktopAPI()
         webview.create_window(
             f"CTK Cobros ({APP_VERSION})",
             url,
             width=1280,
             height=820,
             min_size=(380, 640),
+            js_api=api,
         )
         start_kwargs = {
             "private_mode": False,

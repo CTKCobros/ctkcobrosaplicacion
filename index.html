@@ -1233,7 +1233,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="font-extrabold text-slate-800 text-sm">Actualizar o Descargar Aplicación</h3>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v10.0</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v10.0.1</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">Busca nuevas versiones y descarga el instalador Windows (.exe) o la app Android (.apk)</p>
         </div>
@@ -2771,7 +2771,10 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Código SKU / Barras</label>
             <div class="flex gap-1">
-              <input id="prod-sku" type="text" required class="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-xl font-mono" />
+              <input id="prod-sku" type="text" required placeholder="Escanea o escribe..." class="w-full px-2.5 py-2 text-sm border border-slate-200 rounded-xl font-mono" />
+              <button id="btn-lookup-prod-sku" type="button" title="Buscar nombre, marca y modelo por código de barras" class="px-2.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shrink-0">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </button>
               <button id="btn-scan-prod-sku" type="button" title="Escanear código de barras" class="px-2.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl shrink-0">
                 <i data-lucide="scan-barcode" class="w-4 h-4"></i>
               </button>
@@ -2788,7 +2791,17 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del Producto</label>
-          <input id="prod-name" type="text" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          <input id="prod-name" type="text" required placeholder="Se autocompleta al escanear si existe en catálogo..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Marca</label>
+            <input id="prod-brand" type="text" placeholder="Ej: Polar, Samsung..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Modelo / Presentación</label>
+            <input id="prod-model" type="text" placeholder="Ej: 1 Kg, 500 ml, A15..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -3562,7 +3575,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
         <div class="grid grid-cols-2 gap-2 text-center">
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             <p class="text-[10px] font-bold uppercase text-slate-400">Versión actual</p>
-            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v10.0</p>
+            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v10.0.1</p>
           </div>
           <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
             <p class="text-[10px] font-bold uppercase text-blue-500">Última en GitHub</p>
