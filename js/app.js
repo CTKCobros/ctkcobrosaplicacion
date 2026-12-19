@@ -4412,8 +4412,10 @@
     });
 
     function renderDrawerMenu() {
-      const rawItems = (state.uiConfig && state.uiConfig.menuItems) || [];
-      const allItems = rawItems.filter(it => it && it.id !== 'add-product' && it.id !== 'edit-products');
+      if (state.uiConfig && Array.isArray(state.uiConfig.menuItems)) {
+        state.uiConfig.menuItems = state.uiConfig.menuItems.filter(it => it && it.id !== 'add-product' && it.id !== 'edit-products');
+      }
+      const allItems = (state.uiConfig && state.uiConfig.menuItems) || [];
       const items = isAdminOrSupervisor() ? allItems : allItems.filter(it => !MANAGER_ONLY_TABS.has(it.id));
       const style = (state.uiConfig && state.uiConfig.menuStyle) || 'drawer-dark';
 

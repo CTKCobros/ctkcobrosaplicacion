@@ -5,7 +5,7 @@
 // Licencia vencida, Productos unificado, PWA y Caché.
 // =========================================================================
 (function () {
-  const DIAG_VERSION = 'v64';
+  const DIAG_VERSION = 'v65';
   const runtimeErrors = [];
 
   window.addEventListener('error', (ev) => {
@@ -34,15 +34,15 @@
           </div>
           <button id="btn-close-diagnostico" type="button" class="text-slate-300 hover:text-white text-sm font-bold px-2 py-1">✕</button>
         </div>
-        <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div class="p-5 space-y-4 max-h-[65vh] overflow-y-auto">
           <div id="diag-verdict-box" class="p-3.5 rounded-xl border text-xs font-bold"></div>
           <div id="diag-summary-pills" class="flex flex-wrap gap-2 text-[11px] font-bold"></div>
           <div id="diag-results-list" class="space-y-2 text-xs"></div>
         </div>
-        <div class="p-3 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-2">
-          <button id="btn-copy-diagnostico" type="button" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition">Copiar Reporte</button>
-          <button id="btn-rerun-diagnostico" type="button" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition">Volver a Analizar</button>
-          <button id="btn-ok-diagnostico" type="button" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl transition">Cerrar</button>
+        <div class="p-3 pb-4 bg-slate-50 border-t border-slate-200 flex flex-wrap justify-end gap-1.5">
+          <button id="btn-copy-diagnostico" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-xl transition">Copiar Reporte</button>
+          <button id="btn-rerun-diagnostico" type="button" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-xl transition">Volver a Analizar</button>
+          <button id="btn-ok-diagnostico" type="button" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold rounded-xl transition">Cerrar</button>
         </div>
       </div>
     `;
@@ -242,8 +242,8 @@
         allJsText += '\n' + jsText;
         addCheck(`JS: ${src}`, 'ok', `Sintaxis válida (${jsText.length} bytes).`);
 
-        // Auditar llamadas a buildSupabaseHeaders (typo de v61)
-        if (/buildSupabaseHeaders\s*\(/.test(jsText)) {
+        // Auditar llamadas a buildSupabaseHeaders (typo de v61), excluyendo este mismo archivo
+        if (!src.includes('diagnostico-sintaxis.js') && /buildSupabaseHeaders\s*\(/.test(jsText)) {
           badSupaCalls.push(src);
         }
 
@@ -284,7 +284,7 @@
     // 7. Módulos funcionales clave del sistema
     const fnChecks = [
       { label: 'Excel (SheetJS + Plantilla + Exportar)', ok: typeof XLSX !== 'undefined' && typeof downloadExcelTemplate === 'function' && typeof downloadWorkbookReliable === 'function' && typeof exportFullInventoryExcel === 'function', okMsg: 'Librería XLSX y descargador Blob activos (iOS/Android/PC).', errMsg: 'Falta XLSX o funciones de descarga/exportación Excel.' },
-      { label: 'Menú Productos Unificado', ok: !((state.uiConfig && state.uiConfig.menuItems) || []).some(m => m && (m.id === 'add-product' || m.id === 'edit-products')) && Boolean(document.getElementById('inv-quick-add-btn')) && Boolean(document.getElementById('inv-quick-edit-btn')), okMsg: 'Solo existe un apartado "Productos" con botones Agregar/Editar dentro.', errMsg: 'Aún hay entradas duplicadas o faltan botones rápidos en Productos.' },
+      { label: 'Menú Productos Unificado', ok: !document.getElementById('drawer-add-product') && !document.getElementById('drawer-edit-products') && Boolean(document.getElementById('inv-quick-add-btn')) && Boolean(document.getElementById('inv-quick-edit-btn')), okMsg: 'Solo existe un apartado "Productos" con botones Agregar/Editar dentro.', errMsg: 'Aún hay entradas duplicadas o faltan botones rápidos en Productos.' },
       { label: 'Modo Supervisor y Cierre de Sesión', ok: typeof triggerSupervisorGate === 'function' && typeof closeSupervisorSession === 'function' && typeof updateSupervisorBannerUI === 'function', okMsg: 'Acceso y cierre de sesión de Supervisor operativos.', errMsg: 'Faltan funciones de cierre/banner de Supervisor.' },
       { label: 'Bloqueo por Licencia/Prueba Vencida', ok: typeof syncLicenseExpiredLockOverlay === 'function' && typeof openPremiumActivateModal === 'function' && typeof hasActivePremiumLicense === 'function', okMsg: 'Bloqueo total, activación de licencia y cierre de sesión listos.', errMsg: 'Faltan funciones del bloqueo de licencia vencida.' },
       { label: 'Activación Rápida de Licencias (Admin)', ok: typeof openQuickActivateLicenseModal === 'function', okMsg: 'Modal y función activos desde Usuarios Registrados.', errMsg: 'Falta openQuickActivateLicenseModal().' },
