@@ -126,9 +126,9 @@ PARTE 5: PROBAR Y VERIFICAR EN TU DOMINIO (ctksistech.com)
    íconos, temas Telegram, Pago Móvil, PWA y Supabase estén en OK.
 
 ====================================================================
-ACTUALIZACION v55 - QUE CAMBIO Y COMO SUBIR A GITHUB PASO A PASO
+ACTUALIZACION v57 - QUE CAMBIO Y COMO SUBIR A GITHUB PASO A PASO
 ====================================================================
-Cambios incluidos en v55 (acumula v38, v39 y los ajustes nuevos):
+Cambios incluidos en v57 (acumula v38, v39 y los ajustes nuevos):
 1. Soporte de Usuario y Ventas (#modal-admin-inspect-user):
    - "Entrar a su Caja (Modo Soporte)" ahora pide el codigo especial de administrador.
    - Boton "Aplicar Licencia" al lado de Licencia Asignada (si escribes la licencia, pide codigo de administrador y la activa/sincroniza; si esta vacio, abre la activacion rapida para generarla).
@@ -153,47 +153,47 @@ COMO SUBIR A GITHUB PASO A PASO (DESDE CELULAR O PC):
 1. Descomprime CTK_Cobros_Modular.zip en una carpeta de tu dispositivo.
 2. Abre tu repositorio en GitHub: CTKCobros/ctkcobrosaplicacion (rama main).
    (Si usas Safari en iPhone, desactiva el icono azul de traducir antes de editar.)
-3. Sube / reemplaza estos archivos de la v55:
+3. Sube / reemplaza estos archivos de la v57:
    - En la raiz: index.html, sw.js, LEEME_ESTRUCTURA.txt
    - Dentro de js/: js/app.js, js/soporte-admin.js, js/nube-supabase.js, js/diagnostico-sintaxis.js
    (Si no habias subido v38/v39, sube tambien el resto de carpetas css/, js/, icons/ y .github/workflows/build-exe.yml.)
 4. Baja y presiona "Commit changes" para guardar.
 5. Espera 1-2 minutos a que Vercel actualice ctksistech.com / www.ctksistech.com.
-6. Abre la app, limpia cache/recarga y corre el boton de Diagnostico para confirmar v55 sin errores.
+6. Abre la app, limpia cache/recarga y corre el boton de Diagnostico para confirmar v57 sin errores.
 
 
-CAMBIO ADICIONAL v55:
+CAMBIO ADICIONAL v57:
 - Unificacion de Usuarios Registrados (Local + Supabase) y Configuracion de Administrador en UN SOLO apartado, manteniendo el boton 'Sincronizar Usuarios' y el contador de usuarios.
 
-CAMBIO ADICIONAL v55:
+CAMBIO ADICIONAL v57:
 - Integracion Fiscal SENIAT (Imprenta Digital / API) ahora es independiente por cada usuario dentro de Soporte de Usuario y Ventas (visible unicamente por el Administrador), sincronizada con Supabase en el workspace de cada usuario.
 
-CAMBIO ADICIONAL v55:
+CAMBIO ADICIONAL v57:
 - Soporte de Usuario y Ventas ahora abre en PANTALLA COMPLETA (sin recorte) con barra superior fija y boton '<- Atras' para volver al panel.
 
-CAMBIO ADICIONAL v55:
+CAMBIO ADICIONAL v57:
 - Correccion de claves al actualizar: Supabase ahora ACTUALIZA claves, correos, licencias y adminAuth de usuarios existentes en lugar de ignorarlos, y el login consulta la nube automaticamente si la clave local no coincide.
 - Se elimino la carpeta temporal __pycache__ del paquete.
 
-CAMBIO ADICIONAL v55:
+CAMBIO ADICIONAL v57:
 - Eliminacion permanente de licencias (deletedLicenses en Supabase + limpia licenseKey del usuario).
 - Modo prueba de 5 dias gratis al registrarse con aviso 'Este es un modo prueba por 5 dias'.
 - Planes de licencias: Quincenal (15 dias), Mensual (30 dias), Cada 3 meses (90 dias) y Anual (365 dias) con fecha de vencimiento.
 - Boton de WhatsApp con icono oficial en el menu lateral apuntando a +584145884114 (https://wa.me/584145884114).
 
-CAMBIO ADICIONAL v55:
+CAMBIO ADICIONAL v57:
 - Se corrigio renderDrawerMenu() en js/app.js para que el boton de WhatsApp (+584145884114) SIEMPRE se renderice en el menu lateral en todos los temas.
 
-CAMBIO ADICIONAL v55:
+CAMBIO ADICIONAL v57:
 - Adaptacion nativa para APK (Android), iPhone (PWA) y Windows (.exe): viewport-fit=cover, safe-area-inset, overscroll-behavior-y, touch-action: manipulation y fuente 16px en campos moviles para evitar zoom automatico.
 - Gesto de volver atras del telefono (popstate): cierra primero modales o menu lateral y luego vuelve a Caja antes de salir.
 - Soporte de teclado en PC: tecla Enter acciona botones en campos sueltos (categorias, vendedores, metodos, licencias, fiscal, agregar producto rapido, admin) y Escape cierra modales/menu.
 
-[ACTUALIZACIÓN v55 - ESCALA TIPOGRÁFICA DE CHROME]
+[ACTUALIZACIÓN v57 - ESCALA TIPOGRÁFICA DE CHROME]
 - css/estilos.css: Escala base estándar de Chrome (html 16px, body 15px,
   campos/selects 14px uniformes sin inflarse en móvil y textos de 9px-11px
   ajustados a 11.5px-12.5px para lectura uniforme en Chrome, APK y .exe).
-- Archivos a reemplazar en GitHub para v55:
+- Archivos a reemplazar en GitHub para v57:
   1) css/estilos.css
   2) sw.js
   3) js/diagnostico-sintaxis.js
