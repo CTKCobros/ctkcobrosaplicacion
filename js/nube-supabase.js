@@ -405,7 +405,7 @@
           adminAuth: state.adminAuth || null,
           updatedAt: new Date().toISOString()
         };
-        await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
+        const postRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
           method: 'POST',
           headers: { ...headers, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
           body: JSON.stringify({
@@ -415,7 +415,18 @@
             updated_at: new Date().toISOString()
           })
         });
-      } catch (e) {}
+        if (!postRes.ok) {
+          console.error('Supabase master push HTTP error:', postRes.status);
+          if (typeof showToast === 'function') {
+            showToast(`Aviso nube (HTTP ${postRes.status}): verifica tabla ctk_sync y permisos RLS en Supabase`, 'warn');
+          }
+        }
+      } catch (e) {
+        console.error('Supabase master push error:', e);
+        if (typeof showToast === 'function') {
+          showToast('Sin respuesta de Supabase al guardar el usuario (guardado local)', 'warn');
+        }
+      }
     }
 
     async function deleteSupabaseUserRow(uStoreCode, deletedUsername) {

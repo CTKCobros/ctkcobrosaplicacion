@@ -6852,6 +6852,7 @@
         { id: 'modal-product', closeId: 'btn-close-product' },
         { id: 'modal-checkout-client', closeId: 'btn-close-pre-client' },
         { id: 'modal-checkout', closeId: 'btn-close-checkout' },
+        { id: 'modal-app-updates', closeId: 'btn-close-app-updates' },
         { id: 'modal-install-app', closeId: 'btn-close-install-modal' },
         { id: 'modal-activate-premium', closeId: 'btn-close-premium-modal' }
       ];
@@ -7083,4 +7084,97 @@
           }
         }
       });
+    })();
+
+
+    // =========================================================================
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v72)
+    // =========================================================================
+    (function setupAppUpdatesModal() {
+      const LOCAL_VER = 'v72';
+      const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
+      const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
+
+      function parseVer(tag) {
+        const m = String(tag || '').match(/\d+/g);
+        return m ? m.map(Number) : [0];
+      }
+      function isNewer(remote, local) {
+        const a = parseVer(remote), b = parseVer(local);
+        const len = Math.max(a.length, b.length);
+        for (let i = 0; i < len; i++) {
+          const av = a[i] || 0, bv = b[i] || 0;
+          if (av !== bv) return av > bv;
+        }
+        return false;
+      }
+
+      async function checkGithubLatestRelease() {
+        const localEl = document.getElementById('upd-local-ver');
+        const remoteEl = document.getElementById('upd-remote-ver');
+        const statusEl = document.getElementById('upd-status-msg');
+        const exeBtn = document.getElementById('btn-upd-download-exe');
+        const apkBtn = document.getElementById('btn-upd-download-apk');
+        const apkNote = document.getElementById('upd-apk-note');
+
+        if (localEl) localEl.textContent = LOCAL_VER;
+        if (remoteEl) remoteEl.textContent = 'Buscando...';
+        if (statusEl) {
+          statusEl.textContent = 'Consultando última versión publicada en GitHub Releases...';
+          statusEl.className = 'text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center';
+        }
+        if (exeBtn) exeBtn.href = RELEASES_PAGE;
+        if (apkBtn) apkBtn.href = RELEASES_PAGE;
+
+        try {
+          const res = await fetch(RELEASES_API, { headers: { 'Accept': 'application/vnd.github+json' } });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const tag = String(data.tag_name || '').trim() || 'Sin tag';
+          const assets = Array.isArray(data.assets) ? data.assets : [];
+          const exeAsset = assets.find(a => /instalador/i.test(a.name || '') && /\.exe$/i.test(a.name || ''))
+            || assets.find(a => /\.exe$/i.test(a.name || ''));
+          const apkAsset = assets.find(a => /\.apk$/i.test(a.name || ''));
+
+          if (remoteEl) remoteEl.textContent = tag;
+          if (exeBtn) exeBtn.href = (exeAsset && exeAsset.browser_download_url) || data.html_url || RELEASES_PAGE;
+          if (apkBtn) apkBtn.href = (apkAsset && apkAsset.browser_download_url) || data.html_url || RELEASES_PAGE;
+
+          if (statusEl) {
+            if (isNewer(tag, LOCAL_VER)) {
+              statusEl.textContent = `¡Hay una nueva versión disponible (${tag})! Descarga el instalador actualizado abajo.`;
+              statusEl.className = 'text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center';
+            } else {
+              statusEl.textContent = `Tienes la versión más reciente (${LOCAL_VER}). También puedes volver a descargar los instaladores abajo.`;
+              statusEl.className = 'text-xs font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded-xl p-2.5 text-center';
+            }
+          }
+          if (apkNote) {
+            apkNote.textContent = apkAsset
+              ? `Archivo Android detectado: ${apkAsset.name}`
+              : 'Cuando subas un .apk al Release en GitHub, este botón lo descargará directamente.';
+          }
+        } catch (err) {
+          if (remoteEl) remoteEl.textContent = 'Ver Releases';
+          if (statusEl) {
+            statusEl.textContent = 'No se pudo consultar en automático. Toca cualquiera de los botones para abrir GitHub Releases.';
+            statusEl.className = 'text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-center';
+          }
+        }
+      }
+
+      window.openAppUpdatesModal = function() {
+        const modal = document.getElementById('modal-app-updates');
+        if (!modal) return;
+        modal.classList.replace('hidden', 'flex');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        checkGithubLatestRelease();
+      };
+
+      document.getElementById('btn-login-open-updates')?.addEventListener('click', window.openAppUpdatesModal);
+      document.getElementById('btn-prof-open-updates')?.addEventListener('click', window.openAppUpdatesModal);
+      document.getElementById('btn-close-app-updates')?.addEventListener('click', () => {
+        document.getElementById('modal-app-updates')?.classList.replace('flex', 'hidden');
+      });
+      document.getElementById('btn-upd-refresh')?.addEventListener('click', checkGithubLatestRelease);
     })();
