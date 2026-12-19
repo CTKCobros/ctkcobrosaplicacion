@@ -85,76 +85,65 @@
       }
     }
 
+    function hasDesktopSaveDialog() {
+      return Boolean(window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_file_with_dialog === 'function');
+    }
+
     function hasDesktopApi() {
       return Boolean(window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_download_file === 'function');
     }
 
-    function downloadCsvFallback(filename, headers, rows) {
-      const esc = (v) => {
-        const s = String(v === undefined || v === null ? '' : v);
-        return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-      };
-      const lines = [headers.map(esc).join(',')];
-      rows.forEach(r => lines.push(headers.map(h => esc(r[h])).join(',')));
-      // BOM UTF-8 para que Microsoft Excel abra acentos y ñ correctamente
-      const csvText = '\uFEFF' + lines.join('\r\n');
-      const csvName = filename.replace(/\.xlsx$/i, '.csv');
-      if (hasDesktopApi()) {
-        window.pywebview.api.save_download_file(csvName, utf8ToBase64(csvText))
-          .then((res) => {
-            if (res && res.ok && typeof showToast === 'function') {
-              showToast(`Plantilla CSV guardada en Descargas: ${csvName}`);
-            }
-          })
-          .catch(() => {});
-        return true;
-      }
-      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename.replace(/\.xlsx$/i, '.csv');
-      a.style.display = 'none';
-      a.rel = 'noopener';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        try { document.body.removeChild(a); } catch (e) {}
-        try { URL.revokeObjectURL(url); } catch (e) {}
-      }, 2500);
-      return true;
-    }
-
-    function downloadWorkbookReliable(wb, filename) {
-      // 0) Si corre dentro del ejecutable Windows (.exe), guardar directo por puente nativo Python
-      if (hasDesktopApi()) {
+    async function saveBytesWithPicker(bytes, filename, mimeType, desc) {
+      const ext = filename.toLowerCase().endsWith('.csv') ? '.csv' : '.xlsx';
+      // 1) Windows .exe (pywebview): explorador nativo Guardar como...
+      if (hasDesktopSaveDialog()) {
         try {
-          const b64Native = XLSX.write(wb, { bookType: 'xlsx', type: 'base64', compression: true });
-          window.pywebview.api.save_download_file(filename, b64Native)
-            .then((res) => {
-              if (res && res.ok) {
-                if (typeof showToast === 'function') showToast(`Archivo guardado en Descargas y en CTKCobros: ${filename}`);
-              } else if (typeof showToast === 'function') {
-                showToast('No se pudo guardar la plantilla en disco', 'warn');
-              }
-            })
-            .catch(() => {
-              if (typeof showToast === 'function') showToast('Error al guardar archivo desde el ejecutable', 'error');
-            });
-          return true;
-        } catch (natErr) {
-          console.warn('Native desktop save fallback a Blob:', natErr);
+          const b64 = arrayBufferToBase64(bytes);
+          const res = await window.pywebview.api.save_file_with_dialog(filename, b64);
+          if (res && res.cancelled) {
+            if (typeof showToast === 'function') showToast('Guardado cancelado', 'warn');
+            return { ok: false, cancelled: true };
+          }
+          if (res && res.ok && res.saved) {
+            if (typeof showToast === 'function') showToast(`✓ Guardado en: ${res.path}`);
+            return { ok: true, path: res.path };
+          }
+          if (typeof showToast === 'function') showToast('No se pudo guardar: ' + ((res && res.error) || 'error desconocido'), 'error');
+          return { ok: false };
+        } catch (err) {
+          console.warn('Error save_file_with_dialog:', err);
+          if (typeof showToast === 'function') showToast('Error al abrir el explorador de archivos', 'error');
+          return { ok: false };
         }
       }
-      // 1) Blob + <a download> (PC Chrome/Edge, Android, Safari moderno)
+
+      // 2) Navegador Chrome / Edge moderno: File System Access API (abre Guardar como...)
+      if (typeof window.showSaveFilePicker === 'function') {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: filename,
+            types: [{ description: desc, accept: { [mimeType]: [ext] } }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(bytes);
+          await writable.close();
+          if (typeof showToast === 'function') showToast(`✓ Guardado: ${handle.name || filename}`);
+          return { ok: true, path: handle.name || filename };
+        } catch (pickerErr) {
+          if (pickerErr && pickerErr.name === 'AbortError') {
+            if (typeof showToast === 'function') showToast('Guardado cancelado', 'warn');
+            return { ok: false, cancelled: true };
+          }
+          console.warn('showSaveFilePicker fallback a Blob:', pickerErr);
+        }
+      }
+
+      // 3) Fallback Safari / Firefox / móvil
       try {
-        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true });
-        const blob = new Blob([wbout], {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        });
+        const blob = new Blob([bytes], { type: mimeType });
         if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === 'function') {
           window.navigator.msSaveOrOpenBlob(blob, filename);
-          return true;
+          return { ok: true, fallback: true };
         }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -168,30 +157,55 @@
           try { document.body.removeChild(a); } catch (e) {}
           try { URL.revokeObjectURL(url); } catch (e) {}
         }, 2500);
-        return true;
+        return { ok: true, fallback: true };
       } catch (blobErr) {
-        console.warn('Blob download fallback a XLSX.writeFile:', blobErr);
+        console.warn('Blob fallback falló:', blobErr);
+        return { ok: false };
       }
-      // 2) Fallback nativo SheetJS
-      try {
-        XLSX.writeFile(wb, filename);
-        return true;
-      } catch (wfErr) {
-        console.warn('XLSX.writeFile fallback a base64:', wfErr);
-      }
-      // 3) Fallback Data URI (WebViews antiguos)
-      const b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
-      const a = document.createElement('a');
-      a.href = 'data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,' + b64;
-      a.download = filename;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} }, 1500);
-      return true;
     }
 
-    function downloadExcelTemplate(userSelectId) {
+    async function downloadCsvFallback(filename, headers, rows) {
+      const esc = (v) => {
+        const s = String(v === undefined || v === null ? '' : v);
+        return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [headers.map(esc).join(',')];
+      rows.forEach(r => lines.push(headers.map(h => esc(r[h])).join(',')));
+      const csvText = '\uFEFF' + lines.join('\r\n');
+      const csvName = filename.replace(/\.xlsx$/i, '.csv');
+      const bytes = new TextEncoder().encode(csvText);
+      const res = await saveBytesWithPicker(bytes, csvName, 'text/csv;charset=utf-8;', 'Archivo CSV (Excel)');
+      if (res.ok && res.fallback && typeof showToast === 'function') {
+        showToast(`Descargando plantilla CSV: ${csvName}`);
+      }
+      return res;
+    }
+
+    async function downloadWorkbookReliable(wb, filename, fallbackMsg) {
+      const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      try {
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true });
+        const bytes = wbout instanceof Uint8Array ? wbout : new Uint8Array(wbout);
+        const res = await saveBytesWithPicker(bytes, filename, mime, 'Archivo Excel (.xlsx)');
+        if (res.ok && res.fallback && fallbackMsg && typeof showToast === 'function') {
+          showToast(fallbackMsg);
+        }
+        return res;
+      } catch (err) {
+        console.warn('Error generando XLSX, intentando XLSX.writeFile:', err);
+        try {
+          XLSX.writeFile(wb, filename);
+          if (fallbackMsg && typeof showToast === 'function') showToast(fallbackMsg);
+          return { ok: true, fallback: true };
+        } catch (wfErr) {
+          console.error('XLSX.writeFile falló:', wfErr);
+          if (typeof showToast === 'function') showToast('No se pudo generar el archivo Excel', 'error');
+          return { ok: false };
+        }
+      }
+    }
+
+    async function downloadExcelTemplate(userSelectId) {
       let target;
       try {
         target = getTargetExcelWorkspace(userSelectId);
@@ -252,12 +266,11 @@
       // Si SheetJS no cargó (sin internet / CDN bloqueado), descarga CSV compatible con Excel al instante
       if (typeof XLSX === 'undefined' || !XLSX.utils) {
         try {
-          downloadCsvFallback(
+          await downloadCsvFallback(
             filename,
             ['Codigo', 'Nombre', 'Categoria', 'Costo_USD', 'Precio_USD', 'Cantidad', 'Stock_Minimo'],
             buildFlatTemplateRows()
           );
-          showToast(`Plantilla CSV (compatible con Excel) descargada (${cats.length} categoría(s))`);
         } catch (csvErr) {
           console.error('Error CSV fallback:', csvErr);
           showToast('Error al descargar plantilla: ' + (csvErr && csvErr.message ? csvErr.message : 'verifica permisos del navegador'), 'error');
@@ -310,17 +323,15 @@
           XLSX.utils.book_append_sheet(wb, ws, sanitizeExcelSheetName(cat, usedNames));
         });
 
-        downloadWorkbookReliable(wb, filename);
-        showToast(`Plantilla Excel descargada (${cats.length} categoría(s))`);
+        await downloadWorkbookReliable(wb, filename, `Plantilla Excel descargada (${cats.length} categoría(s))`);
       } catch (err) {
         console.error('Error al generar plantilla Excel (.xlsx), probando CSV:', err);
         try {
-          downloadCsvFallback(
+          await downloadCsvFallback(
             filename,
             ['Codigo', 'Nombre', 'Categoria', 'Costo_USD', 'Precio_USD', 'Cantidad', 'Stock_Minimo'],
             buildFlatTemplateRows()
           );
-          showToast(`Plantilla descargada en CSV compatible con Excel (${cats.length} categoría(s))`, 'warn');
         } catch (csvErr) {
           showToast('No se pudo generar la plantilla: ' + (err && err.message ? err.message : 'error desconocido'), 'error');
         }
@@ -473,7 +484,7 @@
     document.getElementById('btn-inv-excel-import').addEventListener('click', () => handleImportExcel('inv-excel-file', 'inv-excel-cat', 'inv-excel-mode', 'inv-excel-user'));
     document.getElementById('btn-admin-excel-import').addEventListener('click', () => handleImportExcel('admin-excel-file', 'admin-excel-cat', 'admin-excel-mode', 'admin-excel-user'));
 
-    function exportFullInventoryExcel(userSelectId) {
+    async function exportFullInventoryExcel(userSelectId) {
       if (typeof XLSX === 'undefined') {
         showToast('Se requiere conexión para exportar a Excel', 'warn');
         return;
@@ -491,6 +502,8 @@
       const allRows = products.map(p => ({
         Codigo_SKU: p.sku || '',
         Nombre: p.name || '',
+        Marca: p.brand || '',
+        Modelo: p.model || '',
         Categoria: p.category || 'General',
         Costo_USD: Number(p.costUsd || 0),
         Precio_USD: Number(p.priceUsd || 0),
@@ -517,8 +530,11 @@
 
       const usrTag = ((target.usr && target.usr.username) || target.ownerKey || (typeof activeSessionUser !== 'undefined' && activeSessionUser && activeSessionUser.username) || 'Usuario').replace(/[^a-zA-Z0-9_-]/g, '_');
       const dateStr = new Date().toISOString().slice(0, 10);
-      downloadWorkbookReliable(wb, `Inventario_Completo_CTK_${usrTag}_${dateStr}.xlsx`);
-      showToast(`Inventario exportado (${products.length} productos en ${cats.length} categorías)`);
+      await downloadWorkbookReliable(
+        wb,
+        `Inventario_Completo_CTK_${usrTag}_${dateStr}.xlsx`,
+        `Inventario exportado (${products.length} productos en ${cats.length} categorías)`
+      );
     }
 
     document.getElementById('btn-inv-excel-export-all')?.addEventListener('click', () => exportFullInventoryExcel('inv-excel-user'));

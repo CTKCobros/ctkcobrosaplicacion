@@ -3266,7 +3266,7 @@
           setTimeout(() => { costEl.focus(); costEl.select?.(); }, 80);
         }
       } else {
-        setProdScanStatus(code, 'No encontrado en catálogo público — escríbelo una vez y queda guardado', 'amber');
+        setProdScanStatus(code, 'No encontrado — escríbelo una vez', 'amber');
         if (showFeedback) showToast(`Código ${code} no está en catálogo público. Escribe el nombre una vez.`, 'warn');
         if (!nameEl.value.trim()) {
           setTimeout(() => nameEl.focus(), 80);
@@ -7257,10 +7257,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.0.1)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.0.2)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.0.1';
+      const LOCAL_VER = 'v10.0.2';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
