@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.3.7 — CRÉDITO / FIADOS Y BÁSCULA (A GRANEL kg / g)
+// CTK COBROS v10.3.8 — CRÉDITO / FIADOS Y BÁSCULA (A GRANEL kg / g)
 // =========================================================================
 (function () {
   'use strict';

@@ -3691,10 +3691,14 @@
       showToast('Clave de administrador actualizada');
     });
 
+    function isAllowedEmailDomain(email) {
+      return /^[^\s@]+@(gmail\.com|icloud\.com|me\.com|hotmail\.com|outlook\.com|live\.com|yahoo\.com)$/i.test(String(email || '').trim());
+    }
+
     document.getElementById('btn-admin-save-user-creds').addEventListener('click', () => {
       const email = document.getElementById('cfg-auth-email').value.trim().toLowerCase();
-      if (email && !email.endsWith('@gmail.com')) {
-        showToast('El correo debe ser @gmail.com', 'warn');
+      if (email && !isAllowedEmailDomain(email)) {
+        showToast('Usa un correo válido (@gmail, @icloud, @hotmail, @outlook o @yahoo)', 'warn');
         return;
       }
       state.auth.username = document.getElementById('cfg-auth-user').value.trim() || 'admin';
@@ -4046,7 +4050,7 @@
         if (!document.getElementById('reg-user')?.value.trim()) return showErr('Ingresa un nombre de usuario.');
         if (!document.getElementById('reg-pass')?.value.trim()) return showErr('Ingresa una contraseña.');
         const em = document.getElementById('reg-email')?.value.trim() || '';
-        if (!em || !em.includes('@')) return showErr('Ingresa un correo Gmail válido.');
+        if (!em || !isAllowedEmailDomain(em)) return showErr('Ingresa un correo válido (@gmail, @icloud, @hotmail, @outlook o @yahoo).');
         return true;
       }
       if (step === 2) {
@@ -4091,8 +4095,8 @@
       const otpInput = document.getElementById('reg-otp-input');
       const submitBtn = document.getElementById('btn-reg-submit');
 
-      if (!email.endsWith('@gmail.com')) {
-        errEl.textContent = 'Debes ingresar un correo @gmail.com válido.';
+      if (!isAllowedEmailDomain(email)) {
+        errEl.textContent = 'Debes ingresar un correo válido (@gmail, @icloud, @hotmail, @outlook o @yahoo).';
         errEl.classList.remove('hidden');
         return;
       }
@@ -4250,8 +4254,8 @@
       const otpInput = document.getElementById('reset-otp-input');
       const submitBtn = document.getElementById('btn-reset-submit');
 
-      if (!email.endsWith('@gmail.com')) {
-        errEl.textContent = 'Ingresa un correo @gmail.com válido.';
+      if (!isAllowedEmailDomain(email)) {
+        errEl.textContent = 'Ingresa un correo válido (@gmail, @icloud, @hotmail, @outlook o @yahoo).';
         errEl.classList.remove('hidden');
         return;
       }
@@ -7315,10 +7319,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.3.7)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.3.8)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.3.7';
+      const LOCAL_VER = 'v10.3.8';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
