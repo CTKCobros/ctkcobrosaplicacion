@@ -312,73 +312,175 @@ body {
     }
 
 
-/* === CTK COBROS FULL DARK MODE FIX (v10.2.0) === */
-body.theme-dark,
-body.theme-telegram-dark {
-  background-color: #0b1120 !important;
-  color: #e2e8f0 !important;
+/* === CTK COBROS NATIVE iOS / ANDROID DARK MODE (v10.3.0) === */
+html:has(body.theme-dark),
+body.theme-dark {
+  background: #000000 !important;
+  background-color: #000000 !important;
+  background-image: none !important;
+  color: #f5f5f7 !important;
   color-scheme: dark;
 }
+html:has(body.theme-telegram-dark),
 body.theme-telegram-dark {
+  background: #0e1621 !important;
   background-color: #0e1621 !important;
+  background-image: none !important;
+  color: #f5f5f7 !important;
+  color-scheme: dark;
 }
+
+/* Barra superior estilo iOS / Android (translúcida oscura, sin azul chillón) */
+body.theme-dark #main-header {
+  background: rgba(18, 18, 20, 0.88) !important;
+  background-image: none !important;
+  color: #f5f5f7 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: none !important;
+  backdrop-filter: saturate(180%) blur(20px) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
+}
+body.theme-telegram-dark #main-header {
+  background: rgba(23, 33, 43, 0.94) !important;
+  background-image: none !important;
+  color: #f5f5f7 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
+}
+
+/* Banners de sección discretos y nativos */
+body.theme-dark .ctk-sec-banner {
+  background: #1c1c1e !important;
+  background-image: none !important;
+  color: #f5f5f7 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
+}
+body.theme-telegram-dark .ctk-sec-banner {
+  background: #17212b !important;
+  background-image: none !important;
+  color: #f5f5f7 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
+}
+body.theme-dark .ctk-sec-pill,
+body.theme-telegram-dark .ctk-sec-pill {
+  background: rgba(10, 132, 255, 0.18) !important;
+  color: #64d2ff !important;
+}
+
+/* Scrollbar oscura nativa */
+body.theme-dark .scrollbar-thin::-webkit-scrollbar-thumb,
+body.theme-telegram-dark .scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #3a3a3c !important;
+}
+
+/* Superficies agrupadas tipo iOS (#1c1c1e) y Telegram Dark (#17212b) */
 body.theme-dark .bg-white,
-body.theme-telegram-dark .bg-white {
-  background-color: #162032 !important;
-  color: #f1f5f9 !important;
-  border-color: #263449 !important;
+body.theme-dark .tab-view .bg-white.rounded-2xl {
+  background-color: #1c1c1e !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
 }
+body.theme-dark .tab-view .bg-white.rounded-2xl:hover {
+  background-color: #242426 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+}
+body.theme-telegram-dark .bg-white,
+body.theme-telegram-dark .tab-view .bg-white.rounded-2xl {
+  background-color: #17212b !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
+}
+
+/* Superficies secundarias y terciarias */
 body.theme-dark .bg-slate-50,
 body.theme-dark .bg-slate-50\/70,
 body.theme-dark .bg-slate-50\/60,
-body.theme-telegram-dark .bg-slate-50,
-body.theme-telegram-dark .bg-slate-50\/70 {
-  background-color: #0f172a !important;
-  color: #e2e8f0 !important;
-  border-color: #263449 !important;
+body.theme-dark .bg-gray-50 {
+  background-color: #141416 !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 body.theme-dark .bg-slate-100,
-body.theme-telegram-dark .bg-slate-100 {
-  background-color: #1e293b !important;
-  color: #e2e8f0 !important;
-  border-color: #334155 !important;
+body.theme-dark .bg-gray-100 {
+  background-color: #2c2c2e !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
 }
+body.theme-dark .bg-slate-200,
+body.theme-dark .bg-gray-200 {
+  background-color: #3a3a3c !important;
+  color: #f5f5f7 !important;
+}
+body.theme-telegram-dark .bg-slate-50,
+body.theme-telegram-dark .bg-slate-50\/70,
+body.theme-telegram-dark .bg-gray-50 {
+  background-color: #131c26 !important;
+  color: #e8f0f7 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+body.theme-telegram-dark .bg-slate-100,
+body.theme-telegram-dark .bg-gray-100 {
+  background-color: #242f3d !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Tintes de color nativos (suaves y legibles) */
 body.theme-dark .bg-blue-50,
 body.theme-dark .bg-blue-50\/70,
 body.theme-dark .bg-indigo-50,
 body.theme-dark .bg-indigo-50\/70,
 body.theme-telegram-dark .bg-blue-50,
 body.theme-telegram-dark .bg-indigo-50 {
-  background-color: rgba(30, 58, 138, 0.28) !important;
-  border-color: rgba(59, 130, 246, 0.35) !important;
-  color: #dbeafe !important;
+  background-color: rgba(10, 132, 255, 0.16) !important;
+  border-color: rgba(10, 132, 255, 0.30) !important;
+  color: #d6ecff !important;
+}
+body.theme-dark .bg-blue-100,
+body.theme-dark .bg-indigo-100,
+body.theme-telegram-dark .bg-blue-100 {
+  background-color: rgba(10, 132, 255, 0.24) !important;
+  color: #64d2ff !important;
 }
 body.theme-dark .bg-emerald-50,
 body.theme-dark .bg-emerald-50\/70,
 body.theme-dark .bg-emerald-50\/60,
+body.theme-dark .bg-green-50,
 body.theme-telegram-dark .bg-emerald-50 {
-  background-color: rgba(6, 78, 59, 0.32) !important;
-  border-color: rgba(16, 185, 129, 0.35) !important;
-  color: #d1fae5 !important;
+  background-color: rgba(48, 209, 88, 0.15) !important;
+  border-color: rgba(48, 209, 88, 0.28) !important;
+  color: #c8f7d4 !important;
 }
 body.theme-dark .bg-amber-50,
 body.theme-dark .bg-amber-50\/70,
 body.theme-dark .bg-amber-50\/60,
+body.theme-dark .bg-yellow-50,
 body.theme-telegram-dark .bg-amber-50 {
-  background-color: rgba(120, 53, 15, 0.32) !important;
-  border-color: rgba(245, 158, 11, 0.35) !important;
-  color: #fef3c7 !important;
+  background-color: rgba(255, 159, 10, 0.15) !important;
+  border-color: rgba(255, 159, 10, 0.28) !important;
+  color: #ffe8bd !important;
 }
 body.theme-dark .bg-rose-50,
 body.theme-dark .bg-rose-50\/70,
+body.theme-dark .bg-red-50,
 body.theme-telegram-dark .bg-rose-50 {
-  background-color: rgba(136, 19, 55, 0.32) !important;
-  border-color: rgba(244, 63, 94, 0.35) !important;
-  color: #ffe4e6 !important;
+  background-color: rgba(255, 69, 58, 0.15) !important;
+  border-color: rgba(255, 69, 58, 0.28) !important;
+  color: #ffd1ce !important;
 }
+
+/* Jerarquía tipográfica iOS / Android */
 body.theme-dark .text-slate-900,
 body.theme-dark .text-slate-800,
 body.theme-dark .text-slate-700,
+body.theme-dark .text-gray-900,
+body.theme-dark .text-gray-800,
+body.theme-dark .text-gray-700,
 body.theme-dark .text-blue-950,
 body.theme-dark .text-indigo-950,
 body.theme-dark .text-emerald-950,
@@ -388,53 +490,145 @@ body.theme-dark .text-amber-900,
 body.theme-telegram-dark .text-slate-900,
 body.theme-telegram-dark .text-slate-800,
 body.theme-telegram-dark .text-slate-700 {
-  color: #f1f5f9 !important;
+  color: #f5f5f7 !important;
 }
 body.theme-dark .text-slate-600,
 body.theme-dark .text-slate-500,
+body.theme-dark .text-gray-600,
+body.theme-dark .text-gray-500,
 body.theme-dark .text-emerald-800,
 body.theme-dark .text-amber-800,
 body.theme-telegram-dark .text-slate-600,
 body.theme-telegram-dark .text-slate-500 {
-  color: #94a3b8 !important;
+  color: #98989f !important;
 }
+body.theme-dark .text-slate-400,
+body.theme-dark .text-gray-400,
+body.theme-telegram-dark .text-slate-400 {
+  color: #6e6e73 !important;
+}
+body.theme-dark .text-blue-700,
+body.theme-dark .text-blue-800,
+body.theme-dark .text-blue-600 {
+  color: #64d2ff !important;
+}
+body.theme-dark .text-emerald-700,
+body.theme-dark .text-emerald-600 {
+  color: #30d158 !important;
+}
+body.theme-dark .text-rose-700,
+body.theme-dark .text-rose-600,
+body.theme-dark .text-red-600 {
+  color: #ff6961 !important;
+}
+body.theme-dark .text-amber-700,
+body.theme-dark .text-amber-600 {
+  color: #ffb340 !important;
+}
+
+/* Bordes hairline sutiles */
 body.theme-dark .border-slate-100,
 body.theme-dark .border-slate-200,
 body.theme-dark .border-slate-300,
+body.theme-dark .border-gray-100,
+body.theme-dark .border-gray-200,
+body.theme-dark .border-gray-300,
 body.theme-dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+body.theme-dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
 body.theme-telegram-dark .border-slate-100,
-body.theme-telegram-dark .border-slate-200 {
-  border-color: #263449 !important;
+body.theme-telegram-dark .border-slate-200,
+body.theme-telegram-dark .border-slate-300 {
+  border-color: rgba(255, 255, 255, 0.09) !important;
 }
+
+/* Inputs, selects y textareas nativos */
 body.theme-dark input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 body.theme-dark select,
-body.theme-dark textarea,
+body.theme-dark textarea {
+  background-color: #2c2c2e !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
 body.theme-telegram-dark input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 body.theme-telegram-dark select,
 body.theme-telegram-dark textarea {
-  background-color: #0b1220 !important;
-  color: #f8fafc !important;
-  border-color: #334155 !important;
+  background-color: #242f3d !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+body.theme-dark input:focus,
+body.theme-dark select:focus,
+body.theme-dark textarea:focus {
+  border-color: #0a84ff !important;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.24) !important;
 }
 body.theme-dark input::placeholder,
-body.theme-dark textarea::placeholder {
-  color: #64748b !important;
+body.theme-dark textarea::placeholder,
+body.theme-telegram-dark input::placeholder,
+body.theme-telegram-dark textarea::placeholder {
+  color: #8e8e93 !important;
 }
+
+/* Botones primarios y hovers limpios */
+body.theme-dark .hover\:bg-slate-50:hover,
+body.theme-dark .hover\:bg-slate-100:hover,
+body.theme-dark .hover\:bg-gray-50:hover {
+  background-color: #2c2c2e !important;
+}
+body.theme-dark .bg-blue-600 {
+  background-color: #0a84ff !important;
+  color: #ffffff !important;
+}
+body.theme-dark .bg-blue-600:hover {
+  background-color: #0070e0 !important;
+}
+body.theme-dark .bg-emerald-600 {
+  background-color: #30d158 !important;
+  color: #052e16 !important;
+}
+
+/* Menú lateral y modales */
+body.theme-dark #drawer-panel,
+body.theme-dark aside,
+body.theme-dark [id^="modal-"] > div.bg-white,
+body.theme-dark [id^="modal-"] .bg-white.rounded-2xl,
+body.theme-dark [id^="modal-"] .bg-white.rounded-3xl {
+  background-color: #1c1c1e !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+  color: #f5f5f7 !important;
+}
+body.theme-dark .fixed.inset-0.bg-slate-900\/60,
+body.theme-dark .fixed.inset-0.bg-black\/50,
+body.theme-dark .fixed.inset-0.bg-black\/60 {
+  background-color: rgba(0, 0, 0, 0.70) !important;
+}
+
+/* Tablas */
 body.theme-dark table thead,
 body.theme-telegram-dark table thead {
-  background-color: #0f172a !important;
-  color: #cbd5e1 !important;
+  background-color: #141416 !important;
+  color: #98989f !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+body.theme-dark table thead th,
+body.theme-telegram-dark table thead th {
+  color: #98989f !important;
 }
 body.theme-dark tr:hover,
 body.theme-telegram-dark tr:hover {
-  background-color: rgba(51, 65, 85, 0.35) !important;
+  background-color: rgba(255, 255, 255, 0.04) !important;
 }
-/* Keep gradient headers crisp white text in dark mode */
+
+/* Mantener blanco nítido en encabezados con gradiente */
 body.theme-dark .ctk-grad-hdr,
 body.theme-dark .ctk-grad-hdr h3,
 body.theme-dark .ctk-grad-hdr p,
 body.theme-telegram-dark .ctk-grad-hdr,
 body.theme-telegram-dark .ctk-grad-hdr h3,
 body.theme-telegram-dark .ctk-grad-hdr p {
+  color: #ffffff !important;
+}
+body.theme-dark .text-white,
+body.theme-telegram-dark .text-white {
   color: #ffffff !important;
 }
