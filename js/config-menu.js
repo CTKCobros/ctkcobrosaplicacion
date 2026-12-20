@@ -1,14 +1,16 @@
 // =========================================================================
 // CONFIGURACIÓN DE MENÚ, TEMAS Y PERMISOS (EDITABLE FUERA DE INDEX.HTML)
 // =========================================================================
-    const MANAGER_ONLY_TABS = new Set(['annual', 'returns', 'accounting', 'settings']);
+    const MANAGER_ONLY_TABS = new Set(['annual', 'returns', 'accounting', 'cashconfig', 'settings']);
 
     const SECTION_LABELS = {
       pos: 'Caja • Facturación Rápida',
       inventory: 'Productos e Inventario',
       annual: 'Ventas del Año',
       transactions: 'Transacciones • Biopago y Cashea',
+      credit: 'Crédito y Fiados',
       sales: 'Cierre de Caja y Factura',
+      cashconfig: 'Ajustes de Caja',
       returns: 'Devoluciones',
       accounting: 'Libro de Contabilidad',
       profile: 'Perfil de Usuario',

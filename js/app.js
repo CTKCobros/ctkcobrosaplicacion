@@ -95,7 +95,9 @@
           { id: 'inventory', label: 'Productos', icon: 'package', type: 'builtin' },
           { id: 'annual', label: 'Ventas del Año', icon: 'calendar-range', type: 'builtin' },
           { id: 'transactions', label: 'Transacciones', icon: 'arrow-left-right', type: 'builtin' },
+          { id: 'credit', label: 'Crédito / Fiados', icon: 'hand-coins', type: 'builtin' },
           { id: 'sales', label: 'Cierre y Factura', icon: 'file-check-2', type: 'builtin' },
+          { id: 'cashconfig', label: 'Ajustes de Caja', icon: 'wallet', type: 'builtin' },
           { id: 'returns', label: 'Devoluciones', icon: 'rotate-ccw', type: 'builtin' },
           { id: 'accounting', label: 'Libro de Contabilidad', icon: 'book-open', type: 'builtin' },
           { id: 'calc', label: 'Calculadora', icon: 'calculator', type: 'action' },
@@ -482,6 +484,9 @@
           : 'nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white';
       });
 
+      if (tab === 'credit' && typeof window.renderCreditView === 'function') window.renderCreditView();
+      if (tab === 'cashconfig' && typeof window.renderCashConfigView === 'function') window.renderCashConfigView();
+      if (tab === 'sales' && typeof window.renderClosingExtras === 'function') window.renderClosingExtras();
       if (tab === 'home') {
         const g = document.getElementById('home-user-greeting');
         const c = document.getElementById('home-clock');
@@ -672,6 +677,10 @@
         showToast('Producto sin stock disponible', 'error');
         return;
       }
+      if (prod.unitType === 'bulk' && typeof window.openBasculaForProduct === 'function') {
+        window.openBasculaForProduct(productId);
+        return;
+      }
       const existing = state.cart.find(c => c.productId === productId);
       if (existing) {
         if (existing.qty + 1 > prod.stock) {
@@ -743,7 +752,7 @@
                   <span>Precio</span><span>${fmtUsd(p.priceUsd)}</span>
                 </div>
                 <div class="flex justify-between ${isSel ? 'text-blue-100' : 'text-slate-600'}">
-                  <span>Cantidad</span><span>Uni x ${item.qty}</span>
+                  <span>Cantidad</span><span>${item.isBulk || p.unitType === 'bulk' ? (item.weightLabel || (item.qty < 1 ? Math.round(item.qty * 1000) + ' g' : Number(item.qty.toFixed(3)) + ' kg')) : 'Uni x ' + item.qty}</span>
                 </div>
                 <div class="flex justify-between font-extrabold">
                   <span>Total</span><span>${fmtUsd(lineTotal)} (${fmtBs(toBs(lineTotal))})</span>
@@ -1532,10 +1541,19 @@
         document.getElementById('prod-price').value = p.priceUsd;
         document.getElementById('prod-stock').value = p.stock;
         document.getElementById('prod-min').value = p.minStock;
+        const isBulk = p.unitType === 'bulk';
+        const rUnit = document.getElementById('prod-unit-unit');
+        const rBulk = document.getElementById('prod-unit-bulk');
+        if (rUnit) rUnit.checked = !isBulk;
+        if (rBulk) rBulk.checked = isBulk;
+        if (typeof window.syncProductUnitTypeUI === 'function') window.syncProductUnitTypeUI();
       } else {
         document.getElementById('modal-prod-title').textContent = 'Nuevo Producto';
         document.getElementById('prod-id').value = '';
         document.getElementById('prod-sku').value = '';
+        const rUnitNew = document.getElementById('prod-unit-unit');
+        if (rUnitNew) rUnitNew.checked = true;
+        if (typeof window.syncProductUnitTypeUI === 'function') window.syncProductUnitTypeUI();
         const bEl = document.getElementById('prod-brand');
         const mEl = document.getElementById('prod-model');
         if (bEl) bEl.value = '';
@@ -2265,6 +2283,7 @@
     }
 
     function renderAccounting() {
+      if (typeof window.renderAccountingBreakdown === 'function') setTimeout(window.renderAccountingBreakdown, 0);
       const monthInp = document.getElementById('acc-month-filter');
       if (!monthInp.value) {
         const now = new Date();
@@ -2740,7 +2759,8 @@
         costUsd: Number(document.getElementById('prod-cost').value),
         priceUsd: Number(document.getElementById('prod-price').value),
         stock: Number(document.getElementById('prod-stock').value),
-        minStock: Number(document.getElementById('prod-min').value)
+        minStock: Number(document.getElementById('prod-min').value),
+        unitType: document.getElementById('prod-unit-bulk')?.checked ? 'bulk' : 'unit'
       };
       if (id) {
         const idx = state.products.findIndex(p => p.id === id);
@@ -4470,6 +4490,10 @@
       }
 
       // 3. Apply Global Design Theme CSS
+      document.body.classList.remove('theme-dark', 'theme-telegram-dark', 'theme-wink');
+      if (design === 'dark') document.body.classList.add('theme-dark');
+      else if (design === 'telegram-dark') document.body.classList.add('theme-telegram-dark');
+      else document.body.classList.add('theme-wink');
       let designCss = '';
       if (design === 'dark') {
         designCss = `
