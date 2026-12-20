@@ -4783,6 +4783,20 @@
       if (state.uiConfig && Array.isArray(state.uiConfig.menuItems)) {
         state.uiConfig.menuItems = state.uiConfig.menuItems.filter(it => it && it.id !== 'add-product' && it.id !== 'edit-products');
       }
+      if (state.uiConfig && Array.isArray(state.uiConfig.menuItems)) {
+        if (!state.uiConfig.menuItems.some(it => it && it.id === 'credit')) {
+          const iTx = state.uiConfig.menuItems.findIndex(it => it && it.id === 'transactions');
+          const cItem = { id: 'credit', label: 'Crédito', icon: 'hand-coins', type: 'builtin' };
+          if (iTx !== -1) state.uiConfig.menuItems.splice(iTx + 1, 0, cItem);
+          else state.uiConfig.menuItems.push(cItem);
+        }
+        if (!state.uiConfig.menuItems.some(it => it && it.id === 'cashconfig')) {
+          const iSl = state.uiConfig.menuItems.findIndex(it => it && it.id === 'sales');
+          const ccItem = { id: 'cashconfig', label: 'Ajustes de Caja', icon: 'wallet', type: 'builtin' };
+          if (iSl !== -1) state.uiConfig.menuItems.splice(iSl + 1, 0, ccItem);
+          else state.uiConfig.menuItems.push(ccItem);
+        }
+      }
       const allItems = (state.uiConfig && state.uiConfig.menuItems) || [];
       const items = isAdminOrSupervisor() ? allItems : allItems.filter(it => !MANAGER_ONLY_TABS.has(it.id));
       const style = (state.uiConfig && state.uiConfig.menuStyle) || 'drawer-dark';

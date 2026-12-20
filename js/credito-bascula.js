@@ -915,7 +915,7 @@
 
     if (changed) {
       if (typeof saveState === 'function') saveState();
-      if (typeof renderMenu === 'function') renderMenu();
+      if (typeof renderDrawerMenu === 'function') renderDrawerMenu();
       if (typeof renderHomeGrid === 'function') renderHomeGrid();
       if (typeof applyMenuLayout === 'function') applyMenuLayout();
       if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
