@@ -4494,14 +4494,15 @@
       if (design === 'dark') document.body.classList.add('theme-dark');
       else if (design === 'telegram-dark') document.body.classList.add('theme-telegram-dark');
       else document.body.classList.add('theme-wink');
+      // Sync mobile browser / PWA status bar color with active theme
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', design === 'dark' ? '#000000' : (design === 'telegram-dark' ? '#0e1621' : '#0f172a'));
+      }
       let designCss = '';
       if (design === 'dark') {
         designCss = `
-          body { background-color: #0b1120 !important; color: #e2e8f0 !important; }
-          main .bg-white, main .bg-slate-50 { background-color: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important; }
-          main .text-slate-800, main .text-slate-900, main .text-slate-700 { color: #f1f5f9 !important; }
-          main .text-slate-500, main .text-slate-600 { color: #94a3b8 !important; }
-          main input, main select { background-color: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
+          html, body { background: #000000 !important; background-image: none !important; color: #f5f5f7 !important; }
         `;
       } else if (design === 'ios') {
         designCss = `
@@ -4535,13 +4536,8 @@
         `;
       } else if (design === 'telegram-dark') {
         designCss = `
-          body { background-color: #0e1621 !important; color: #f5f5f5 !important; }
-          #main-header { background-color: #17212b !important; color: #f5f5f5 !important; border-bottom: 1px solid #0b111a !important; }
+          html, body { background: #0e1621 !important; background-image: none !important; color: #f5f5f7 !important; }
           main .rounded-2xl { border-radius: 1.15rem !important; }
-          main .bg-white, main .bg-slate-50 { background-color: #17212b !important; color: #e8f0f7 !important; border-color: #242f3d !important; }
-          main .text-slate-800, main .text-slate-900, main .text-slate-700 { color: #f5f5f5 !important; }
-          main .text-slate-500, main .text-slate-600 { color: #8fa3b8 !important; }
-          main input, main select { background-color: #242f3d !important; color: #f5f5f5 !important; border-color: #2f4152 !important; border-radius: 0.85rem !important; }
           main .bg-blue-600 { background-color: #5288c1 !important; }
           main .bg-blue-600:hover { background-color: #4074aa !important; }
         `;
@@ -7295,10 +7291,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.2.6)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.3.0)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.2.6';
+      const LOCAL_VER = 'v10.3.0';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

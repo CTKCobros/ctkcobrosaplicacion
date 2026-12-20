@@ -48,8 +48,10 @@
         const sel = document.getElementById(id);
         if (!sel) return;
         const prev = sel.value;
-        sel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
-        if (prev && cats.includes(prev)) sel.value = prev;
+        const allOpt = `<option value="__ALL__">Importar todo el Excel (todas las hojas)</option>`;
+        sel.innerHTML = allOpt + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+        if (prev === '__ALL__' || (prev && cats.includes(prev))) sel.value = prev;
+        else sel.value = '__ALL__';
       });
     }
 
@@ -389,8 +391,20 @@
         showToast('Selecciona primero un archivo Excel (.xlsx, .xls o .csv)', 'warn');
         return;
       }
-      const defaultCat = (document.getElementById(catSelectId) && document.getElementById(catSelectId).value) || 'General';
+      const rawSelectedCat = (document.getElementById(catSelectId) && document.getElementById(catSelectId).value) || '__ALL__';
+      const importAllExcel = rawSelectedCat === '__ALL__';
+      const defaultCat = importAllExcel ? 'General' : rawSelectedCat;
       const mode = (document.getElementById(modeSelectId) && document.getElementById(modeSelectId).value) || 'upsert';
+
+      let target;
+      try {
+        target = getTargetExcelWorkspace(userSelectId);
+      } catch (e) {
+        target = { ownerKey: 'usuario', isLive: true, ws: state || {}, usr: null };
+      }
+      const targetWs = (target && target.ws) ? target.ws : (state || {});
+      if (!Array.isArray(targetWs.categories)) targetWs.categories = [];
+      if (!Array.isArray(targetWs.products)) targetWs.products = [];
 
       const reader = new FileReader();
       reader.onload = (ev) => {
@@ -447,8 +461,13 @@
                 priceUsd = Number((priceBs / wsRate).toFixed(2));
               }
               const costUsd = parseNum(pickExcelField(norm, ['costousd', 'costo', 'cost', 'preciocompra']), 0);
-              const stock = Math.max(0, Math.round(parseNum(pickExcelField(norm, ['cantidad', 'stock', 'existencia', 'qty', 'unidades']), 0)));
-              const minStock = Math.max(0, Math.round(parseNum(pickExcelField(norm, ['stockminimo', 'minstock', 'minimo']), 5)));
+              const isBulkCat = (typeof window.isWeightCategory === 'function')
+                ? window.isWeightCategory(category)
+                : /(charcuter|verdul|carnic|carne|queso|embutid|choriz|fruta|verdur|granel)/i.test(category);
+              const rawStock = parseNum(pickExcelField(norm, ['cantidad', 'stock', 'existencia', 'qty', 'unidades']), 0);
+              const rawMin = parseNum(pickExcelField(norm, ['stockminimo', 'minstock', 'minimo']), 5);
+              const stock = isBulkCat ? Math.max(0, Math.round(rawStock * 1000) / 1000) : Math.max(0, Math.round(rawStock));
+              const minStock = isBulkCat ? Math.max(0, Math.round(rawMin * 1000) / 1000) : Math.max(0, Math.round(rawMin));
 
               const existing = targetWs.products.find(p => (skuRaw && p.sku.toLowerCase() === sku.toLowerCase()) || p.name.toLowerCase() === name.toLowerCase());
               if (existing && (mode === 'append' || mode === 'upsert')) {
@@ -456,8 +475,9 @@
                 existing.category = category;
                 if (priceUsd > 0) existing.priceUsd = priceUsd;
                 if (costUsd > 0) existing.costUsd = costUsd;
-                existing.stock = mode === 'append' ? (Number(existing.stock || 0) + stock) : stock;
+                existing.stock = mode === 'append' ? Math.round((Number(existing.stock || 0) + stock) * 1000) / 1000 : stock;
                 existing.minStock = minStock;
+                if (isBulkCat) existing.unitType = 'bulk';
                 updated++;
               } else if (!existing) {
                 targetWs.products.push({
@@ -465,6 +485,7 @@
                   sku,
                   name,
                   category,
+                  unitType: isBulkCat ? 'bulk' : 'unit',
                   costUsd: costUsd || Number((priceUsd * 0.7).toFixed(2)),
                   priceUsd: priceUsd || 1.00,
                   stock,
@@ -500,11 +521,25 @@
           fileInput.value = '';
           showToast(`Excel anexado a ${target.ownerKey}: ${added} nuevos, ${updated} actualizados`);
         } catch (err) {
-          showToast('Error al leer Excel: verifica el formato del archivo', 'error');
+          console.error('Error importando Excel:', err);
+          showToast('Error al leer Excel: ' + (err && err.message ? err.message : 'verifica el formato del archivo'), 'error');
         }
       };
       reader.readAsArrayBuffer(file);
     }
+
+
+    // Asegurar que las categorías y "Importar todo el Excel" siempre estén cargadas
+    ['inv-excel-cat', 'admin-excel-cat'].forEach(id => {
+      const sel = document.getElementById(id);
+      if (sel && !sel.dataset.syncBound) {
+        sel.dataset.syncBound = '1';
+        sel.addEventListener('focus', syncExcelCategoryDropdowns);
+        sel.addEventListener('mousedown', syncExcelCategoryDropdowns);
+      }
+    });
+    try { syncExcelCategoryDropdowns(); } catch (e) {}
+    setTimeout(() => { try { syncExcelCategoryDropdowns(); } catch (e) {} }, 500);
 
     document.getElementById('btn-inv-excel-template').addEventListener('click', () => downloadExcelTemplate('inv-excel-user'));
     document.getElementById('btn-admin-excel-template').addEventListener('click', () => downloadExcelTemplate('admin-excel-user'));
