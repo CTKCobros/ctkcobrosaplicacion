@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ctk-cobros-modular-v10.4.0';
+const CACHE_NAME = 'ctk-cobros-modular-v10.4.1';
 const ASSETS = [
   './',
   './index.html',
@@ -63,10 +63,12 @@ self.addEventListener('fetch', (event) => {
   // Nunca interceptar verificacion Android (.well-known) ni descargas de APK
   if (reqUrl.pathname.startsWith('/.well-known/') || reqUrl.pathname.endsWith('.apk')) return;
 
-  // Network-first para HTML y manifest.json (evita caché vieja al instalar/actualizar)
+  // Network-first para HTML, JS, CSS y manifest.json (siempre toma los cambios nuevos de GitHub/Vercel)
   const isNavOrManifest =
     req.mode === 'navigate' ||
     reqUrl.pathname.endsWith('.html') ||
+    reqUrl.pathname.endsWith('.js') ||
+    reqUrl.pathname.endsWith('.css') ||
     reqUrl.pathname.endsWith('manifest.json') ||
     reqUrl.pathname === '/';
 

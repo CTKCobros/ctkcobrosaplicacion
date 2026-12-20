@@ -730,62 +730,62 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.4.0 ===
+=== VERSION ACTUAL: v10.4.1 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
     en index.html para que existan en el DOM antes de cargar cualquier script.
-  * Se sincronizo la version en todo el proyecto a v10.4.0 (index.html, sw.js, js/diagnostico-sintaxis.js,
+  * Se sincronizo la version en todo el proyecto a v10.4.1 (index.html, sw.js, js/diagnostico-sintaxis.js,
     js/app.js, js/credito-bascula.js, js/ajustes-caja.js, installer.iss y ctk_cobros_app.py).
 - Incluye todo lo acumulado: Credito (codigo CRE-0001, sincronizado con clientes, 2 cuotas cada 15 dias,
   Vendedor solo lectura / Admin-Supervisor edicion), Bascula Digital (A Granel kg/g automatico en Charcuteria
   y Verduleria), Ajustes de Caja (base fija USD/Bs. solo Admin/Supervisor), Top 10 Productos en Cierre,
   Analisis de Gastos e Ingresos en Contabilidad, Modo Oscuro completo, .well-known/assetlinks.json y CTK.Cobros.apk.
 
-=== NOVEDADES v10.4.0 ===
+=== NOVEDADES v10.4.1 ===
   * Modo Oscuro Nativo estilo iOS / Android (OLED negro #000000, tarjetas agrupadas #1c1c1e, bordes sutiles,
     barra superior translúcida y sincronización de barra de estado theme-color).
   * Corrección de fondo blanco residual (background-image gradient) en modo oscuro y Telegram Dark.
   * Selector de categorías en importador Excel corregido con opción "Importar todo el Excel (todas las hojas)".
-  * Evolución oficial de versión: v10.2.6 -> v10.4.0.
+  * Evolución oficial de versión: v10.2.6 -> v10.4.1.
 
-=== NOVEDADES v10.4.0 ===
+=== NOVEDADES v10.4.1 ===
   * Corrección definitiva del error al importar Excel: se eliminó la llamada a la función inexistente
     renderProducts() en js/excel-inventario.js y se agregaron protecciones null-safe para p.sku / p.name / rateBs.
   * Factura automática en ventas a Crédito / Fiado: al confirmar un cobro a crédito en el POS, ahora se
     genera y abre inmediatamente el comprobante/factura (openReceiptModal) con el detalle y plan de 2 cuotas.
 
-=== NOVEDADES v10.4.0 ===
+=== NOVEDADES v10.4.1 ===
   * Corrección de visibilidad tras importar Excel: getTargetExcelWorkspace('inv-excel-user') ahora siempre
     importa al workspace activo en vivo (state), limpia filtros de inventario y ejecuta renderPOS() + renderInventory()
     para que todos los productos aparezcan al instante.
   * Protección null-safe en el buscador de renderInventory() (p.name / p.sku / p.category).
 
-=== NOVEDADES v10.4.0 ===
+=== NOVEDADES v10.4.1 ===
   * Nueva Plantilla Maestra de UNA sola hoja ('Inventario') sin fórmulas + versión CSV nativa con BOM UTF-8.
   * Parser CSV nativo incorporado en js/excel-inventario.js (funciona incluso sin conexión a CDN externo).
   * IDs únicos garantizados y toast con total exacto de productos en inventario tras importar.
 
-=== NOVEDADES v10.4.0 ===
+=== NOVEDADES v10.4.1 ===
   * Enlaces de botones Excel blindados con delegación global en document (nunca más un botón que no responde),
     feedback inmediato 'Leyendo archivo...' y manejo de reader.onerror.
   * Auto-creación de categorías nuevas desde la columna Categoria del Excel con aviso exacto en el toast.
-  * Nueva Plantilla Maestra v10.4.0 con fórmulas sencillas (Ganancia_USD, Valor_Stock_USD y Resumen_Categorias
+  * Nueva Plantilla Maestra v10.4.1 con fórmulas sencillas (Ganancia_USD, Valor_Stock_USD y Resumen_Categorias
     dinámico con COUNTIF/SUMIF hasta la fila 500).
 
-=== NOVEDADES v10.4.0 ===
+=== NOVEDADES v10.4.1 ===
   * Reescritura completa y limpia de js/excel-inventario.js: flujo directo, cero dependencias frágiles,
     delegación global infalible, parser CSV nativo, preferencia automática por la hoja 'Inventario'
     (evita duplicados con Resumen_Categorias), creación automática de nuevas categorías al importar,
     y actualización inmediata de Inventario + Caja (renderInventory + renderPOS).
 
-=== NOVEDADES v10.4.0 ===
+=== NOVEDADES v10.4.1 ===
   * Persistencia completa de Clientes de Crédito (creditCustomers, creditMovements, creditSeq) en
     DEFAULT_STATE, loadState(), createBlankWorkspace(), syncLiveWorkspaceToStore() y activateUserWorkspace().
   * Auto-guardado y sincronización en la nube (Supabase) para clientes de venta (al pulsar Guardar o Siguiente)
     y clientes de crédito.
 
-=== NOVEDADES v10.4.0 ===
+=== NOVEDADES v10.4.1 ===
   * Corrección de sincronización Supabase (js/nube-supabase.js):
     - Cola supaSyncQueued para nunca perder un guardado si ya había una sincronización en curso.
     - activeOwnerKey siempre incluido en usersToSync aunque no esté listado en state.users.
@@ -794,11 +794,11 @@ Archivos a reemplazar en GitHub para v10.1.0:
     - Hidratación en vivo de productos, categorías, clientes y créditos al iniciar sesión en otro equipo.
     - Diagnóstico Supabase actualizado para leer payload.workspace y contar créditos.
 
-=== NOVEDADES v10.4.0 ===
+=== NOVEDADES v10.4.1 ===
   * Compatibilidad multi-dominio de correos (isAllowedEmailDomain): ahora acepta @gmail.com, @icloud.com,
     @me.com, @hotmail.com, @outlook.com, @live.com y @yahoo.com en registro, ajustes y recuperación de clave.
 
-=== NOVEDADES v10.4.0 ===
+=== NOVEDADES v10.4.1 ===
   * Dos nuevos módulos separados para evitar mezclas: js/clientes.js (Clientes de Venta) y
     js/credito-clientes.js (Crédito de Clientes), sincronizados por ficha sin mezclar deudas.
   * Nuevo botón visible "Sincronizar" en la barra superior al lado de Calculadora (manualCloudSyncAndRefresh)
@@ -807,3 +807,10 @@ Archivos a reemplazar en GitHub para v10.1.0:
     desde Supabase (incluso si el usuario ya existía localmente).
   * Restaurado el respaldo físico en carpetas de PC (window.pywebview.api.save_inventory_backup) al importar Excel/CSV.
   * Avisos visibles si Supabase devuelve error HTTP al subir datos.
+
+=== NOVEDADES v10.4.1 ===
+  * Service Worker (sw.js) cambiado a Network-first también para archivos .js y .css (antes usaba
+    cache-first y dejaba atrapado el js/excel-inventario.js viejo aunque index.html ya se actualizara).
+  * Cache-buster ?v=10.4.1 agregado a todos los scripts locales en index.html.
+  * Plantilla Excel ultra sencilla (Inventario_CTK_Sencilla_v10.4.1.xlsx): 1 sola hoja 'Inventario',
+    7 columnas claras y 76 productos listos.
