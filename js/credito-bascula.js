@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.3.0 — CRÉDITO / FIADOS Y BÁSCULA (A GRANEL kg / g)
+// CTK COBROS v10.3.5 — CRÉDITO / FIADOS Y BÁSCULA (A GRANEL kg / g)
 // =========================================================================
 (function () {
   'use strict';
@@ -549,28 +549,47 @@
     });
 
     // Registrar en ventas marcando claramente que es CRÉDITO / FIADO (no contado)
-    if (!Array.isArray(state.sales)) state.sales = [];
-    state.sales.unshift({
+    const rateBsNow = Number((state.settings && state.settings.rateBs) || state.exchangeRate || 1);
+    const totalBsNow = typeof toBs === 'function' ? toBs(totalUsd) : Math.round(totalUsd * rateBsNow * 100) / 100;
+    const ctrlNum = '00-' + String((state.controlCounter || state.invoiceCounter || 1)).padStart(6, '0');
+    const saleRecord = {
       id: 'sale-' + Date.now(),
+      number: invoiceNum,
       invoiceNumber: invoiceNum,
+      controlNumber: ctrlNum,
       date: nowIso,
+      cashier: activeSeller,
       seller: activeSeller,
+      client: {
+        name: c.name,
+        doc: c.docId || 'N/A',
+        phone: c.phone || 'N/A'
+      },
       customerName: c.name,
       customerDoc: c.docId || '',
       creditCustomerId: c.id,
       isCredit: true,
       paymentMethod: 'Crédito / Fiado',
-      payments: [{ method: 'Crédito / Fiado', amountUsd: totalUsd }],
+      payments: [{
+        method: 'Crédito / Fiado',
+        currency: 'USD',
+        amount: totalUsd,
+        amountUsd: totalUsd,
+        ref: '2 cuotas (15 y 30 días)'
+      }],
       items: saleItems,
       subtotalUsd: totals.subtotalUsd || totalUsd,
       discountUsd: totals.discountUsd || 0,
       ivaUsd: totals.ivaUsd || 0,
       igtfUsd: totals.igtfUsd || 0,
       totalUsd,
-      totalBs: typeof toBs === 'function' ? toBs(totalUsd) : totalUsd * (state.exchangeRate || 1),
-      rate: state.exchangeRate || 1,
+      totalBs: totalBsNow,
+      rateBs: rateBsNow,
+      rate: rateBsNow,
       note
-    });
+    };
+    if (!Array.isArray(state.sales)) state.sales = [];
+    state.sales.unshift(saleRecord);
 
     // Plan de pago: 1 mes dividido en 2 cuotas (cada 15 días desde la compra)
     const half1 = Math.round((totalUsd / 2) * 100) / 100;
@@ -606,6 +625,13 @@
     if (typeof renderSalesHistory === 'function') renderSalesHistory();
     window.renderCreditView();
     notify(`Fiado registrado a ${c.name} por ${moneyUsd(totalUsd)} (Fac. #${invoiceNum})`, 'success');
+    if (typeof openReceiptModal === 'function') {
+      try {
+        openReceiptModal(saleRecord);
+      } catch (recErr) {
+        console.warn('No se pudo abrir la factura de crédito:', recErr);
+      }
+    }
   };
 
   // ==================== 6. BÁSCULA / CALCULADORA (CHARCUTERÍA Y VERDULERÍA) ====================

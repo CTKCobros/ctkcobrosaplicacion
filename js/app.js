@@ -1375,7 +1375,7 @@
 
       const filtered = state.products.filter(p => {
         const matchCat = invCategory === 'Todas' || p.category === invCategory;
-        const matchQ = !query || p.name.toLowerCase().includes(query) || p.sku.toLowerCase().includes(query) || p.category.toLowerCase().includes(query);
+        const matchQ = !query || String(p.name || '').toLowerCase().includes(query) || String(p.sku || '').toLowerCase().includes(query) || String(p.category || '').toLowerCase().includes(query);
         const matchLow = !onlyLow || p.stock <= p.minStock;
         return matchCat && matchQ && matchLow;
       });
@@ -7291,10 +7291,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.3.0)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.3.5)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.3.0';
+      const LOCAL_VER = 'v10.3.5';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
