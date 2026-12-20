@@ -7295,10 +7295,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.1.0)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.2.6)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.1.0';
+      const LOCAL_VER = 'v10.2.6';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
