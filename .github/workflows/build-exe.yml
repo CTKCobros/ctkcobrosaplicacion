@@ -72,6 +72,7 @@ jobs:
           path: |
             dist/CTK_Cobros_Instalador.exe
             dist/CTK_Cobros.exe
+            CTK.Cobros.apk
 
       - name: Publicar Release automatico para auto-actualizador Windows
         uses: softprops/action-gh-release@v2
@@ -79,9 +80,10 @@ jobs:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: CTK Cobros ${{ steps.ver.outputs.tag }}
           body: |
-            Instalador oficial de CTK Cobros (${{ steps.ver.outputs.tag }}) para Windows con todos los archivos del sistema incluidos.
+            Instalador oficial de CTK Cobros (${{ steps.ver.outputs.tag }}) para Windows y APK Android (CTK.Cobros.apk) incluidos automaticamente.
             Las instalaciones anteriores detectan esta nueva version automaticamente al abrir el programa.
           make_latest: true
           files: |
             dist/CTK_Cobros_Instalador.exe
             dist/CTK_Cobros.exe
+            CTK.Cobros.apk
