@@ -722,7 +722,7 @@
       }
     }
 
-    async function forcePushActiveWorkspaceToSupabase() {
+    async function forcePushActiveWorkspaceToSupabase(notifyOnError) {
       const cfg = getCloudCfg();
       const baseUrl = cleanSupaUrl(cfg.url);
       const apiKey = cleanAsciiInput(cfg.anonKey);
@@ -769,6 +769,9 @@
         });
         if (!res.ok) {
           console.error('Supabase workspace push error HTTP', res.status);
+          if (notifyOnError && typeof showToast === 'function') {
+            showToast(`⚠ No se pudo subir a Supabase (HTTP ${res.status}). Revisa permisos RLS/tabla ctk_sync.`, 'error');
+          }
           return false;
         }
         const now = new Date();
@@ -783,3 +786,47 @@
       }
     }
     window.forcePushActiveWorkspaceToSupabase = forcePushActiveWorkspaceToSupabase;
+
+    // Sincronización manual completa desde el botón de la barra superior (al lado de Calculadora)
+    async function manualCloudSyncAndRefresh() {
+      const icon = document.getElementById('btn-header-sync-icon');
+      const btn = document.getElementById('btn-header-sync-cloud');
+      if (btn && btn.dataset.syncing === '1') return;
+      if (btn) btn.dataset.syncing = '1';
+      if (icon) icon.classList.add('animate-spin');
+      if (typeof showToast === 'function') showToast('Sincronizando facturas, inventario y clientes con la nube...', 'info');
+      try {
+        const ownerKey = String(state.activeWorkspaceOwner || (typeof activeSessionUser !== 'undefined' && activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || 'ctkcobros').trim().toLowerCase();
+        const pushed = await forcePushActiveWorkspaceToSupabase(true);
+        if (typeof pullLatestAuthFromSupabase === 'function') {
+          await pullLatestAuthFromSupabase(ownerKey);
+        }
+        if (typeof syncWithSupabaseCloud === 'function') {
+          await syncWithSupabaseCloud(true);
+        }
+        if (typeof renderInventory === 'function') renderInventory();
+        if (typeof renderPOS === 'function') renderPOS();
+        if (typeof renderSales === 'function') renderSales();
+        if (typeof renderCreditView === 'function') renderCreditView();
+        if (typeof renderSupabaseSettingsUI === 'function') renderSupabaseSettingsUI();
+        if (typeof showToast === 'function') {
+          showToast(pushed ? '✓ Todo sincronizado y actualizado con la nube' : '⚠ Revisa tu conexión o permisos de Supabase', pushed ? 'success' : 'warn');
+        }
+      } catch (err) {
+        if (typeof showToast === 'function') showToast('Error al sincronizar: ' + (err && err.message ? err.message : 'sin conexión'), 'error');
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+        if (btn) btn.dataset.syncing = '0';
+      }
+    }
+    window.manualCloudSyncAndRefresh = manualCloudSyncAndRefresh;
+
+    if (!window.__ctkHeaderSyncBound) {
+      window.__ctkHeaderSyncBound = true;
+      document.addEventListener('click', (e) => {
+        if (e.target && e.target.closest && e.target.closest('#btn-header-sync-cloud')) {
+          e.preventDefault();
+          manualCloudSyncAndRefresh();
+        }
+      });
+    }

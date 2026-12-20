@@ -3857,6 +3857,15 @@
 
       if (matched) {
         errEl.classList.add('hidden');
+        // SIEMPRE traer la última versión de la nube al iniciar sesión en otro equipo / navegador
+        if (typeof pullLatestAuthFromSupabase === 'function') {
+          try {
+            await Promise.race([
+              pullLatestAuthFromSupabase(matchedOwnerKey || u),
+              new Promise(res => setTimeout(res, 4000))
+            ]);
+          } catch (_) {}
+        }
         adminUnlocked = false;
         supervisorUnlocked = false;
         const ownerUsrObj = (state.users || []).find(usr => usr.username.toLowerCase() === matchedOwnerKey) || matched;
@@ -7319,10 +7328,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.3.8)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.0)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.3.8';
+      const LOCAL_VER = 'v10.4.0';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

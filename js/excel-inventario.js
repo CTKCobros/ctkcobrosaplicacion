@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.3.8 — IMPORTADOR / EXPORTADOR DE INVENTARIO (REESCRITO)
+// CTK COBROS v10.4.0 — IMPORTADOR / EXPORTADOR DE INVENTARIO (REESCRITO)
 // Compatible con Inventario_CTK_Plantilla_Maestra (.xlsx, .xls y .csv)
 // =========================================================================
 (function () {
@@ -332,8 +332,28 @@
         if (typeof renderInventory === 'function') renderInventory();
         if (typeof renderPOS === 'function') renderPOS();
         if (typeof renderAdmin === 'function' && typeof activeTab !== 'undefined' && activeTab === 'admin') renderAdmin();
+        // Respaldo físico en carpetas PC (.exe / pywebview)
+        if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_inventory_backup === 'function') {
+          try {
+            const bytes = new Uint8Array(buffer);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i += 0x8000) {
+              binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+            }
+            const b64File = btoa(binary);
+            const prodJson = JSON.stringify(targetWs.products || []);
+            const label = `Importación ${file.name} (${added} nuevos, ${updated} actualizados)`;
+            window.pywebview.api.save_inventory_backup(file.name, b64File, prodJson, label)
+              .then((res) => {
+                if (res && res.ok) toast(`✓ Respaldo PC guardado en CTKCobros/${res.dayFolder || ''}`, 'info');
+              })
+              .catch(() => {});
+          } catch (bkErr) {
+            console.warn('Backup PC falló:', bkErr);
+          }
+        }
         if (typeof forcePushActiveWorkspaceToSupabase === 'function') {
-          forcePushActiveWorkspaceToSupabase().catch(() => {});
+          forcePushActiveWorkspaceToSupabase(true).catch(() => {});
         } else if (typeof syncWithSupabaseCloud === 'function') {
           try { syncWithSupabaseCloud(true); } catch (_) {}
         }
