@@ -16,7 +16,7 @@ import threading
 import urllib.request
 import webbrowser
 
-APP_VERSION = "v10.3.5"
+APP_VERSION = "v10.3.7"
 GITHUB_REPO = "CTKCobros/ctkcobrosaplicacion"
 UPDATE_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 
