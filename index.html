@@ -467,7 +467,7 @@
       </button>
       <button data-tab="credit" class="nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
         <i data-lucide="hand-coins" class="w-4 h-4 text-amber-400"></i>
-        <span>Crédito / Fiados</span>
+        <span>Crédito</span>
       </button>
       <button data-tab="sales" class="nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
         <i data-lucide="file-check-2" class="w-4 h-4 text-cyan-400"></i>
@@ -811,8 +811,8 @@
       <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
         <div class="space-y-1">
           <span class="ctk-sec-pill"><i data-lucide="hand-coins" class="w-3.5 h-3.5"></i> Financiamiento de Clientes</span>
-          <h2 class="font-extrabold text-xl tracking-tight">Crédito y Fiados</h2>
-          <p class="text-xs text-slate-300">Control de cuentas fiadas. Vendedor consulta solo lo fiado; Supervisor y Admin editan y registran abonos.</p>
+          <h2 class="font-extrabold text-xl tracking-tight">Crédito</h2>
+          <p class="text-xs text-slate-300">Vendedor consulta saldos y cuotas (solo lectura). Admin y Supervisor editan y registran abonos • Plazo: 1 mes en 2 cuotas (cada 15 días).</p>
           <span id="credit-role-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-100 border border-amber-300/40">Cargando permisos...</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -2996,15 +2996,16 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
               <span>A Granel (kg / g)</span>
             </label>
           </div>
+          <p id="prod-unit-hint" class="w-full text-[10px] font-semibold text-slate-500 mt-0.5">Selecciona Charcutería o Verdulería para activar stock por kilo automáticamente.</p>
         </div>
         <div class="grid grid-cols-2 gap-3">
 
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Stock Actual</label>
+            <label id="prod-stock-label" class="block text-xs font-semibold text-slate-600 mb-1">Stock Actual (uni)</label>
             <input id="prod-stock" type="number" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Stock Mínimo (Alerta)</label>
+            <label id="prod-min-label" class="block text-xs font-semibold text-slate-600 mb-1">Stock Mínimo (uni)</label>
             <input id="prod-min" type="number" min="0" required value="5" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
           </div>
         </div>
@@ -3847,6 +3848,16 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
       </div>
       <form id="form-credit-customer" class="p-4 space-y-3">
         <input id="credit-cust-id" type="hidden" />
+        <div class="flex items-center justify-between bg-blue-50 border border-blue-200 rounded-2xl px-3 py-2 text-xs">
+          <span class="font-bold text-blue-800">Código secuencial asignado:</span>
+          <span id="credit-cust-code-preview" class="font-mono font-black text-blue-950 bg-white px-2.5 py-0.5 rounded-lg border border-blue-200">CRE-0001</span>
+        </div>
+        <div id="credit-sync-existing-wrap">
+          <label class="block text-[11px] font-bold text-slate-500 mb-1">Sincronizar desde clientes registrados (opcional)</label>
+          <select id="credit-cust-sync-select" onchange="window.fillCreditFromExistingClient(this.value)" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-2xl font-semibold">
+            <option value="">— Registrar cliente nuevo —</option>
+          </select>
+        </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Nombre completo *</label>
           <input id="credit-cust-name" type="text" required placeholder="Ej. María González" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
