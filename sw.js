@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ctk-cobros-modular-v10.1.0';
+const CACHE_NAME = 'ctk-cobros-modular-v10.2.0';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ const ASSETS = [
   './js/config-menu.js',
   './js/pago-movil.js',
   './js/app.js',
+  './js/credito-bascula.js',
+  './js/ajustes-caja.js',
   './js/excel-inventario.js',
   './js/nube-supabase.js',
   './js/email-verificacion.js',

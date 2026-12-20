@@ -465,9 +465,17 @@
         <i data-lucide="arrow-left-right" class="w-4 h-4 text-indigo-400"></i>
         <span>Transacciones</span>
       </button>
+      <button data-tab="credit" class="nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
+        <i data-lucide="hand-coins" class="w-4 h-4 text-amber-400"></i>
+        <span>Crédito / Fiados</span>
+      </button>
       <button data-tab="sales" class="nav-tab w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
         <i data-lucide="file-check-2" class="w-4 h-4 text-cyan-400"></i>
         <span>Cierre y Factura</span>
+      </button>
+      <button data-tab="cashconfig" class="nav-tab manager-only w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-slate-300 hover:bg-slate-700/50 hover:text-white">
+        <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
+        <span>Ajustes de Caja</span>
       </button>
 
       <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">Herramientas y Sistema</div>
@@ -780,12 +788,60 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-pos-bascula" type="button" onclick="window.openBasculaForProduct()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+              <i data-lucide="scale" class="w-4 h-4"></i>
+              <span>Báscula (kg/g)</span>
+            </button>
+            <button id="btn-pos-credit" type="button" onclick="window.openPosCreditModal()" class="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5">
+              <i data-lucide="hand-coins" class="w-4 h-4"></i>
+              <span>Crédito / Fiado</span>
+            </button>
+          </div>
           <button id="btn-checkout" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
             <i data-lucide="credit-card" class="w-4 h-4"></i>
             <span>Procesar Cobro (F2)</span>
           </button>
         </div>
       </div>
+    </section>
+
+    <!-- ==================== TAB: CRÉDITO / FIADOS ==================== -->
+    <section id="view-credit" class="tab-view hidden space-y-4">
+      <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <span class="ctk-sec-pill"><i data-lucide="hand-coins" class="w-3.5 h-3.5"></i> Financiamiento de Clientes</span>
+          <h2 class="font-extrabold text-xl tracking-tight">Crédito y Fiados</h2>
+          <p class="text-xs text-slate-300">Control de cuentas fiadas. Vendedor consulta solo lo fiado; Supervisor y Admin editan y registran abonos.</p>
+          <span id="credit-role-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-100 border border-amber-300/40">Cargando permisos...</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-credit-new-customer" type="button" onclick="window.openCreditCustomerModal()" class="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold rounded-xl shadow-sm flex items-center gap-1.5 transition">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Nuevo Cliente</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">Clientes a Crédito</div>
+          <div id="credit-total-customers" class="text-2xl font-black text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm sm:col-span-2">
+          <div class="text-[11px] font-bold text-slate-500 uppercase">Total por Cobrar (Fiado Pendiente)</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="credit-total-debt-usd" class="text-2xl font-black text-rose-600">$0.00</span>
+            <span id="credit-total-debt-bs" class="text-xs font-bold text-slate-500">Bs. 0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm">
+        <input id="credit-search-input" type="text" oninput="window.renderCreditView()" placeholder="Buscar cliente por nombre, cédula/RIF o teléfono..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+
+      <div id="credit-customers-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
     </section>
 
     <!-- ==================== TAB 2: INVENTARIO ==================== -->
@@ -1038,6 +1094,8 @@
           </div>
         </div>
       </div>
+      <div id="closing-cash-base-box"></div>
+      <div id="closing-top-products-box"></div>
     </section>
 
     <!-- ==================== TAB: VENTAS DEL AÑO ==================== -->
@@ -1355,7 +1413,119 @@
     </section>
 
     <!-- ==================== TAB 5: AJUSTES DEL SISTEMA (Monedas e Impuestos) ==================== -->
-    <section id="view-settings" class="tab-view hidden max-w-3xl mx-auto space-y-4">
+        <!-- ==================== TAB: AJUSTES DE CAJA (SOLO ADMIN Y SUPERVISOR) ==================== -->
+    <section id="view-cashconfig" class="tab-view hidden space-y-4">
+      <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-1">
+          <span class="ctk-sec-pill"><i data-lucide="wallet" class="w-3.5 h-3.5"></i> Solo Administrador y Supervisor</span>
+          <h2 class="font-extrabold text-xl tracking-tight">Ajustes de Caja</h2>
+          <p class="text-xs text-slate-300">Configura la base fija en USD y Bolívares, tolerancia de cierre y reglas de cuadre de caja.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <form id="form-cash-config" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3.5">
+          <h3 class="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-2">Configuración de Base y Cierre</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Base de Caja Fija (USD $)</label>
+              <input id="cc-base-usd" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-bold" />
+              <p class="text-[10px] text-slate-400 mt-0.5">Monto fijo en dólares que siempre mantiene la caja.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Base de Caja Fija (Bs.)</label>
+              <input id="cc-base-bs" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-bold" />
+              <p class="text-[10px] text-slate-400 mt-0.5">Monto fijo en bolívares que siempre mantiene la caja.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Fondo de Cambio / Sencillo ($)</label>
+              <input id="cc-petty-usd" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Diferencia Máx. Tolerada ($)</label>
+              <input id="cc-max-diff" type="number" step="0.01" min="0" value="1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Responsable / Supervisor de Cierre</label>
+            <input id="cc-responsible" type="text" placeholder="Ej. Encargado de turno / Supervisor" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nota fija al pie del Cierre</label>
+            <textarea id="cc-closing-note" rows="2" placeholder="Ej. Verificar efectivo USD, Bs. y vouchers de punto antes de cerrar." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl"></textarea>
+          </div>
+
+          <div class="space-y-2 pt-1 border-t border-slate-100 text-xs font-semibold text-slate-700">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="cc-separate-credit" type="checkbox" checked class="accent-blue-600 w-4 h-4" />
+              <span>Separar ventas a Crédito / Fiado del efectivo contado</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="cc-require-count" type="checkbox" class="accent-blue-600 w-4 h-4" />
+              <span>Exigir conteo físico de caja antes de cerrar turno</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="cc-show-top-products" type="checkbox" checked class="accent-blue-600 w-4 h-4" />
+              <span>Mostrar gráfica y tabla de productos más vendidos en el Cierre</span>
+            </label>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition">
+            Guardar Ajustes de Caja
+          </button>
+        </form>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h3 class="font-extrabold text-sm text-slate-900 border-b border-slate-100 pb-2">Arqueo y Cuadre en Vivo (Hoy)</h3>
+
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5">
+              <div class="text-[10px] font-bold text-blue-700 uppercase">Base Fija USD</div>
+              <div id="arq-base-usd" class="font-black text-base text-blue-950">$0.00</div>
+            </div>
+            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5">
+              <div class="text-[10px] font-bold text-indigo-700 uppercase">Base Fija Bs.</div>
+              <div id="arq-base-bs" class="font-black text-base text-indigo-950">Bs. 0.00</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+              <div class="text-[10px] font-bold text-emerald-700 uppercase">Contado Hoy</div>
+              <div id="arq-cash-sales" class="font-black text-sm text-emerald-900">$0.00 (0)</div>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+              <div class="text-[10px] font-bold text-amber-700 uppercase">Fiado / Crédito Hoy</div>
+              <div id="arq-credit-sales" class="font-black text-sm text-amber-900">$0.00 (0)</div>
+            </div>
+          </div>
+
+          <div class="bg-[#172554] text-white rounded-xl p-3 space-y-0.5">
+            <div class="text-[10px] uppercase font-bold text-blue-200">Efectivo esperado en caja hoy</div>
+            <div id="arq-expected-usd" class="text-2xl font-black text-emerald-400">$0.00</div>
+            <div id="arq-expected-bs" class="text-xs font-semibold text-blue-100">Bs. 0.00</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Contado Físico ($)</label>
+              <input id="arq-counted-usd" type="number" step="0.01" min="0" placeholder="Ej. 150.00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Contado Base (Bs.)</label>
+              <input id="arq-counted-bs" type="number" step="0.01" min="0" placeholder="Ej. 500.00" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-bold" />
+            </div>
+          </div>
+
+          <div id="arq-diff-status" class="text-xs font-semibold text-slate-500 mt-2">Ingresa lo contado en caja para calcular sobrante o faltante.</div>
+        </div>
+      </div>
+    </section>
+
+<section id="view-settings" class="tab-view hidden max-w-3xl mx-auto space-y-4">
       <div class="ctk-sec-banner flex flex-wrap items-center justify-between gap-3">
         <div class="space-y-1">
           <span class="ctk-sec-pill"><i data-lucide="settings" class="w-3.5 h-3.5"></i> Preferencias del Sistema</span>
@@ -1815,6 +1985,7 @@
           </table>
         </div>
       </div>
+      <div id="acc-breakdown-box"></div>
     </section>
 
     <!-- ==================== TAB: APARTADO PERSONALIZADO ==================== -->
@@ -2809,11 +2980,25 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
             <input id="prod-cost" type="number" step="0.01" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Precio Venta ($)</label>
+            <label id="prod-price-label" class="block text-xs font-semibold text-slate-600 mb-1">Precio Venta ($)</label>
             <input id="prod-price" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
           </div>
         </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-700">Unidad de medida:</span>
+          <div class="flex items-center gap-3 text-xs font-semibold text-slate-700">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input id="prod-unit-unit" type="radio" name="prod-unit-type" value="unit" checked class="accent-blue-600" />
+              <span>Unidad</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input id="prod-unit-bulk" type="radio" name="prod-unit-type" value="bulk" class="accent-emerald-600" />
+              <span>A Granel (kg / g)</span>
+            </label>
+          </div>
+        </div>
         <div class="grid grid-cols-2 gap-3">
+
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Stock Actual</label>
             <input id="prod-stock" type="number" min="0" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl" />
@@ -3647,6 +3832,204 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
   <script src="js/nube-supabase.js"></script>
   <script src="js/email-verificacion.js"></script>
   <script src="js/soporte-admin.js"></script>
+  <!-- ==================== MODAL: NUEVO/EDITAR CLIENTE CRÉDITO ==================== -->
+  <div id="modal-credit-customer" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[60] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200/80 overflow-hidden">
+      <div class="ctk-grad-hdr p-4 bg-gradient-to-r from-[#0f2557] via-[#1e3a8a] to-blue-700 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center text-lg">👤</div>
+          <div>
+            <h3 id="modal-credit-cust-title" class="font-extrabold text-base leading-tight">Nuevo Cliente de Crédito</h3>
+            <p class="text-[11px] text-blue-100/90">Cuenta de financiamiento / fiado</p>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeCreditCustomerModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+      <form id="form-credit-customer" class="p-4 space-y-3">
+        <input id="credit-cust-id" type="hidden" />
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Nombre completo *</label>
+          <input id="credit-cust-name" type="text" required placeholder="Ej. María González" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Cédula / RIF</label>
+            <input id="credit-cust-doc" type="text" placeholder="V-12345678" class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-2xl" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Teléfono / WA</label>
+            <input id="credit-cust-phone" type="text" placeholder="0414-0000000" class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-2xl" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Límite de Crédito USD (0 = sin límite)</label>
+          <input id="credit-cust-limit" type="number" step="0.01" min="0" placeholder="Ej. 100.00" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-2xl font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Notas (opcional)</label>
+          <textarea id="credit-cust-notes" rows="2" placeholder="Ej. Paga los viernes / dirección..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-2xl"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="window.closeCreditCustomerModal()" class="py-2.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl transition">Cancelar</button>
+          <button type="submit" class="py-2.5 text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-2xl shadow-md transition">Guardar Cliente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REGISTRAR ABONO ==================== -->
+  <div id="modal-credit-payment" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[60] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-slate-200/80 overflow-hidden">
+      <div class="ctk-grad-hdr p-4 bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center text-lg">💵</div>
+          <div>
+            <h3 class="font-extrabold text-base leading-tight">Registrar Abono</h3>
+            <p class="text-[11px] text-emerald-100">Descuenta de la deuda fiada</p>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeCreditPaymentModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+      <form id="form-credit-payment" class="p-4 space-y-3">
+        <input id="credit-pay-cust-id" type="hidden" />
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200 text-center">
+          <div id="credit-pay-cust-name" class="font-extrabold text-sm text-slate-900">Cliente</div>
+          <div class="text-xs text-slate-500 mt-0.5">Deuda actual: <b id="credit-pay-cust-balance" class="text-rose-500">$0.00</b></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Monto del Abono (USD) *</label>
+          <input id="credit-pay-amount" type="number" step="0.01" min="0.01" required class="w-full px-3.5 py-2.5 text-lg text-center border border-slate-200 rounded-2xl font-black" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Método de Pago</label>
+          <select id="credit-pay-method" class="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-2xl font-semibold">
+            <option>Pago Móvil / Transferencia</option>
+            <option>Efectivo USD</option>
+            <option>Efectivo Bs.</option>
+            <option>Punto de Venta</option>
+            <option>Zelle / Otro</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Referencia / Nota</label>
+          <input id="credit-pay-note" type="text" placeholder="Ej. Ref #123456" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-2xl" />
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="window.closeCreditPaymentModal()" class="py-2.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl">Cancelar</button>
+          <button type="submit" class="py-2.5 text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-2xl shadow-md">Guardar Abono</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: HISTORIAL DE FIADOS ==================== -->
+  <div id="modal-credit-history" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[60] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200/80 overflow-hidden">
+      <div class="ctk-grad-hdr p-4 bg-gradient-to-r from-[#0f2557] via-[#1e3a8a] to-indigo-700 text-white flex items-start justify-between gap-2">
+        <div>
+          <h3 id="credit-hist-name" class="font-extrabold text-base leading-tight">Cliente</h3>
+          <p id="credit-hist-sub" class="text-[11px] text-blue-100/90 mt-0.5"></p>
+          <div class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-full bg-white/15 text-xs font-extrabold">
+            Saldo pendiente: <span id="credit-hist-balance" class="text-amber-300">$0.00</span>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeCreditHistory()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div id="credit-hist-role-note" class="px-4 py-2 bg-amber-50 border-b border-amber-200 text-[11px] font-semibold text-amber-900"></div>
+      <div id="credit-hist-list" class="p-4 space-y-2.5 overflow-y-auto flex-1"></div>
+      <div class="p-3 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="window.closeCreditHistory()" class="px-5 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SELECCIONAR CLIENTE EN CAJA (CRÉDITO / FIADO) ==================== -->
+  <div id="modal-pos-credit" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[60] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-md w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200/80 overflow-hidden">
+      <div class="ctk-grad-hdr p-4 bg-gradient-to-r from-amber-600 via-orange-500 to-amber-500 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-white/20 flex items-center justify-center text-xl">🤝</div>
+          <div>
+            <h3 class="font-extrabold text-base leading-tight">Cargar a Crédito / Fiado</h3>
+            <p class="text-xs text-amber-50 font-semibold">Total: <b id="pos-credit-total-usd">$0.00</b> (<span id="pos-credit-total-bs">Bs. 0.00</span>)</p>
+          </div>
+        </div>
+        <button type="button" onclick="window.closePosCreditModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-3.5 space-y-2 border-b border-slate-100">
+        <input id="pos-credit-search" type="text" oninput="window.renderPosCreditCustomers()" placeholder="🔍 Buscar cliente registrado..." class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        <input id="pos-credit-note" type="text" placeholder="Nota opcional (ej. se lleva hoy, paga el viernes)" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-2xl" />
+      </div>
+      <div id="pos-credit-customer-list" class="p-3.5 space-y-2 overflow-y-auto flex-1"></div>
+      <div class="p-3 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="window.closePosCreditModal()" class="px-5 py-2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BÁSCULA DIGITAL (CHARCUTERÍA Y VERDULERÍA) ==================== -->
+  <div id="modal-bascula" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-[60] hidden items-center justify-center p-3">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200/80 overflow-hidden">
+      <div class="ctk-grad-hdr p-4 bg-gradient-to-r from-[#064e3b] via-emerald-700 to-teal-600 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center text-xl shadow-inner">⚖️</div>
+          <div>
+            <h3 class="font-extrabold text-base leading-tight">Báscula Digital</h3>
+            <p class="text-[11px] text-emerald-100/95">Charcutería y Verdulería • Precio por kg</p>
+          </div>
+        </div>
+        <button type="button" onclick="window.closeBasculaModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div class="p-4 space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1">Producto</label>
+          <select id="bascula-product-select" onchange="window.updateBasculaCalc()" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-2xl font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+        </div>
+
+        <div class="grid grid-cols-5 gap-2">
+          <div class="col-span-3">
+            <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1">Peso que lleva</label>
+            <input id="bascula-weight-input" type="number" step="any" min="0" value="500" oninput="window.updateBasculaCalc()" class="w-full px-3 py-2.5 text-xl font-black border-2 border-emerald-500/40 rounded-2xl text-center focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1">Unidad</label>
+            <select id="bascula-unit-select" onchange="window.updateBasculaCalc()" class="w-full px-2.5 py-2.5 text-sm font-extrabold border-2 border-slate-200 rounded-2xl text-center focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="g">g (gr)</option>
+              <option value="kg">kg</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" onclick="window.setBasculaPreset(100,'g')" class="py-2 text-xs font-extrabold rounded-xl bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 border border-slate-200/80 transition">100 g</button>
+          <button type="button" onclick="window.setBasculaPreset(250,'g')" class="py-2 text-xs font-extrabold rounded-xl bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 border border-slate-200/80 transition">250 g</button>
+          <button type="button" onclick="window.setBasculaPreset(500,'g')" class="py-2 text-xs font-extrabold rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 border border-emerald-400/40 transition">500 g</button>
+          <button type="button" onclick="window.setBasculaPreset(750,'g')" class="py-2 text-xs font-extrabold rounded-xl bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 border border-slate-200/80 transition">750 g</button>
+          <button type="button" onclick="window.setBasculaPreset(1,'kg')" class="py-2 text-xs font-extrabold rounded-xl bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 border border-slate-200/80 transition">1 kg</button>
+          <button type="button" onclick="window.setBasculaPreset(1.5,'kg')" class="py-2 text-xs font-extrabold rounded-xl bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 border border-slate-200/80 transition">1.5 kg</button>
+          <button type="button" onclick="window.setBasculaPreset(2,'kg')" class="py-2 text-xs font-extrabold rounded-xl bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 border border-slate-200/80 transition">2 kg</button>
+          <button type="button" onclick="window.setBasculaPreset(3,'kg')" class="py-2 text-xs font-extrabold rounded-xl bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 border border-slate-200/80 transition">3 kg</button>
+        </div>
+
+        <div class="bg-gradient-to-br from-[#0f172a] via-[#172554] to-[#064e3b] text-white rounded-3xl p-4 text-center space-y-1 shadow-lg border border-emerald-400/25">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] text-emerald-100 font-semibold">
+            <span id="bascula-weight-summary">500 g (0.500 kg)</span> × <span id="bascula-price-per-kg">$0.00 / kg</span>
+          </div>
+          <div class="text-[10px] text-blue-200/90 uppercase font-extrabold tracking-widest pt-1">Total a cancelar</div>
+          <div id="bascula-total-usd" class="text-4xl font-black text-emerald-400 tracking-tight drop-shadow">$0.00</div>
+          <div id="bascula-total-bs" class="text-xs font-bold text-blue-100">Bs. 0.00</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+          <button type="button" onclick="window.closeBasculaModal()" class="py-3 text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl transition">Cancelar</button>
+          <button type="button" onclick="window.addBasculaToCart()" class="py-3 text-xs font-extrabold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-2xl shadow-md transition">✓ Agregar a la Venta</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/credito-bascula.js"></script>
+  <script src="js/ajustes-caja.js"></script>
   <script src="js/diagnostico-sintaxis.js"></script>
 </body>
 </html>

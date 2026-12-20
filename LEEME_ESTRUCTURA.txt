@@ -700,3 +700,31 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js: Actualizado para no interceptar /.well-known/ ni archivos .apk (siempre directos de red).
 - SEGURIDAD: signing.keystore y signing-key-info.txt NO se incluyen en este ZIP ni deben subirse a GitHub.
   CTK Cobros.aab tampoco se incluye porque solo se usa para publicar en Google Play Console.
+
+
+=== NOVEDADES v10.2.0: CREDITO / FIADOS + BASCULA (CHARCUTERIA/VERDULERIA) ===
+- Nuevo modulo: js/credito-bascula.js
+- Menu lateral y pantalla de inicio: nuevo apartado "Credito / Fiados" visible para Vendedor, Supervisor y Administrador.
+  * Administrador y Supervisor: crean/editan/eliminan clientes de credito, definen limite USD, registran abonos y ven historial completo.
+  * Vendedor: SOLO LECTURA — ve unicamente lo que cada cliente se ha llevado fiado / a credito (no compras de contado).
+- Caja de Cobro (view-pos):
+  * Boton "Credito / Fiado": abre la lista de clientes registrados en Credito para cargar la venta actual a su cuenta fiada.
+  * Boton "Bascula (kg / g)": calculadora para charcuteria/verduleria (ej. 500 g de queso a $10/kg = $5.00 + equivalente en Bs.).
+- Modal de Producto: nuevo selector "Unidad de medida: Unidad | A Granel (kg / g)" con soporte de stock decimal (step=0.001).
+  Al tocar un producto A Granel en caja de cobro, la Bascula se abre automaticamente.
+- sw.js actualizado a v10.2.0 incluyendo ./js/credito-bascula.js.
+- installer.iss actualizado a AppVersion=10.2.0.
+- Se mantienen intactos .well-known/assetlinks.json, vercel.json, .nojekyll y CTK.Cobros.apk.
+
+
+=== ACTUALIZACION v10.2.0: AJUSTES DE CAJA + TOP PRODUCTOS EN CIERRE ===
+- Nuevo modulo: js/ajustes-caja.js
+- Nuevo apartado en menu "Ajustes de Caja" (SOLO visible para Administrador y Supervisor, bloqueado en MANAGER_ONLY_TABS):
+  * Base de caja fija en USD ($) y Base de caja fija en Bolivares (Bs.).
+  * Fondo de cambio/sencillo ($), diferencia maxima tolerada ($), responsable de cierre y nota fija al pie.
+  * Opciones de cierre: separar ventas a Credito/Fiado del efectivo contado, exigir conteo fisico, mostrar Top Productos.
+  * Arqueo y cuadre de caja en vivo (sobrante / faltante / cuadrada).
+- Al final del apartado de Cierre (view-sales):
+  * Tarjeta resumen de Base Fija y Cuadre de Caja del dia.
+  * Grafica visual de barras + tabla resumen Top 10 Productos Mas Vendidos (filtro Hoy / Todos).
+- sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
