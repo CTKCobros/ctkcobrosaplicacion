@@ -728,3 +728,16 @@ Archivos a reemplazar en GitHub para v10.1.0:
   * Tarjeta resumen de Base Fija y Cuadre de Caja del dia.
   * Grafica visual de barras + tabla resumen Top 10 Productos Mas Vendidos (filtro Hoy / Todos).
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
+
+
+=== VERSION ACTUAL: v10.2.6 ===
+- Correccion de Diagnostico (0 errores, 0 avisos):
+  * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
+    modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
+    en index.html para que existan en el DOM antes de cargar cualquier script.
+  * Se sincronizo la version en todo el proyecto a v10.2.6 (index.html, sw.js, js/diagnostico-sintaxis.js,
+    js/app.js, js/credito-bascula.js, js/ajustes-caja.js, installer.iss y ctk_cobros_app.py).
+- Incluye todo lo acumulado: Credito (codigo CRE-0001, sincronizado con clientes, 2 cuotas cada 15 dias,
+  Vendedor solo lectura / Admin-Supervisor edicion), Bascula Digital (A Granel kg/g automatico en Charcuteria
+  y Verduleria), Ajustes de Caja (base fija USD/Bs. solo Admin/Supervisor), Top 10 Productos en Cierre,
+  Analisis de Gastos e Ingresos en Contabilidad, Modo Oscuro completo, .well-known/assetlinks.json y CTK.Cobros.apk.
