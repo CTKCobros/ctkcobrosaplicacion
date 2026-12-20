@@ -8,7 +8,7 @@
       inventory: 'Productos e Inventario',
       annual: 'Ventas del Año',
       transactions: 'Transacciones • Biopago y Cashea',
-      credit: 'Crédito y Fiados',
+      credit: 'Crédito',
       sales: 'Cierre de Caja y Factura',
       cashconfig: 'Ajustes de Caja',
       returns: 'Devoluciones',

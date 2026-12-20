@@ -95,7 +95,7 @@
           { id: 'inventory', label: 'Productos', icon: 'package', type: 'builtin' },
           { id: 'annual', label: 'Ventas del Año', icon: 'calendar-range', type: 'builtin' },
           { id: 'transactions', label: 'Transacciones', icon: 'arrow-left-right', type: 'builtin' },
-          { id: 'credit', label: 'Crédito / Fiados', icon: 'hand-coins', type: 'builtin' },
+          { id: 'credit', label: 'Crédito', icon: 'hand-coins', type: 'builtin' },
           { id: 'sales', label: 'Cierre y Factura', icon: 'file-check-2', type: 'builtin' },
           { id: 'cashconfig', label: 'Ajustes de Caja', icon: 'wallet', type: 'builtin' },
           { id: 'returns', label: 'Devoluciones', icon: 'rotate-ccw', type: 'builtin' },
@@ -602,7 +602,7 @@
           const stockBadge = outOfStock
             ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Agotado</span>'
             : lowStock
-            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Stock: ${p.stock}</span>`
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Stock: ${p.stock}${p.unitType === 'bulk' ? ' kg' : ''}</span>`
             : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">Disp: ${p.stock}</span>`;
 
           const priceHtml = displayMode === 'USD'
@@ -1074,7 +1074,7 @@
 
       const itemsSnapshot = state.cart.map(c => {
         const p = state.products.find(x => x.id === c.productId);
-        if (p) p.stock = Math.max(0, p.stock - c.qty);
+        if (p) p.stock = Math.max(0, Math.round((Number(p.stock) - Number(c.qty)) * 1000) / 1000);
         return {
           productId: c.productId,
           name: p ? p.name : 'Producto',
@@ -1440,7 +1440,7 @@
             <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
               <div>
                 <p class="font-extrabold text-sm text-blue-600">${fmtUsd(p.priceUsd)} <span class="text-[11px] font-semibold text-slate-500">/ ${fmtBs(toBs(p.priceUsd))}</span></p>
-                <p class="text-[10px] text-slate-500">Stock: ${p.stock}</p>
+                <p class="text-[10px] text-slate-500">Stock: ${p.stock}${p.unitType === 'bulk' ? ' kg' : ''}</p>
               </div>
               ${canEditProducts ? `<button data-edit-id="${p.id}" class="btn-edit-prod px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs font-semibold text-blue-600">Editar</button>` : ''}
             </div>
@@ -1473,7 +1473,7 @@
                 <button data-stock-id="${p.id}" data-delta="-1" class="btn-stock-adj w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 font-bold text-xs">-</button>
                 <span class="w-8 text-center font-bold ${isLow ? 'text-amber-600' : 'text-slate-800'}">${p.stock}</span>
                 <button data-stock-id="${p.id}" data-delta="1" class="btn-stock-adj w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 font-bold text-xs">+</button>
-              </div>` : `<span class="font-bold ${isLow ? 'text-amber-600' : 'text-slate-800'}">${p.stock}</span>`}
+              </div>` : `<span class="font-bold ${isLow ? 'text-amber-600' : 'text-slate-800'}">${p.stock}${p.unitType === 'bulk' ? ' kg' : ''}</span>`}
             </td>
             <td class="px-4 py-3 text-right">
               ${canEditProducts ? `
@@ -1552,8 +1552,8 @@
         document.getElementById('prod-id').value = '';
         document.getElementById('prod-sku').value = '';
         const rUnitNew = document.getElementById('prod-unit-unit');
-        if (rUnitNew) rUnitNew.checked = true;
-        if (typeof window.syncProductUnitTypeUI === 'function') window.syncProductUnitTypeUI();
+        if (typeof window.applyCategoryUnitAuto === 'function') window.applyCategoryUnitAuto(document.getElementById('prod-cat')?.value || '');
+        else { if (rUnitNew) rUnitNew.checked = true; if (typeof window.syncProductUnitTypeUI === 'function') window.syncProductUnitTypeUI(); }
         const bEl = document.getElementById('prod-brand');
         const mEl = document.getElementById('prod-model');
         if (bEl) bEl.value = '';

@@ -69,6 +69,101 @@
     return bal;
   }
 
+
+  function nextCreditCode() {
+    ensureCreditState();
+    const seq = (Number(state.creditSeq) || 0) + 1;
+    state.creditSeq = seq;
+    return 'CRE-' + String(seq).padStart(4, '0');
+  }
+
+  function peekNextCreditCode() {
+    ensureCreditState();
+    const seq = (Number(state.creditSeq) || 0) + 1;
+    return 'CRE-' + String(seq).padStart(4, '0');
+  }
+
+  function addDaysIso(isoStr, days) {
+    const d = isoStr ? new Date(isoStr) : new Date();
+    d.setDate(d.getDate() + days);
+    return d.toISOString();
+  }
+
+  function fmtShortDate(isoStr) {
+    if (!isoStr) return '—';
+    return new Date(isoStr).toLocaleDateString('es-VE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  // Sincroniza un cliente de crédito con la base de datos general (state.clients / state.customers)
+  function syncToBaseClients(payload) {
+    if (!Array.isArray(state.clients)) state.clients = [];
+    const docNorm = (payload.docId || '').trim().toLowerCase();
+    const phoneNorm = (payload.phone || '').trim().toLowerCase();
+    const nameNorm = (payload.name || '').trim().toLowerCase();
+
+    let found = state.clients.find(cl => {
+      if (!cl) return false;
+      if (docNorm && (cl.doc || cl.docId || cl.cedula || '').toLowerCase() === docNorm) return true;
+      if (phoneNorm && (cl.phone || cl.telefono || '').toLowerCase() === phoneNorm) return true;
+      if (nameNorm && (cl.name || cl.nombre || '').toLowerCase() === nameNorm) return true;
+      return false;
+    });
+
+    if (found) {
+      found.name = payload.name || found.name;
+      found.doc = payload.docId || found.doc || '';
+      found.docId = payload.docId || found.docId || '';
+      found.phone = payload.phone || found.phone || '';
+      found.creditCode = payload.code;
+      found.hasCredit = true;
+    } else {
+      state.clients.unshift({
+        id: 'cl-' + Date.now(),
+        name: payload.name,
+        doc: payload.docId || '',
+        docId: payload.docId || '',
+        phone: payload.phone || '',
+        creditCode: payload.code,
+        hasCredit: true,
+        createdAt: new Date().toISOString()
+      });
+    }
+  }
+
+  window.fillCreditFromExistingClient = function (idxStr) {
+    if (idxStr === '' || !Array.isArray(window.__creditSyncCandidates)) return;
+    const picked = window.__creditSyncCandidates[Number(idxStr)];
+    if (!picked) return;
+    const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    setV('credit-cust-name', picked.name);
+    setV('credit-cust-doc', picked.docId);
+    setV('credit-cust-phone', picked.phone);
+  };
+
+  function populateSyncClientSelect() {
+    const sel = document.getElementById('credit-cust-sync-select');
+    if (!sel) return;
+    const pool = [];
+    const seen = new Set();
+    const pushCand = (name, docId, phone, origin) => {
+      const n = (name || '').trim();
+      if (!n) return;
+      const key = (docId || n).toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      pool.push({ name: n, docId: (docId || '').trim(), phone: (phone || '').trim(), origin });
+    };
+    if (Array.isArray(state.clients)) {
+      state.clients.forEach(cl => pushCand(cl.name || cl.nombre, cl.docId || cl.doc || cl.cedula, cl.phone || cl.telefono, 'Cliente'));
+    }
+    if (Array.isArray(state.sales)) {
+      state.sales.forEach(s => pushCand(s.customerName, s.customerDoc, s.customerPhone, 'Venta'));
+    }
+    window.__creditSyncCandidates = pool;
+    sel.innerHTML = `<option value="">— Registrar cliente nuevo —</option>` +
+      pool.map((p, i) => `<option value="${i}">${esc(p.name)} ${p.docId ? '(' + esc(p.docId) + ')' : ''} — ${esc(p.origin)}</option>`).join('');
+  }
+
   // ==================== 1. VISTA PRINCIPAL: CRÉDITO / FIADOS ====================
   window.renderCreditView = function () {
     if (!ensureCreditState()) return;
@@ -128,7 +223,7 @@
         <div class="bg-white rounded-3xl border border-slate-200 shadow-sm hover:shadow-md transition p-4 flex flex-col gap-3 relative overflow-hidden">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <h3 class="font-extrabold text-sm sm:text-base text-slate-900 truncate">${esc(c.name)}</h3>
+              <div class="flex items-center gap-1.5"><span class="px-1.5 py-0.5 rounded-md bg-blue-100 text-blue-800 font-mono text-[10px] font-black shrink-0">${esc(c.code || "CRE-0000")}</span><h3 class="font-extrabold text-sm sm:text-base text-slate-900 truncate">${esc(c.name)}</h3></div>
               <p class="text-[11px] text-slate-500 font-medium">${esc(c.docId || 'Sin cédula/RIF')} ${c.phone ? '• ' + esc(c.phone) : ''}</p>
             </div>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${overLimit ? 'bg-rose-100 text-rose-700' : (c.balanceUsd > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700')}">
@@ -193,10 +288,15 @@
       document.getElementById('credit-cust-phone').value = c.phone || '';
       document.getElementById('credit-cust-limit').value = c.limitUsd || 0;
       document.getElementById('credit-cust-notes').value = c.notes || '';
+      const cp = document.getElementById('credit-cust-code-preview'); if (cp) cp.textContent = c.code || peekNextCreditCode();
+      const sw = document.getElementById('credit-sync-existing-wrap'); if (sw) sw.classList.add('hidden');
     } else {
       document.getElementById('modal-credit-cust-title').textContent = 'Nuevo Cliente de Crédito';
       document.getElementById('credit-cust-id').value = '';
       document.getElementById('credit-cust-limit').value = '';
+      const cp = document.getElementById('credit-cust-code-preview'); if (cp) cp.textContent = peekNextCreditCode();
+      const sw = document.getElementById('credit-sync-existing-wrap'); if (sw) sw.classList.remove('hidden');
+      populateSyncClientSelect();
     }
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -313,6 +413,16 @@
               </div>
             </div>
             ${itemsHtml}
+            ${isSale && Array.isArray(m.installments) && m.installments.length ? `
+              <div class="mt-2 pt-2 border-t border-amber-200/70 grid grid-cols-2 gap-1.5 text-[10px]">
+                ${m.installments.map(ins => {
+                  const overdue = ins.status !== 'paid' && new Date(ins.dueDate) < new Date();
+                  return `<div class="rounded-lg px-2 py-1 border ${overdue ? 'bg-rose-100 border-rose-300 text-rose-800' : 'bg-white/80 border-amber-200 text-slate-700'}">
+                    <div class="font-extrabold">Cuota ${ins.num}/2: ${moneyUsd(ins.amountUsd)}</div>
+                    <div>Vence: <b>${fmtShortDate(ins.dueDate)}</b> ${overdue ? '(VENCIDA)' : '(15 días)'}</div>
+                  </div>`;
+                }).join('')}
+              </div>` : ''}
             ${m.method && !isSale ? `<p class="text-[11px] text-emerald-800 mt-1">Método: <b>${esc(m.method)}</b></p>` : ''}
             ${m.note ? `<p class="text-[11px] text-slate-600 mt-1 italic">${esc(m.note)}</p>` : ''}
           </div>`;
@@ -462,16 +572,26 @@
       note
     });
 
-    // Registrar movimiento de fiado
+    // Plan de pago: 1 mes dividido en 2 cuotas (cada 15 días desde la compra)
+    const half1 = Math.round((totalUsd / 2) * 100) / 100;
+    const half2 = Math.round((totalUsd - half1) * 100) / 100;
+    const installments = [
+      { num: 1, amountUsd: half1, dueDate: addDaysIso(nowIso, 15), status: 'pending' },
+      { num: 2, amountUsd: half2, dueDate: addDaysIso(nowIso, 30), status: 'pending' }
+    ];
+
+    // Registrar movimiento de fiado con 2 cuotas (15 y 30 días)
     state.creditMovements.unshift({
       id: 'cm-' + Date.now(),
       customerId: c.id,
+      customerCode: c.code || '',
       type: 'credit_sale',
       amountUsd: totalUsd,
       rate: state.exchangeRate || 1,
       invoiceNum,
       seller: activeSeller,
       items: saleItems,
+      installments,
       note,
       date: nowIso
     });
@@ -634,16 +754,20 @@
         }
         if (id) {
           const idx = state.creditCustomers.findIndex(x => x.id === id);
-          if (idx !== -1) state.creditCustomers[idx] = { ...state.creditCustomers[idx], ...payload };
+          if (idx !== -1) { state.creditCustomers[idx] = { ...state.creditCustomers[idx], ...payload }; syncToBaseClients(state.creditCustomers[idx]); }
           notify('Cliente de crédito actualizado', 'success');
         } else {
-          state.creditCustomers.unshift({
+          const newCode = nextCreditCode();
+          const newRec = {
             id: 'cc-' + Date.now(),
+            code: newCode,
             ...payload,
             balanceUsd: 0,
             createdAt: new Date().toISOString()
-          });
-          notify('Cliente registrado en Crédito / Fiados', 'success');
+          };
+          state.creditCustomers.unshift(newRec);
+          syncToBaseClients(newRec);
+          notify(`Cliente registrado en Crédito (${newCode}) y sincronizado`, 'success');
         }
         if (typeof saveState === 'function') saveState();
         window.closeCreditCustomerModal();
@@ -689,6 +813,17 @@
       });
     }
 
+    const catSel = document.getElementById('prod-cat');
+    if (catSel && !catSel.dataset.unitBound) {
+      catSel.dataset.unitBound = '1';
+      catSel.addEventListener('change', function () {
+        const isEditing = !!(document.getElementById('prod-id')?.value);
+        // Al crear nuevo producto o cambiar a/desde Charcutería-Verdulería, ajusta automático
+        if (!isEditing || window.isWeightCategory(catSel.value)) {
+          window.applyCategoryUnitAuto(catSel.value);
+        }
+      });
+    }
     // Actualizar step de stock según Unidad / A Granel en modal de producto
     const unitRadios = document.querySelectorAll('input[name="prod-unit-type"]');
     unitRadios.forEach(r => {
@@ -698,20 +833,100 @@
     });
   }
 
+  function normalizeCat(s) {
+    return String(s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }
+
+  window.isWeightCategory = function (catName) {
+    const c = normalizeCat(catName);
+    return /(charcuter|verdul|carnic|carne|queso|embutid|choriz|jamon|pollo|pescad|fruta|verdur|hortaliz|granel|por peso|kilo)/.test(c);
+  };
+
+  window.applyCategoryUnitAuto = function (catName) {
+    const rUnit = document.getElementById('prod-unit-unit');
+    const rBulk = document.getElementById('prod-unit-bulk');
+    if (!rUnit || !rBulk) return;
+    if (window.isWeightCategory(catName)) {
+      rBulk.checked = true;
+      rUnit.checked = false;
+    } else {
+      rUnit.checked = true;
+      rBulk.checked = false;
+    }
+    window.syncProductUnitTypeUI();
+  };
+
   window.syncProductUnitTypeUI = function () {
     const bulkRadio = document.getElementById('prod-unit-bulk');
     const isBulk = !!(bulkRadio && bulkRadio.checked);
     const stockInp = document.getElementById('prod-stock');
     const minInp = document.getElementById('prod-min');
     const priceLabel = document.getElementById('prod-price-label');
-    if (stockInp) stockInp.step = isBulk ? '0.001' : '1';
-    if (minInp) minInp.step = isBulk ? '0.001' : '1';
+    const stockLabel = document.getElementById('prod-stock-label');
+    const minLabel = document.getElementById('prod-min-label');
+    const hint = document.getElementById('prod-unit-hint');
+
+    if (stockInp) {
+      stockInp.step = isBulk ? '0.001' : '1';
+      stockInp.placeholder = isBulk ? 'Ej. 30.500 kg' : 'Ej. 20';
+    }
+    if (minInp) {
+      minInp.step = isBulk ? '0.001' : '1';
+      minInp.placeholder = isBulk ? 'Ej. 5.000 kg' : 'Ej. 5';
+    }
     if (priceLabel) priceLabel.textContent = isBulk ? 'Precio Venta ($ / kg)' : 'Precio Venta ($)';
+    if (stockLabel) stockLabel.textContent = isBulk ? 'Stock Actual (kg)' : 'Stock Actual (uni)';
+    if (minLabel) minLabel.textContent = isBulk ? 'Stock Mínimo (kg)' : 'Stock Mínimo (uni)';
+    if (hint) {
+      hint.textContent = isBulk
+        ? '✓ Modo por KILO activo (ej. 30 kg de queso, 50 kg de tomate). Puedes cambiar a Unidad si aplica.'
+        : 'Modo por UNIDAD activo (víveres y productos empaquetados).';
+      hint.className = isBulk
+        ? 'w-full text-[10px] font-bold text-emerald-700 mt-0.5'
+        : 'w-full text-[10px] font-semibold text-slate-500 mt-0.5';
+    }
   };
 
+
+  // Auto-inyectar 'credit' y 'cashconfig' en menus guardados previamente en localStorage
+  function ensureNewMenuItems() {
+    if (typeof state === 'undefined' || !state || !state.uiConfig) return;
+    if (!Array.isArray(state.uiConfig.menuItems)) return;
+    let changed = false;
+
+    if (!state.uiConfig.menuItems.some(i => i && i.id === 'credit')) {
+      const idxTx = state.uiConfig.menuItems.findIndex(i => i && i.id === 'transactions');
+      const itemCredit = { id: 'credit', label: 'Crédito', icon: 'hand-coins', type: 'builtin' };
+      if (idxTx !== -1) state.uiConfig.menuItems.splice(idxTx + 1, 0, itemCredit);
+      else state.uiConfig.menuItems.push(itemCredit);
+      changed = true;
+    }
+
+    if (!state.uiConfig.menuItems.some(i => i && i.id === 'cashconfig')) {
+      const idxSales = state.uiConfig.menuItems.findIndex(i => i && i.id === 'sales');
+      const itemCash = { id: 'cashconfig', label: 'Ajustes de Caja', icon: 'wallet', type: 'builtin' };
+      if (idxSales !== -1) state.uiConfig.menuItems.splice(idxSales + 1, 0, itemCash);
+      else state.uiConfig.menuItems.push(itemCash);
+      changed = true;
+    }
+
+    if (changed) {
+      if (typeof saveState === 'function') saveState();
+      if (typeof renderMenu === 'function') renderMenu();
+      if (typeof renderHomeGrid === 'function') renderHomeGrid();
+      if (typeof applyMenuLayout === 'function') applyMenuLayout();
+      if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+    }
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindEvents);
+    document.addEventListener('DOMContentLoaded', () => { bindEvents(); ensureNewMenuItems(); setTimeout(ensureNewMenuItems, 350); });
   } else {
     bindEvents();
+    ensureNewMenuItems();
+    setTimeout(ensureNewMenuItems, 350);
   }
 })();
