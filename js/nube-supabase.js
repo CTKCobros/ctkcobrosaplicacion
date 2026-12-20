@@ -4,6 +4,7 @@
     let supaAutoTimer = null;
     let supaDebounceTimer = null;
     let supaIsSyncing = false;
+    let supaSyncQueued = false;
 
     function scheduleSupaAutoSync() {
       const cfg = getCloudCfg();
@@ -101,7 +102,7 @@
         if (!silent) showToast('Configura la URL y la Publishable/Anon Key de Supabase primero', 'warn');
         return;
       }
-      if (supaIsSyncing) return;
+      if (supaIsSyncing) { supaSyncQueued = true; return; }
       supaIsSyncing = true;
       try {
         const headers = buildSupaHeaders(apiKey);
@@ -302,9 +303,16 @@
         }
 
         // 2. Sincronizar fila independiente por cada usuario (CTK-TIENDA-USUARIO)
-        const usersToSync = (typeof adminUnlocked !== 'undefined' && adminUnlocked)
-          ? (state.users || [])
-          : (state.users || []).filter(u => String(u.username || '').toLowerCase() === String(state.activeWorkspaceOwner || 'ctkcobros').toLowerCase());
+        const activeOwnerKey = String(state.activeWorkspaceOwner || (typeof activeSessionUser !== 'undefined' && activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || 'ctkcobros').trim().toLowerCase();
+        let usersToSync = (typeof adminUnlocked !== 'undefined' && adminUnlocked)
+          ? (state.users || []).slice()
+          : (state.users || []).filter(u => String(u.username || '').toLowerCase() === activeOwnerKey);
+        if (!usersToSync.some(u => u && String(u.username || '').toLowerCase() === activeOwnerKey)) {
+          usersToSync.push({
+            username: activeOwnerKey,
+            storeCode: 'CTK-TIENDA-' + activeOwnerKey.toUpperCase()
+          });
+        }
 
         if (typeof syncLiveWorkspaceToStore === 'function') syncLiveWorkspaceToStore();
         for (const usr of usersToSync) {
@@ -348,6 +356,10 @@
         if (!silent) showToast('No se pudo conectar a Supabase (verifica URL, Key y tabla ctk_sync)', 'error');
       } finally {
         supaIsSyncing = false;
+        if (supaSyncQueued) {
+          supaSyncQueued = false;
+          setTimeout(() => syncWithSupabaseCloud(true), 250);
+        }
       }
     }
 
@@ -553,16 +565,18 @@
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
           const p = rows[0].payload;
+          const ws = p.workspace && typeof p.workspace === 'object' ? p.workspace : p;
           const uCnt = Array.isArray(p.users) ? p.users.length : 0;
-          const cCnt = Array.isArray(p.clients) ? p.clients.length : 0;
-          const pCnt = Array.isArray(p.products) ? p.products.length : 0;
-          const sCnt = Array.isArray(p.sales) ? p.sales.length : 0;
+          const cCnt = Array.isArray(ws.clients) ? ws.clients.length : 0;
+          const crCnt = Array.isArray(ws.creditCustomers) ? ws.creditCustomers.length : 0;
+          const pCnt = Array.isArray(ws.products) ? ws.products.length : 0;
+          const sCnt = Array.isArray(ws.sales) ? ws.sales.length : 0;
           const lCnt = Array.isArray(p.licenses) ? p.licenses.length : 0;
           const upd = rows[0].updated_at ? new Date(rows[0].updated_at).toLocaleString('es-VE') : 'Reciente';
           box.className = 'p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs space-y-1';
           box.innerHTML = `<p class="font-bold">✓ CONEXIÓN EXITOSA Y BASE DE DATOS SINCRONIZADA (${storeCode})</p>
             <p>Último respaldo en Supabase: <strong>${upd}</strong></p>
-            <p>En la nube: <strong>${uCnt}</strong> usuario(s) • <strong>${cCnt}</strong> cliente(s) • <strong>${pCnt}</strong> producto(s) • <strong>${sCnt}</strong> venta(s) • <strong>${lCnt}</strong> licencia(s)</p>`;
+            <p>En la nube: <strong>${uCnt}</strong> usuario(s) • <strong>${cCnt}</strong> cliente(s) • <strong>${crCnt}</strong> crédito(s) • <strong>${pCnt}</strong> producto(s) • <strong>${sCnt}</strong> venta(s) • <strong>${lCnt}</strong> licencia(s)</p>`;
           showToast('Conexión exitosa con Supabase');
         } else {
           box.className = 'p-3 rounded-xl border border-blue-300 bg-blue-50 text-blue-900 text-xs font-semibold';
@@ -682,8 +696,22 @@
           if (wsRes.ok) {
             const wsRows = await wsRes.json();
             if (Array.isArray(wsRows) && wsRows[0] && wsRows[0].payload && wsRows[0].payload.workspace) {
+              const pulledWs = wsRows[0].payload.workspace;
+              const lk = cleanU.toLowerCase();
               state.userWorkspaces = state.userWorkspaces || {};
-              state.userWorkspaces[cleanU.toLowerCase()] = wsRows[0].payload.workspace;
+              state.userWorkspaces[lk] = pulledWs;
+              // Si es el workspace activo actual, hidratar también en vivo
+              if (String(state.activeWorkspaceOwner || '').toLowerCase() === lk) {
+                if (Array.isArray(pulledWs.products)) state.products = pulledWs.products;
+                if (Array.isArray(pulledWs.categories) && pulledWs.categories.length) state.categories = pulledWs.categories;
+                if (Array.isArray(pulledWs.clients)) state.clients = pulledWs.clients;
+                if (Array.isArray(pulledWs.creditCustomers)) state.creditCustomers = pulledWs.creditCustomers;
+                if (Array.isArray(pulledWs.creditMovements)) state.creditMovements = pulledWs.creditMovements;
+                if (pulledWs.creditSeq !== undefined) state.creditSeq = Number(pulledWs.creditSeq || 0);
+                if (Array.isArray(pulledWs.sales)) state.sales = pulledWs.sales;
+                if (Array.isArray(pulledWs.returns)) state.returns = pulledWs.returns;
+                if (Array.isArray(pulledWs.accounting)) state.accounting = pulledWs.accounting;
+              }
             }
           }
         }
@@ -693,3 +721,65 @@
         return false;
       }
     }
+
+    async function forcePushActiveWorkspaceToSupabase() {
+      const cfg = getCloudCfg();
+      const baseUrl = cleanSupaUrl(cfg.url);
+      const apiKey = cleanAsciiInput(cfg.anonKey);
+      if (!baseUrl || !apiKey) return false;
+      const ownerKey = String(state.activeWorkspaceOwner || (typeof activeSessionUser !== 'undefined' && activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || 'ctkcobros').trim().toLowerCase();
+      if (typeof syncLiveWorkspaceToStore === 'function') syncLiveWorkspaceToStore();
+      const ws = (state.userWorkspaces && state.userWorkspaces[ownerKey]) ? state.userWorkspaces[ownerKey] : {
+        settings: state.settings || {},
+        uiConfig: state.uiConfig || {},
+        profile: state.profile || {},
+        products: state.products || [],
+        categories: state.categories || [],
+        sales: state.sales || [],
+        returns: state.returns || [],
+        accounting: state.accounting || [],
+        clients: state.clients || [],
+        creditCustomers: state.creditCustomers || [],
+        creditMovements: state.creditMovements || [],
+        creditSeq: Number(state.creditSeq || 0),
+        cart: state.cart || [],
+        discountPct: state.discountPct || 0,
+        sellers: state.sellers || [],
+        activeSeller: state.activeSeller || '',
+        cuadreDeclared: state.cuadreDeclared || {},
+        paymentMethods: state.paymentMethods || []
+      };
+      const uStoreCode = 'CTK-TIENDA-' + ownerKey.toUpperCase();
+      try {
+        const headers = buildSupaHeaders(apiKey);
+        const res = await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
+          method: 'POST',
+          headers: { ...headers, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({
+            store_code: uStoreCode,
+            sync_key: cfg.syncKey || '',
+            payload: {
+              owner: ownerKey,
+              storeCode: uStoreCode,
+              workspace: ws,
+              updatedAt: new Date().toISOString()
+            },
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (!res.ok) {
+          console.error('Supabase workspace push error HTTP', res.status);
+          return false;
+        }
+        const now = new Date();
+        cfg.lastSync = now.toISOString().slice(0, 10) + ' ' + now.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        cfg.pendingCount = 0;
+        if (typeof saveState === 'function') saveState();
+        if (typeof renderSupabaseSettingsUI === 'function') renderSupabaseSettingsUI();
+        return true;
+      } catch (e) {
+        console.error('forcePushActiveWorkspaceToSupabase error:', e);
+        return false;
+      }
+    }
+    window.forcePushActiveWorkspaceToSupabase = forcePushActiveWorkspaceToSupabase;

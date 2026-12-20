@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.3.5 — CRÉDITO / FIADOS Y BÁSCULA (A GRANEL kg / g)
+// CTK COBROS v10.3.7 — CRÉDITO / FIADOS Y BÁSCULA (A GRANEL kg / g)
 // =========================================================================
 (function () {
   'use strict';
@@ -796,6 +796,7 @@
           notify(`Cliente registrado en Crédito (${newCode}) y sincronizado`, 'success');
         }
         if (typeof saveState === 'function') saveState();
+        if (typeof forcePushActiveWorkspaceToSupabase === 'function') { forcePushActiveWorkspaceToSupabase().catch(() => {}); } else if (typeof syncWithSupabaseCloud === 'function') { try { syncWithSupabaseCloud(true); } catch (_) {} }
         window.closeCreditCustomerModal();
         window.renderCreditView();
       });

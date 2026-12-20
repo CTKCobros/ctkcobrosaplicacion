@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.3.5 — IMPORTADOR / EXPORTADOR DE INVENTARIO (REESCRITO)
+// CTK COBROS v10.3.7 — IMPORTADOR / EXPORTADOR DE INVENTARIO (REESCRITO)
 // Compatible con Inventario_CTK_Plantilla_Maestra (.xlsx, .xls y .csv)
 // =========================================================================
 (function () {
@@ -332,7 +332,9 @@
         if (typeof renderInventory === 'function') renderInventory();
         if (typeof renderPOS === 'function') renderPOS();
         if (typeof renderAdmin === 'function' && typeof activeTab !== 'undefined' && activeTab === 'admin') renderAdmin();
-        if (typeof syncWithSupabaseCloud === 'function') {
+        if (typeof forcePushActiveWorkspaceToSupabase === 'function') {
+          forcePushActiveWorkspaceToSupabase().catch(() => {});
+        } else if (typeof syncWithSupabaseCloud === 'function') {
           try { syncWithSupabaseCloud(true); } catch (_) {}
         }
 

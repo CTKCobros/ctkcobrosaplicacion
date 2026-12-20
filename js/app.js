@@ -130,6 +130,9 @@
       returns: [],
       accounting: [],
       clients: [],
+      creditCustomers: [],
+      creditMovements: [],
+      creditSeq: 0,
       activeWorkspaceOwner: 'ctkcobros',
       userWorkspaces: {},
       deletedUsers: []
@@ -250,6 +253,9 @@
               returns: structuredClone(merged.returns || []),
               accounting: structuredClone(merged.accounting || []),
               clients: structuredClone(merged.clients || []),
+              creditCustomers: structuredClone(merged.creditCustomers || []),
+              creditMovements: structuredClone(merged.creditMovements || []),
+              creditSeq: Number(merged.creditSeq || 0),
               cart: structuredClone(merged.cart || []),
               discountPct: merged.discountPct || 0,
               sellers: structuredClone(merged.sellers || base.sellers),
@@ -312,6 +318,9 @@
         returns: [],
         accounting: [],
         clients: [],
+        creditCustomers: [],
+        creditMovements: [],
+        creditSeq: 0,
         cart: [],
         discountPct: 0,
         sellers: [ownerName],
@@ -340,6 +349,9 @@
         returns: state.returns || [],
         accounting: state.accounting || [],
         clients: state.clients || [],
+        creditCustomers: state.creditCustomers || [],
+        creditMovements: state.creditMovements || [],
+        creditSeq: Number(state.creditSeq || 0),
         cart: state.cart || [],
         discountPct: state.discountPct || 0,
         sellers: state.sellers || [],
@@ -373,6 +385,9 @@
       state.returns = Array.isArray(ws.returns) ? ws.returns : [];
       state.accounting = Array.isArray(ws.accounting) ? ws.accounting : [];
       state.clients = Array.isArray(ws.clients) ? ws.clients : [];
+      state.creditCustomers = Array.isArray(ws.creditCustomers) ? ws.creditCustomers : [];
+      state.creditMovements = Array.isArray(ws.creditMovements) ? ws.creditMovements : [];
+      state.creditSeq = Number(ws.creditSeq || 0);
       state.cart = Array.isArray(ws.cart) ? ws.cart : [];
       state.discountPct = ws.discountPct || 0;
       state.sellers = Array.isArray(ws.sellers) && ws.sellers.length ? ws.sellers : ['Vendedor General'];
@@ -2615,6 +2630,7 @@
       if (dupEl) dupEl.classList.add('hidden');
       state.clients.push({ name, doc, phone });
       saveState();
+      if (typeof forcePushActiveWorkspaceToSupabase === 'function') { forcePushActiveWorkspaceToSupabase().catch(() => {}); } else if (typeof syncWithSupabaseCloud === 'function') { try { syncWithSupabaseCloud(true); } catch (_) {} }
       document.getElementById('modal-checkout-client').classList.replace('flex', 'hidden');
       openCheckoutModal({ name, doc, phone });
       showToast('Cliente nuevo guardado para la compra');
@@ -2623,6 +2639,14 @@
       const name = document.getElementById('pre-cli-name').value.trim();
       const doc = document.getElementById('pre-cli-doc').value.trim();
       const phone = document.getElementById('pre-cli-phone').value.trim();
+      if (name) {
+        state.clients = state.clients || [];
+        if (!findDuplicateClient(name, doc, phone)) {
+          state.clients.push({ name, doc, phone });
+          saveState();
+          if (typeof forcePushActiveWorkspaceToSupabase === 'function') { forcePushActiveWorkspaceToSupabase().catch(() => {}); } else if (typeof syncWithSupabaseCloud === 'function') { try { syncWithSupabaseCloud(true); } catch (_) {} }
+        }
+      }
       document.getElementById('modal-checkout-client').classList.replace('flex', 'hidden');
       openCheckoutModal(name ? { name, doc, phone } : null);
     });
@@ -7291,10 +7315,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.3.5)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.3.7)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.3.5';
+      const LOCAL_VER = 'v10.3.7';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
