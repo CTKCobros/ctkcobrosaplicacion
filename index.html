@@ -402,6 +402,12 @@
           <span class="hidden sm:inline">Calculadora</span>
         </button>
 
+        <!-- Manual Cloud Sync Button (Sync invoices, inventory & clients with Supabase) -->
+        <button id="btn-header-sync-cloud" type="button" class="flex items-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition shadow-xs shrink-0" title="Sincronizar y actualizar con la nube">
+          <svg id="btn-header-sync-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span class="hidden md:inline">Sincronizar</span>
+        </button>
+
         <!-- Cloud Sync Status Badge -->
         <button id="header-cloud-badge" type="button" title="Estado de sincronización con Supabase" class="hidden items-center gap-1.5 p-2 sm:px-2.5 sm:py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-400/30 text-emerald-200 text-xs font-semibold shrink-0">
           <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
@@ -1291,7 +1297,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="font-extrabold text-slate-800 text-sm">Actualizar o Descargar Aplicación</h3>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v10.3.8</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v10.4.0</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">Busca nuevas versiones y descarga el instalador Windows (.exe) o la app Android (.apk)</p>
         </div>
@@ -3761,7 +3767,7 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
         <div class="grid grid-cols-2 gap-2 text-center">
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             <p class="text-[10px] font-bold uppercase text-slate-400">Versión actual</p>
-            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v10.3.8</p>
+            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v10.4.0</p>
           </div>
           <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
             <p class="text-[10px] font-bold uppercase text-blue-500">Última en GitHub</p>
@@ -4040,6 +4046,8 @@ CREATE POLICY "ctk_sync_all" ON ctk_sync FOR ALL USING (true) WITH CHECK (true);
   <script src="js/nube-supabase.js"></script>
   <script src="js/email-verificacion.js"></script>
   <script src="js/soporte-admin.js"></script>
+  <script src="js/clientes.js"></script>
+  <script src="js/credito-clientes.js"></script>
   <script src="js/credito-bascula.js"></script>
   <script src="js/ajustes-caja.js"></script>
   <script src="js/diagnostico-sintaxis.js"></script>
