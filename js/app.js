@@ -1181,11 +1181,15 @@
             </div>
           `).join('');
       const client = sale.client || { name: 'Consumidor Final', doc: 'N/A', phone: 'N/A' };
+      const bizLogo = (bizOverride && bizOverride.bizLogo) || (state.profile && state.profile.bizLogo) || (state.settings && state.settings.bizLogo) || '';
+      const logoMarkup = bizLogo
+        ? `<img src="${bizLogo}" alt="Logo" class="w-11 h-11 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shrink-0" />`
+        : `<span class="w-8 h-8 rounded-xl bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center">CTK</span>`;
 
       return `
         <div class="text-center space-y-1 pb-2 border-b border-slate-100">
           <div class="inline-flex items-center gap-2">
-            <span class="w-8 h-8 rounded-xl bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center">CTK</span>
+            ${logoMarkup}
             <div class="text-left">
               <p class="font-extrabold text-sm text-slate-900 leading-tight">${bizName}</p>
               <p class="text-[10px] text-slate-500">RIF: ${bizRif}</p>
@@ -2145,6 +2149,7 @@
     }
 
     function renderProfile() {
+      if (typeof renderProfileBizLogoUI === 'function') renderProfileBizLogoUI();
       if (typeof renderTrialStatusCard === 'function') renderTrialStatusCard();
       const name = state.profile.name || 'Administrador';
       const initials = name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'US';
@@ -4049,6 +4054,91 @@
 
     document.getElementById('btn-prof-mode-light')?.addEventListener('click', () => setProfileColorMode('light'));
     document.getElementById('btn-prof-mode-dark')?.addEventListener('click', () => setProfileColorMode('dark'));
+
+    // Logo independiente por usuario para facturas (guardado en state.profile.bizLogo / state.settings.bizLogo)
+    function renderProfileBizLogoUI() {
+      const imgEl = document.getElementById('prof-biz-logo-preview');
+      const emptyEl = document.getElementById('prof-biz-logo-empty');
+      const clearBtn = document.getElementById('btn-prof-biz-logo-clear');
+      const logo = (state.profile && state.profile.bizLogo) || (state.settings && state.settings.bizLogo) || '';
+      if (imgEl && emptyEl) {
+        if (logo) {
+          imgEl.src = logo;
+          imgEl.classList.remove('hidden');
+          emptyEl.classList.add('hidden');
+        } else {
+          imgEl.src = '';
+          imgEl.classList.add('hidden');
+          emptyEl.classList.remove('hidden');
+        }
+      }
+      if (clearBtn) clearBtn.classList.toggle('hidden', !logo);
+    }
+    window.renderProfileBizLogoUI = renderProfileBizLogoUI;
+
+    document.getElementById('prof-biz-logo-input')?.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Selecciona una imagen válida (PNG, JPG o WebP)', 'warn');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxDim = 260;
+            let w = img.width || maxDim;
+            let h = img.height || maxDim;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+              else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = file.type === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.85);
+            state.profile = state.profile || {};
+            state.settings = state.settings || {};
+            state.profile.bizLogo = dataUrl;
+            state.settings.bizLogo = dataUrl;
+            saveState();
+            renderProfileBizLogoUI();
+            if (typeof forcePushActiveWorkspaceToSupabase === 'function') {
+              forcePushActiveWorkspaceToSupabase(true).catch(() => {});
+            }
+            showToast('✓ Logo guardado para tus facturas', 'success');
+          } catch (err) {
+            showToast('No se pudo procesar la imagen del logo', 'error');
+          }
+          e.target.value = '';
+        };
+        img.onerror = () => {
+          showToast('Imagen inválida o dañada', 'error');
+          e.target.value = '';
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btn-prof-biz-logo-clear')?.addEventListener('click', () => {
+      state.profile = state.profile || {};
+      state.settings = state.settings || {};
+      state.profile.bizLogo = '';
+      state.settings.bizLogo = '';
+      saveState();
+      renderProfileBizLogoUI();
+      if (typeof forcePushActiveWorkspaceToSupabase === 'function') {
+        forcePushActiveWorkspaceToSupabase(true).catch(() => {});
+      }
+      showToast('Logo quitado de tus facturas');
+    });
+    setTimeout(renderProfileBizLogoUI, 250);
     setTimeout(updateProfileColorModeUI, 200);
 
     function validateRegStep(step) {
@@ -7328,10 +7418,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.1)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.2)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.4.1';
+      const LOCAL_VER = 'v10.4.2';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
