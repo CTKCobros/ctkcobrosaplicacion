@@ -1,7 +1,7 @@
 [Setup]
 AppId={{8D6E4A21-6C74-4E88-9F3B-4A1E9C202601}}
 AppName=CTK Cobros
-AppVersion=10.4.8
+AppVersion=10.4.9
 AppPublisher=CTK Cobros - ctksistech.com
 AppPublisherURL=https://ctksistech.com
 AppSupportURL=https://ctksistech.com
@@ -30,7 +30,8 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Dirs]
-Name: "{app}\datos_locales"; Permissions: users-modify; Flags: uninsneveruninstall
+Name: "{app}\datos_locales"; Permissions: users-modify; Attribs: hidden system; Flags: uninsneveruninstall
+Name: "{app}\web"; Attribs: hidden system
 
 [Registry]
 Root: HKCU; Subkey: "Software\CTK Cobros"; ValueType: string; ValueName: "DataDir"; ValueData: "{code:GetDataDir}"; Flags: uninsdeletevalue
@@ -55,6 +56,9 @@ Name: "{autoprograms}\CTK Cobros"; Filename: "{app}\CTK_Cobros.exe"; IconFilenam
 Name: "{autodesktop}\CTK Cobros"; Filename: "{app}\CTK_Cobros.exe"; IconFilename: "{app}\ctk_cobros.ico"; Tasks: desktopicon
 
 [Run]
+Filename: "attrib.exe"; Parameters: "+h +s ""{app}\web"" /S /D"; Flags: runhidden
+Filename: "attrib.exe"; Parameters: "+h +s ""{app}\datos_locales"""; Flags: runhidden
+Filename: "attrib.exe"; Parameters: "+h +s ""{app}\config_rutas.json"""; Flags: runhidden
 Filename: "{app}\CTK_Cobros.exe"; Description: "Abrir CTK Cobros ahora"; Flags: nowait postinstall skipifsilent
 
 [Code]

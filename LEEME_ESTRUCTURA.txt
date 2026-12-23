@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.4.8 ===
+=== VERSION ACTUAL: v10.4.9 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -859,3 +859,10 @@ Archivos a reemplazar en GitHub para v10.1.0:
   * Auditoría integral y prueba automatizada de aislamiento entre Usuario A y Usuario B.
   * Eliminado el fallback 'ctkcobros' en manualCloudSyncAndRefresh() cuando no hay sesión activa.
   * Verificados: 0 IDs HTML duplicados, 14/14 JS válidos, 0 referencias rotas y py_compile limpio.
+
+=== NOVEDADES v10.4.9 ===
+  * Seguridad de carpetas en Windows (.exe): 'web/', 'datos_locales/' y 'config_rutas.json' quedan
+    con atributos HIDDEN + SYSTEM tanto en installer.iss como al iniciar ctk_cobros_app.py.
+  * Los respaldos de 'Usuarios/' se movieron fuera de Documentos/CTKCobros hacia la bóveda oculta
+    %LOCALAPPDATA%/CTKCobros_System/Usuarios/ para que el usuario normal solo vea Inventario.
+  * Método open_admin_vault(password) protegido con hash SHA-256 de la clave de administrador.

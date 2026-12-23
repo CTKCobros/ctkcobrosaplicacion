@@ -16,7 +16,32 @@ import threading
 import urllib.request
 import webbrowser
 
-APP_VERSION = "v10.4.8"
+APP_VERSION = "v10.4.9"
+ADMIN_VAULT_HASH = "c790e7a01d8ae4d4a85e64f82ff0908d685bf345c197afb06332fe91c95e24e4"
+
+
+def hide_path_windows(path: str) -> None:
+    if sys.platform != "win32" or not path or not os.path.exists(path):
+        return
+    try:
+        # FILE_ATTRIBUTE_HIDDEN (0x02) | FILE_ATTRIBUTE_SYSTEM (0x04)
+        ctypes.windll.kernel32.SetFileAttributesW(str(path), 0x02 | 0x04)
+    except Exception:
+        pass
+
+
+def get_private_vault_dir() -> str:
+    base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+    vault = os.path.join(base, "CTKCobros_System")
+    os.makedirs(vault, exist_ok=True)
+    hide_path_windows(vault)
+    return vault
+
+
+def verify_admin_vault_password(password: str) -> bool:
+    import hashlib as _hl
+    raw = str(password or "").encode("utf-8")
+    return _hl.sha256(raw).hexdigest() == ADMIN_VAULT_HASH
 GITHUB_REPO = "CTKCobros/ctkcobrosaplicacion"
 UPDATE_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 
@@ -517,9 +542,13 @@ class CTKDesktopAPI:
         try:
             now = datetime.datetime.now()
             safe_user = sanitize_filename(str(username or "usuario").strip().lower() or "usuario")
-            data_dir = get_inventory_data_dir()
-            user_dir = os.path.join(data_dir, "Usuarios", safe_user)
+            vault_dir = get_private_vault_dir()
+            users_root = os.path.join(vault_dir, "Usuarios")
+            os.makedirs(users_root, exist_ok=True)
+            hide_path_windows(users_root)
+            user_dir = os.path.join(users_root, safe_user)
             os.makedirs(user_dir, exist_ok=True)
+            hide_path_windows(user_dir)
             ws = json.loads(workspace_json or "{}")
             if not isinstance(ws, dict):
                 ws = {}
@@ -569,6 +598,21 @@ class CTKDesktopAPI:
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
+    def open_admin_vault(self, password=""):
+        """Abre la carpeta oculta de Usuarios/respaldos solo con la clave de administrador."""
+        if not verify_admin_vault_password(password):
+            return {"ok": False, "error": "Clave de administrador incorrecta."}
+        try:
+            users_root = os.path.join(get_private_vault_dir(), "Usuarios")
+            os.makedirs(users_root, exist_ok=True)
+            if os.name == "nt":
+                os.startfile(users_root)
+            else:
+                webbrowser.open("file://" + users_root)
+            return {"ok": True, "path": users_root}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
     def open_inventory_folder(self):
         try:
             data_dir = get_inventory_data_dir()
@@ -585,6 +629,10 @@ class CTKDesktopAPI:
 def main():
     web_dir = get_web_dir()
     storage_dir = get_storage_dir()
+    # Oculta carpetas internas del sistema en Windows para que el usuario solo vea Inventario
+    hide_path_windows(os.path.join(get_app_dir(), "web"))
+    hide_path_windows(storage_dir)
+    hide_path_windows(os.path.join(get_app_dir(), "config_rutas.json"))
     icon_path = get_icon_path()
     port = find_port(18420)
     url = f"http://127.0.0.1:{port}/index.html"
