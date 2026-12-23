@@ -18,19 +18,54 @@ body {
       @page { margin: 2mm; }
       html, body {
         background: #ffffff !important;
+        background-image: none !important;
         color: #000000 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
         font-family: "Courier New", Courier, monospace !important;
       }
-      body * { visibility: hidden !important; }
+      /* Ocultar el resto de la app para evitar páginas vacías y copias repetidas */
+      body > *:not(#modal-receipt) { display: none !important; }
+      #modal-receipt {
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        background: #ffffff !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: auto !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      #modal-receipt > div {
+        display: block !important;
+        max-width: none !important;
+        width: auto !important;
+        height: auto !important;
+        max-height: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+      }
       #receipt-print-area, #receipt-print-area * {
         visibility: visible !important;
         color: #000000 !important;
         background: transparent !important;
         box-shadow: none !important;
         text-shadow: none !important;
-        filter: none !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
         opacity: 1 !important;
@@ -41,9 +76,9 @@ body {
         letter-spacing: 0 !important;
       }
       #receipt-print-area {
-        position: fixed !important;
-        left: 0 !important;
-        top: 0 !important;
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
         width: 74mm !important;
         max-width: 100% !important;
         margin: 0 !important;
@@ -54,6 +89,8 @@ body {
         font-weight: 700 !important;
         overflow: visible !important;
         max-height: none !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
       #receipt-print-area p,
       #receipt-print-area span,
@@ -72,6 +109,16 @@ body {
       #receipt-print-area svg,
       #receipt-print-area img {
         filter: grayscale(100%) contrast(200%) !important;
+      }
+      #receipt-print-area .ctk-receipt-logo-img {
+        display: block !important;
+        margin: 0 auto 2mm !important;
+        max-width: 56mm !important;
+        max-height: 26mm !important;
+        width: auto !important;
+        height: auto !important;
+        object-fit: contain !important;
+        border: none !important;
       }
       .no-print { display: none !important; }
     }
@@ -312,7 +359,7 @@ body {
     }
 
 
-/* === CTK COBROS NATIVE iOS / ANDROID DARK MODE (v10.4.2) === */
+/* === CTK COBROS NATIVE iOS / ANDROID DARK MODE (v10.4.4) === */
 html:has(body.theme-dark),
 body.theme-dark {
   background: #000000 !important;
