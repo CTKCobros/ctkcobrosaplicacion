@@ -359,7 +359,7 @@ body {
     }
 
 
-/* === CTK COBROS NATIVE iOS / ANDROID DARK MODE (v10.4.6) === */
+/* === CTK COBROS NATIVE iOS / ANDROID DARK MODE (v10.4.8) === */
 html:has(body.theme-dark),
 body.theme-dark {
   background: #000000 !important;
