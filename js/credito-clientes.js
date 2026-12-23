@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.4.4 — MÓDULO INDEPENDIENTE: CRÉDITO DE CLIENTES
+// CTK COBROS v10.4.5 — MÓDULO INDEPENDIENTE: CRÉDITO DE CLIENTES
 // Separado de Clientes de Venta (state.creditCustomers !== state.clients)
 // Mantiene ambos módulos sincronizados por ficha sin mezclar historiales
 // =========================================================================

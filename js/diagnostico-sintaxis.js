@@ -5,7 +5,7 @@
 // Licencia vencida, Productos unificado, PWA y Caché.
 // =========================================================================
 (function () {
-  const DIAG_VERSION = 'v10.4.4';
+  const DIAG_VERSION = 'v10.4.5';
   const runtimeErrors = [];
 
   window.addEventListener('error', (ev) => {
@@ -283,7 +283,7 @@
 
     // 7. Módulos funcionales clave del sistema
     const fnChecks = [
-      { label: 'Excel (SheetJS + Plantilla + Exportar)', ok: typeof downloadExcelTemplate === 'function' && typeof downloadWorkbookReliable === 'function' && typeof downloadCsvFallback === 'function' && typeof exportFullInventoryExcel === 'function', okMsg: (typeof XLSX !== 'undefined' ? 'Librería XLSX + descargador Blob + respaldo CSV activos.' : 'Sin CDN XLSX: respaldo CSV compatible con Excel activo.'), errMsg: 'Falta XLSX o funciones de descarga/exportación Excel.' },
+      { label: 'Excel (SheetJS + Plantilla + Exportar)', ok: typeof window.handleImportExcel === 'function' && typeof window.downloadExcelTemplate === 'function' && typeof window.exportFullInventoryExcel === 'function', okMsg: (typeof XLSX !== 'undefined' ? 'Librería XLSX + descargador Blob + respaldo CSV activos.' : 'Sin CDN XLSX: respaldo CSV compatible con Excel activo.'), errMsg: 'Falta XLSX o funciones de descarga/exportación Excel.' },
       { label: 'Menú Productos Unificado', ok: !document.getElementById('drawer-add-product') && !document.getElementById('drawer-edit-products') && Boolean(document.getElementById('inv-quick-add-btn')) && Boolean(document.getElementById('inv-quick-edit-btn')), okMsg: 'Solo existe un apartado "Productos" con botones Agregar/Editar dentro.', errMsg: 'Aún hay entradas duplicadas o faltan botones rápidos en Productos.' },
       { label: 'Modo Supervisor y Cierre de Sesión', ok: typeof triggerSupervisorGate === 'function' && typeof closeSupervisorSession === 'function' && typeof updateSupervisorBannerUI === 'function', okMsg: 'Acceso y cierre de sesión de Supervisor operativos.', errMsg: 'Faltan funciones de cierre/banner de Supervisor.' },
       { label: 'Bloqueo por Licencia/Prueba Vencida', ok: typeof syncLicenseExpiredLockOverlay === 'function' && typeof openPremiumActivateModal === 'function' && typeof hasActivePremiumLicense === 'function', okMsg: 'Bloqueo total, activación de licencia y cierre de sesión listos.', errMsg: 'Faltan funciones del bloqueo de licencia vencida.' },

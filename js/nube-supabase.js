@@ -302,19 +302,18 @@
           if (!upMaster.ok) throw new Error('HTTP ' + upMaster.status);
         }
 
-        // 2. Sincronizar fila independiente por cada usuario (CTK-TIENDA-USUARIO)
-        const activeOwnerKey = String(state.activeWorkspaceOwner || (typeof activeSessionUser !== 'undefined' && activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || 'ctkcobros').trim().toLowerCase();
-        let usersToSync = (typeof adminUnlocked !== 'undefined' && adminUnlocked)
-          ? (state.users || []).slice()
-          : (state.users || []).filter(u => String(u.username || '').toLowerCase() === activeOwnerKey);
-        if (!usersToSync.some(u => u && String(u.username || '').toLowerCase() === activeOwnerKey)) {
-          usersToSync.push({
+        // 2. Sincronizar UNICAMENTE la fila del usuario activo (evita sobrescribir o mezclar datos de otros usuarios)
+        const activeOwnerKey = String(state.activeWorkspaceOwner || (typeof activeSessionUser !== 'undefined' && activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || '').trim().toLowerCase();
+        let usersToSync = [];
+        if (activeOwnerKey) {
+          const activeUserObj = (state.users || []).find(u => String(u.username || '').toLowerCase() === activeOwnerKey);
+          usersToSync = [activeUserObj || {
             username: activeOwnerKey,
-            storeCode: 'CTK-TIENDA-' + activeOwnerKey.toUpperCase()
-          });
+            storeCode: (typeof getUserStoreCode === 'function' ? getUserStoreCode(activeOwnerKey) : ('CTK-TIENDA-' + activeOwnerKey.toUpperCase()))
+          }];
         }
 
-        if (typeof syncLiveWorkspaceToStore === 'function') syncLiveWorkspaceToStore();
+        if (activeOwnerKey && typeof syncLiveWorkspaceToStore === 'function') syncLiveWorkspaceToStore();
         for (const usr of usersToSync) {
           if (!usr || !usr.username) continue;
           const ownerKey = usr.username.toLowerCase();
@@ -688,29 +687,33 @@
             }
           }
         }
-        // Si hay un usuario específico, intentar traer su workspace (supervisor / vendedores)
+        // Si hay un usuario específico, traer estrictamente SU propio workspace (CTK-TIENDA-<USUARIO>)
         if (targetUsername) {
           const cleanU = String(targetUsername).trim();
-          const uStore = 'CTK-TIENDA-' + cleanU.toUpperCase();
+          const lk = cleanU.toLowerCase();
+          const matchedUsr = (state.users || []).find(u => u && String(u.username || '').toLowerCase() === lk);
+          const uStore = (matchedUsr && matchedUsr.storeCode)
+            ? matchedUsr.storeCode
+            : (typeof getUserStoreCode === 'function' ? getUserStoreCode(cleanU) : ('CTK-TIENDA-' + cleanU.toUpperCase()));
           const wsRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(uStore)}&select=payload&limit=1`, { headers });
           if (wsRes.ok) {
             const wsRows = await wsRes.json();
+            state.userWorkspaces = state.userWorkspaces || {};
             if (Array.isArray(wsRows) && wsRows[0] && wsRows[0].payload && wsRows[0].payload.workspace) {
               const pulledWs = wsRows[0].payload.workspace;
-              const lk = cleanU.toLowerCase();
-              state.userWorkspaces = state.userWorkspaces || {};
               state.userWorkspaces[lk] = pulledWs;
-              // Si es el workspace activo actual, hidratar también en vivo
+              // Solo hidratar en vivo si es exactamente el usuario activo
               if (String(state.activeWorkspaceOwner || '').toLowerCase() === lk) {
-                if (Array.isArray(pulledWs.products)) state.products = pulledWs.products;
-                if (Array.isArray(pulledWs.categories) && pulledWs.categories.length) state.categories = pulledWs.categories;
-                if (Array.isArray(pulledWs.clients)) state.clients = pulledWs.clients;
-                if (Array.isArray(pulledWs.creditCustomers)) state.creditCustomers = pulledWs.creditCustomers;
-                if (Array.isArray(pulledWs.creditMovements)) state.creditMovements = pulledWs.creditMovements;
-                if (pulledWs.creditSeq !== undefined) state.creditSeq = Number(pulledWs.creditSeq || 0);
-                if (Array.isArray(pulledWs.sales)) state.sales = pulledWs.sales;
-                if (Array.isArray(pulledWs.returns)) state.returns = pulledWs.returns;
-                if (Array.isArray(pulledWs.accounting)) state.accounting = pulledWs.accounting;
+                state.products = Array.isArray(pulledWs.products) ? pulledWs.products : [];
+                state.categories = Array.isArray(pulledWs.categories) && pulledWs.categories.length ? pulledWs.categories : state.categories;
+                state.clients = Array.isArray(pulledWs.clients) ? pulledWs.clients : [];
+                state.creditCustomers = Array.isArray(pulledWs.creditCustomers) ? pulledWs.creditCustomers : [];
+                state.creditMovements = Array.isArray(pulledWs.creditMovements) ? pulledWs.creditMovements : [];
+                state.creditSeq = Number(pulledWs.creditSeq || 0);
+                state.sales = Array.isArray(pulledWs.sales) ? pulledWs.sales : [];
+                state.returns = Array.isArray(pulledWs.returns) ? pulledWs.returns : [];
+                state.accounting = Array.isArray(pulledWs.accounting) ? pulledWs.accounting : [];
+                if (pulledWs.profile) state.profile = { ...(state.profile || {}), ...pulledWs.profile };
               }
             }
           }
@@ -727,7 +730,8 @@
       const baseUrl = cleanSupaUrl(cfg.url);
       const apiKey = cleanAsciiInput(cfg.anonKey);
       if (!baseUrl || !apiKey) return false;
-      const ownerKey = String(state.activeWorkspaceOwner || (typeof activeSessionUser !== 'undefined' && activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || 'ctkcobros').trim().toLowerCase();
+      const ownerKey = String(state.activeWorkspaceOwner || (typeof activeSessionUser !== 'undefined' && activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || '').trim().toLowerCase();
+      if (!ownerKey) return false;
       if (typeof syncLiveWorkspaceToStore === 'function') syncLiveWorkspaceToStore();
       const ws = (state.userWorkspaces && state.userWorkspaces[ownerKey]) ? state.userWorkspaces[ownerKey] : {
         settings: state.settings || {},
@@ -749,7 +753,7 @@
         cuadreDeclared: state.cuadreDeclared || {},
         paymentMethods: state.paymentMethods || []
       };
-      const uStoreCode = 'CTK-TIENDA-' + ownerKey.toUpperCase();
+      const uStoreCode = (typeof getUserStoreCode === 'function' ? getUserStoreCode(ownerKey) : ('CTK-TIENDA-' + ownerKey.toUpperCase()));
       try {
         const headers = buildSupaHeaders(apiKey);
         const res = await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {

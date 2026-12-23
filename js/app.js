@@ -332,6 +332,31 @@
       };
     }
 
+    function cloneWorkspaceData(val, fallback) {
+      try { return structuredClone(val !== undefined ? val : fallback); }
+      catch (_) {
+        try { return JSON.parse(JSON.stringify(val !== undefined ? val : fallback)); }
+        catch (__) { return fallback; }
+      }
+    }
+
+    function clearLiveWorkspaceInMemory() {
+      state.activeWorkspaceOwner = '';
+      state.products = [];
+      state.sales = [];
+      state.returns = [];
+      state.accounting = [];
+      state.clients = [];
+      state.creditCustomers = [];
+      state.creditMovements = [];
+      state.creditSeq = 0;
+      state.cart = [];
+      state.discountPct = 0;
+      state.cuadreDeclared = {};
+      state.profile = cloneWorkspaceData(DEFAULT_STATE.profile, { name: '', doc: '', role: '', shift: '', contact: '', bizLogo: '' });
+      if (state.settings) state.settings.bizLogo = '';
+    }
+
     function syncLiveWorkspaceToStore() {
       const owner = String(state.activeWorkspaceOwner || '').trim().toLowerCase();
       if (!owner) return;
@@ -340,32 +365,54 @@
       const { emailJs, cloudSync, ...userSettings } = state.settings || {};
       state.userWorkspaces[owner] = {
         ...prev,
-        settings: structuredClone(userSettings),
-        uiConfig: structuredClone(state.uiConfig || DEFAULT_STATE.uiConfig),
-        profile: structuredClone(state.profile || DEFAULT_STATE.profile),
-        products: state.products || [],
-        categories: state.categories || [],
-        sales: state.sales || [],
-        returns: state.returns || [],
-        accounting: state.accounting || [],
-        clients: state.clients || [],
-        creditCustomers: state.creditCustomers || [],
-        creditMovements: state.creditMovements || [],
+        settings: cloneWorkspaceData(userSettings, {}),
+        uiConfig: cloneWorkspaceData(state.uiConfig || DEFAULT_STATE.uiConfig, {}),
+        profile: cloneWorkspaceData(state.profile || DEFAULT_STATE.profile, {}),
+        products: cloneWorkspaceData(state.products || [], []),
+        categories: cloneWorkspaceData(state.categories || [], []),
+        sales: cloneWorkspaceData(state.sales || [], []),
+        returns: cloneWorkspaceData(state.returns || [], []),
+        accounting: cloneWorkspaceData(state.accounting || [], []),
+        clients: cloneWorkspaceData(state.clients || [], []),
+        creditCustomers: cloneWorkspaceData(state.creditCustomers || [], []),
+        creditMovements: cloneWorkspaceData(state.creditMovements || [], []),
         creditSeq: Number(state.creditSeq || 0),
-        cart: state.cart || [],
-        discountPct: state.discountPct || 0,
-        sellers: state.sellers || [],
-        activeSeller: state.activeSeller || '',
-        cuadreDeclared: state.cuadreDeclared || {},
-        paymentMethods: state.paymentMethods || [],
-        supervisor: (state.userWorkspaces[owner] && state.userWorkspaces[owner].supervisor) || prev.supervisor || null,
-        vendors: Array.isArray(prev.vendors) ? prev.vendors : []
+        cart: cloneWorkspaceData(state.cart || [], []),
+        discountPct: Number(state.discountPct || 0),
+        sellers: cloneWorkspaceData(state.sellers || [], []),
+        activeSeller: String(state.activeSeller || ''),
+        cuadreDeclared: cloneWorkspaceData(state.cuadreDeclared || {}, {}),
+        paymentMethods: cloneWorkspaceData(state.paymentMethods || [], []),
+        supervisor: cloneWorkspaceData((state.userWorkspaces[owner] && state.userWorkspaces[owner].supervisor) || prev.supervisor || null, null),
+        vendors: cloneWorkspaceData(Array.isArray(prev.vendors) ? prev.vendors : [], [])
       };
     }
 
+    function refreshAllWorkspaceViews() {
+      if (typeof renderHeader === 'function') renderHeader();
+      if (typeof renderDrawerMenu === 'function') renderDrawerMenu();
+      if (typeof renderPOS === 'function') renderPOS();
+      if (typeof renderInventory === 'function') renderInventory();
+      if (typeof renderSales === 'function') renderSales();
+      if (typeof renderReturns === 'function') renderReturns();
+      if (typeof renderAccounting === 'function') renderAccounting();
+      if (typeof renderProfile === 'function') renderProfile();
+      if (typeof renderSettings === 'function') renderSettings();
+      if (typeof window.renderBaseClientsView === 'function') window.renderBaseClientsView();
+      if (typeof window.renderCreditView === 'function') window.renderCreditView();
+      if (typeof window.syncExcelCategoryDropdowns === 'function') window.syncExcelCategoryDropdowns();
+      if (typeof window.syncExcelUserDropdowns === 'function') window.syncExcelUserDropdowns();
+      if (typeof renderProfileBizLogoUI === 'function') renderProfileBizLogoUI();
+    }
+
     function activateUserWorkspace(ownerKey, ownerUser) {
-      const key = String(ownerKey || 'ctkcobros').trim().toLowerCase();
-      if (state.activeWorkspaceOwner && state.activeWorkspaceOwner !== key) {
+      const key = String(ownerKey || '').trim().toLowerCase();
+      if (!key) {
+        clearLiveWorkspaceInMemory();
+        refreshAllWorkspaceViews();
+        return;
+      }
+      if (state.activeWorkspaceOwner && String(state.activeWorkspaceOwner).trim().toLowerCase() !== key) {
         syncLiveWorkspaceToStore();
       }
       state.userWorkspaces = state.userWorkspaces || {};
@@ -374,36 +421,34 @@
       }
       const ws = state.userWorkspaces[key];
       state.activeWorkspaceOwner = key;
-      const globalEmailJs = state.settings && state.settings.emailJs ? state.settings.emailJs : structuredClone(DEFAULT_STATE.settings.emailJs);
-      const globalCloudSync = state.settings && state.settings.cloudSync ? state.settings.cloudSync : structuredClone(DEFAULT_STATE.settings.cloudSync);
-      state.settings = { ...(ws.settings || {}), emailJs: globalEmailJs, cloudSync: globalCloudSync };
-      state.uiConfig = ws.uiConfig || structuredClone(DEFAULT_STATE.uiConfig);
-      state.profile = ws.profile || structuredClone(DEFAULT_STATE.profile);
-      state.products = Array.isArray(ws.products) ? ws.products : [];
-      state.categories = Array.isArray(ws.categories) && ws.categories.length ? ws.categories : structuredClone(DEFAULT_STATE.categories);
-      state.sales = Array.isArray(ws.sales) ? ws.sales : [];
-      state.returns = Array.isArray(ws.returns) ? ws.returns : [];
-      state.accounting = Array.isArray(ws.accounting) ? ws.accounting : [];
-      state.clients = Array.isArray(ws.clients) ? ws.clients : [];
-      state.creditCustomers = Array.isArray(ws.creditCustomers) ? ws.creditCustomers : [];
-      state.creditMovements = Array.isArray(ws.creditMovements) ? ws.creditMovements : [];
+      const globalEmailJs = state.settings && state.settings.emailJs ? state.settings.emailJs : cloneWorkspaceData(DEFAULT_STATE.settings.emailJs, {});
+      const globalCloudSync = state.settings && state.settings.cloudSync ? state.settings.cloudSync : cloneWorkspaceData(DEFAULT_STATE.settings.cloudSync, {});
+      state.settings = { ...cloneWorkspaceData(ws.settings || {}, {}), emailJs: globalEmailJs, cloudSync: globalCloudSync };
+      state.uiConfig = cloneWorkspaceData(ws.uiConfig || DEFAULT_STATE.uiConfig, {});
+      state.profile = cloneWorkspaceData(ws.profile || DEFAULT_STATE.profile, {});
+      state.products = cloneWorkspaceData(Array.isArray(ws.products) ? ws.products : [], []);
+      state.categories = cloneWorkspaceData(Array.isArray(ws.categories) && ws.categories.length ? ws.categories : DEFAULT_STATE.categories, []);
+      state.sales = cloneWorkspaceData(Array.isArray(ws.sales) ? ws.sales : [], []);
+      state.returns = cloneWorkspaceData(Array.isArray(ws.returns) ? ws.returns : [], []);
+      state.accounting = cloneWorkspaceData(Array.isArray(ws.accounting) ? ws.accounting : [], []);
+      state.clients = cloneWorkspaceData(Array.isArray(ws.clients) ? ws.clients : [], []);
+      state.creditCustomers = cloneWorkspaceData(Array.isArray(ws.creditCustomers) ? ws.creditCustomers : [], []);
+      state.creditMovements = cloneWorkspaceData(Array.isArray(ws.creditMovements) ? ws.creditMovements : [], []);
       state.creditSeq = Number(ws.creditSeq || 0);
-      state.cart = Array.isArray(ws.cart) ? ws.cart : [];
-      state.discountPct = ws.discountPct || 0;
-      state.sellers = Array.isArray(ws.sellers) && ws.sellers.length ? ws.sellers : ['Vendedor General'];
+      state.cart = cloneWorkspaceData(Array.isArray(ws.cart) ? ws.cart : [], []);
+      state.discountPct = Number(ws.discountPct || 0);
+      state.sellers = cloneWorkspaceData(Array.isArray(ws.sellers) && ws.sellers.length ? ws.sellers : ['Vendedor General'], ['Vendedor General']);
       state.activeSeller = ws.activeSeller || state.sellers[0] || 'Vendedor General';
-      state.cuadreDeclared = ws.cuadreDeclared || {};
-      state.paymentMethods = Array.isArray(ws.paymentMethods) && ws.paymentMethods.length ? ws.paymentMethods : structuredClone(DEFAULT_STATE.paymentMethods);
+      state.cuadreDeclared = cloneWorkspaceData(ws.cuadreDeclared || {}, {});
+      state.paymentMethods = cloneWorkspaceData(Array.isArray(ws.paymentMethods) && ws.paymentMethods.length ? ws.paymentMethods : DEFAULT_STATE.paymentMethods, []);
+      try { if (typeof selectedCartIndex !== 'undefined') selectedCartIndex = 0; } catch (_) {}
+      try { if (typeof invCategory !== 'undefined') invCategory = 'Todas'; } catch (_) {}
       if (typeof applyCountryRegion === 'function') {
         applyCountryRegion(state.settings.countryCode || 'VE', false);
       }
       if (typeof applyThemeColor === 'function') applyThemeColor((state.uiConfig && state.uiConfig.themeColor) || 'blue');
       if (typeof applyAllSavedPatches === 'function') applyAllSavedPatches();
-      if (typeof renderHeader === 'function') renderHeader();
-      if (typeof renderDrawerMenu === 'function') renderDrawerMenu();
-      if (typeof renderPOS === 'function') renderPOS();
-      if (typeof renderInventory === 'function') renderInventory();
-      if (typeof renderSales === 'function') renderSales();
+      refreshAllWorkspaceViews();
     }
 
     function saveState() {
@@ -3851,11 +3896,11 @@
 
       if (matched) {
         errEl.classList.add('hidden');
-        // SIEMPRE traer la última versión de la nube al iniciar sesión en otro equipo / navegador
+        // SIEMPRE traer la última versión de la nube del usuario exacto al iniciar sesión
         if (typeof pullLatestAuthFromSupabase === 'function') {
           try {
             await Promise.race([
-              pullLatestAuthFromSupabase(matchedOwnerKey || u),
+              pullLatestAuthFromSupabase(matchedOwnerKey || (matched && matched.username) || u),
               new Promise(res => setTimeout(res, 4000))
             ]);
           } catch (_) {}
@@ -4285,10 +4330,6 @@
       newWs.supervisor = savedSupObj;
       newSellerRecord.supervisor = { ...savedSupObj };
       state.userWorkspaces[sellerKey] = newWs;
-      if (typeof applyCountryRegion === 'function') {
-        applyCountryRegion(countryCode, true);
-      }
-      // Activar sincronización automática en la nube cada 10 segundos al registrarse
       state.settings = state.settings || {};
       state.settings.cloudSync = state.settings.cloudSync || {};
       state.settings.cloudSync.autoSync = true;
@@ -4296,9 +4337,6 @@
       if (typeof initSupabaseCloudSync === 'function') initSupabaseCloudSync();
       if (typeof pushMasterUsersToSupabase === 'function') await pushMasterUsersToSupabase();
       if (typeof pushUserWorkspaceToSupabase === 'function') await pushUserWorkspaceToSupabase(newSellerRecord);
-      if (typeof syncWithSupabaseCloud === 'function') {
-        syncWithSupabaseCloud(true);
-      }
       document.getElementById('form-register').reset();
       updateRegRoleModeUI();
       otpBox.classList.add('hidden');
@@ -6403,9 +6441,14 @@
     });
 
     document.getElementById('btn-logout').addEventListener('click', () => {
+      if (state.activeWorkspaceOwner && typeof syncLiveWorkspaceToStore === 'function') {
+        syncLiveWorkspaceToStore();
+        saveState();
+      }
       adminUnlocked = false;
       supervisorUnlocked = false;
       activeSessionUser = null;
+      if (typeof clearLiveWorkspaceInMemory === 'function') clearLiveWorkspaceInMemory();
       clearActiveSession();
       closeDrawer();
       document.getElementById('login-pass').value = '';
@@ -6731,9 +6774,14 @@
       if (ev.target.closest('#btn-expired-logout')) {
         const ov = document.getElementById('modal-license-expired-lock');
         if (ov) { ov.classList.add('hidden'); ov.classList.remove('flex'); }
+        if (state.activeWorkspaceOwner && typeof syncLiveWorkspaceToStore === 'function') {
+          syncLiveWorkspaceToStore();
+          saveState();
+        }
         adminUnlocked = false;
         supervisorUnlocked = false;
         activeSessionUser = null;
+        if (typeof clearLiveWorkspaceInMemory === 'function') clearLiveWorkspaceInMemory();
         if (typeof clearActiveSession === 'function') clearActiveSession();
         if (typeof closeDrawer === 'function') closeDrawer();
         const lp = document.getElementById('login-pass');
@@ -7407,10 +7455,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.4)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.5)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.4.4';
+      const LOCAL_VER = 'v10.4.5';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

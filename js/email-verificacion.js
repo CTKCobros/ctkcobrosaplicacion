@@ -55,10 +55,15 @@
             }
           })
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok) {
+          let detail = '';
+          try { detail = (await res.text() || '').trim(); } catch (_) {}
+          throw new Error(`HTTP ${res.status}${detail ? ': ' + detail : ''}`);
+        }
         return { ok: true };
       } catch (err) {
-        return { ok: false, error: 'No se pudo enviar el código por EmailJS. Verifica tu conexión y claves.' };
+        const msg = err && err.message ? err.message : 'sin conexión';
+        return { ok: false, error: `Error EmailJS (${msg}). Verifica tu servicio/claves en EmailJS.` };
       }
     }
 
