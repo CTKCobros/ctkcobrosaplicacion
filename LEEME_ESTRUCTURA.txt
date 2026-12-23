@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.4.5 ===
+=== VERSION ACTUAL: v10.4.6 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -843,3 +843,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
   * store_code unificado con getUserStoreCode() en pull/push de Supabase.
   * Diagnóstico Excel corregido en js/diagnostico-sintaxis.js (ahora marca verde).
   * EmailJS ahora muestra el mensaje de error HTTP real si vuelve a fallar.
+
+=== NOVEDADES v10.4.6 ===
+  * Aislamiento total también para state.cashConfig (Ajustes de Caja) por usuario (local y Supabase).
+  * Al cambiar de usuario ahora también se refrescan Ventas del Año (renderAnnual) y Ajustes de Caja (renderCashConfigView).
