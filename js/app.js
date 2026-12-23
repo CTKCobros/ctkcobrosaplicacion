@@ -455,7 +455,54 @@
       if (typeof applyThemeColor === 'function') applyThemeColor((state.uiConfig && state.uiConfig.themeColor) || 'blue');
       if (typeof applyAllSavedPatches === 'function') applyAllSavedPatches();
       refreshAllWorkspaceViews();
+      if (typeof schedulePcUserFolderBackup === 'function') schedulePcUserFolderBackup();
     }
+
+    let __ctkPcBackupTimer = null;
+    function schedulePcUserFolderBackup() {
+      if (!(window.pywebview && window.pywebview.api && typeof window.pywebview.api.save_user_workspace_backup === 'function')) return;
+      const owner = String(state.activeWorkspaceOwner || '').trim().toLowerCase();
+      if (!owner) return;
+      if (__ctkPcBackupTimer) clearTimeout(__ctkPcBackupTimer);
+      __ctkPcBackupTimer = setTimeout(() => {
+        try {
+          const ws = (state.userWorkspaces && state.userWorkspaces[owner]) || null;
+          if (ws) window.pywebview.api.save_user_workspace_backup(owner, JSON.stringify(ws));
+        } catch (_) {}
+      }, 1200);
+    }
+
+    function exportActiveUserBackupFile() {
+      const owner = String(state.activeWorkspaceOwner || '').trim().toLowerCase();
+      if (!owner) {
+        if (typeof showToast === 'function') showToast('Inicia sesión primero para respaldar tu usuario', 'warn');
+        return;
+      }
+      syncLiveWorkspaceToStore();
+      const ws = (state.userWorkspaces && state.userWorkspaces[owner]) || {};
+      const d = new Date();
+      const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+      const payload = {
+        app: 'CTK Cobros',
+        version: 'v10.4.8',
+        usuario: owner,
+        fecha: d.toISOString(),
+        workspace: ws
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CTK_Respaldo_${owner}_${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+        a.remove();
+      }, 500);
+      if (typeof showToast === 'function') showToast(`Respaldo de "${owner}" guardado en Descargas / Archivos`, 'success');
+    }
+    window.exportActiveUserBackupFile = exportActiveUserBackupFile;
 
     function saveState() {
       syncLiveWorkspaceToStore();
@@ -463,6 +510,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
       saveToIndexedDB(state);
+      schedulePcUserFolderBackup();
       if (typeof scheduleSupaAutoSync === 'function') scheduleSupaAutoSync();
     }
 
@@ -7461,10 +7509,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.6)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.8)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.4.6';
+      const LOCAL_VER = 'v10.4.8';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

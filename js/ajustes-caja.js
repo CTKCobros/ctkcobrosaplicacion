@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.4.6 — AJUSTES DE CAJA (ADMIN/SUPERVISOR) + TOP PRODUCTOS
+// CTK COBROS v10.4.8 — AJUSTES DE CAJA (ADMIN/SUPERVISOR) + TOP PRODUCTOS
 // =========================================================================
 (function () {
   'use strict';

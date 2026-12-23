@@ -702,18 +702,18 @@
             if (Array.isArray(wsRows) && wsRows[0] && wsRows[0].payload && wsRows[0].payload.workspace) {
               const pulledWs = wsRows[0].payload.workspace;
               state.userWorkspaces[lk] = pulledWs;
-              // Solo hidratar en vivo si es exactamente el usuario activo
+              // Solo hidratar en vivo si es exactamente el usuario activo (protección: no borrar datos locales no vacíos con arreglos vacíos de la nube)
               if (String(state.activeWorkspaceOwner || '').toLowerCase() === lk) {
-                state.products = Array.isArray(pulledWs.products) ? pulledWs.products : [];
-                state.categories = Array.isArray(pulledWs.categories) && pulledWs.categories.length ? pulledWs.categories : state.categories;
-                state.clients = Array.isArray(pulledWs.clients) ? pulledWs.clients : [];
-                state.creditCustomers = Array.isArray(pulledWs.creditCustomers) ? pulledWs.creditCustomers : [];
-                state.creditMovements = Array.isArray(pulledWs.creditMovements) ? pulledWs.creditMovements : [];
-                state.creditSeq = Number(pulledWs.creditSeq || 0);
-                state.sales = Array.isArray(pulledWs.sales) ? pulledWs.sales : [];
-                state.returns = Array.isArray(pulledWs.returns) ? pulledWs.returns : [];
-                state.accounting = Array.isArray(pulledWs.accounting) ? pulledWs.accounting : [];
-                if (pulledWs.cashConfig !== undefined) state.cashConfig = pulledWs.cashConfig;
+                if (Array.isArray(pulledWs.products) && (pulledWs.products.length > 0 || !Array.isArray(state.products) || state.products.length === 0)) state.products = pulledWs.products;
+                if (Array.isArray(pulledWs.categories) && pulledWs.categories.length) state.categories = pulledWs.categories;
+                if (Array.isArray(pulledWs.clients) && (pulledWs.clients.length > 0 || !Array.isArray(state.clients) || state.clients.length === 0)) state.clients = pulledWs.clients;
+                if (Array.isArray(pulledWs.creditCustomers) && (pulledWs.creditCustomers.length > 0 || !Array.isArray(state.creditCustomers) || state.creditCustomers.length === 0)) state.creditCustomers = pulledWs.creditCustomers;
+                if (Array.isArray(pulledWs.creditMovements) && (pulledWs.creditMovements.length > 0 || !Array.isArray(state.creditMovements) || state.creditMovements.length === 0)) state.creditMovements = pulledWs.creditMovements;
+                if (Number(pulledWs.creditSeq || 0) >= Number(state.creditSeq || 0)) state.creditSeq = Number(pulledWs.creditSeq || 0);
+                if (Array.isArray(pulledWs.sales) && (pulledWs.sales.length > 0 || !Array.isArray(state.sales) || state.sales.length === 0)) state.sales = pulledWs.sales;
+                if (Array.isArray(pulledWs.returns) && (pulledWs.returns.length > 0 || !Array.isArray(state.returns) || state.returns.length === 0)) state.returns = pulledWs.returns;
+                if (Array.isArray(pulledWs.accounting) && (pulledWs.accounting.length > 0 || !Array.isArray(state.accounting) || state.accounting.length === 0)) state.accounting = pulledWs.accounting;
+                if (pulledWs.cashConfig !== undefined && pulledWs.cashConfig !== null) state.cashConfig = pulledWs.cashConfig;
                 if (pulledWs.profile) state.profile = { ...(state.profile || {}), ...pulledWs.profile };
               }
             }
@@ -802,7 +802,11 @@
       if (icon) icon.classList.add('animate-spin');
       if (typeof showToast === 'function') showToast('Sincronizando facturas, inventario y clientes con la nube...', 'info');
       try {
-        const ownerKey = String(state.activeWorkspaceOwner || (typeof activeSessionUser !== 'undefined' && activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || 'ctkcobros').trim().toLowerCase();
+        const ownerKey = String(state.activeWorkspaceOwner || (typeof activeSessionUser !== 'undefined' && activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || '').trim().toLowerCase();
+        if (!ownerKey) {
+          if (typeof showToast === 'function') showToast('Inicia sesión primero para sincronizar tu cuenta', 'warn');
+          return;
+        }
         const pushed = await forcePushActiveWorkspaceToSupabase(true);
         if (typeof pullLatestAuthFromSupabase === 'function') {
           await pullLatestAuthFromSupabase(ownerKey);
