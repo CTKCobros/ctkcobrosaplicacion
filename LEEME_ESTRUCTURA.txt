@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.4.2 ===
+=== VERSION ACTUAL: v10.4.4 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -821,3 +821,16 @@ Archivos a reemplazar en GitHub para v10.1.0:
     aparece automáticamente en sus facturas (buildBancamigaStyleSaleHtml).
   * Textos y formularios de Login, Registro y Recuperación actualizados para mostrar compatibilidad con
     Gmail, Outlook, Hotmail e iCloud (junto con isAllowedEmailDomain ya activo).
+
+=== NOVEDADES v10.4.3 ===
+  * Tarjeta de producto seleccionado en ORDEN mucho más compacta (menos padding, fuente y espaciado).
+  * Corrección de impresión: ya no imprime 4 copias repetidas de la factura (se cambió position:fixed por
+    position:relative y display:none en el resto de la app dentro de @media print).
+  * Logo de la empresa en la factura ahora más grande y centrado de forma equilibrada (pantalla e impresión).
+  * Eliminadas marcas de agua/placeholders de Gmail, Outlook, Hotmail e iCloud en Inicio, Registro y Recuperación.
+
+=== NOVEDADES v10.4.4 ===
+  * El rol Vendedor ahora puede registrar abonos/pagos en el módulo de Crédito (botón 'Abonar' habilitado).
+  * El historial de Crédito ahora muestra compras fiadas y abonos también para el Vendedor.
+  * Cada abono registrado se sincroniza de inmediato con la nube (Supabase).
+  * Editar/Borrar clientes de crédito se mantiene protegido para Supervisor y Administrador.
