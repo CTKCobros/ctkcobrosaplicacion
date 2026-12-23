@@ -713,6 +713,7 @@
                 state.sales = Array.isArray(pulledWs.sales) ? pulledWs.sales : [];
                 state.returns = Array.isArray(pulledWs.returns) ? pulledWs.returns : [];
                 state.accounting = Array.isArray(pulledWs.accounting) ? pulledWs.accounting : [];
+                if (pulledWs.cashConfig !== undefined) state.cashConfig = pulledWs.cashConfig;
                 if (pulledWs.profile) state.profile = { ...(state.profile || {}), ...pulledWs.profile };
               }
             }
@@ -751,6 +752,7 @@
         sellers: state.sellers || [],
         activeSeller: state.activeSeller || '',
         cuadreDeclared: state.cuadreDeclared || {},
+        cashConfig: state.cashConfig || null,
         paymentMethods: state.paymentMethods || []
       };
       const uStoreCode = (typeof getUserStoreCode === 'function' ? getUserStoreCode(ownerKey) : ('CTK-TIENDA-' + ownerKey.toUpperCase()));

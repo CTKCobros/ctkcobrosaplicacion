@@ -326,6 +326,7 @@
         sellers: [ownerName],
         activeSeller: ownerName,
         cuadreDeclared: {},
+        cashConfig: null,
         paymentMethods: structuredClone(base.paymentMethods),
         supervisor: null,
         vendors: []
@@ -353,6 +354,7 @@
       state.cart = [];
       state.discountPct = 0;
       state.cuadreDeclared = {};
+      state.cashConfig = null;
       state.profile = cloneWorkspaceData(DEFAULT_STATE.profile, { name: '', doc: '', role: '', shift: '', contact: '', bizLogo: '' });
       if (state.settings) state.settings.bizLogo = '';
     }
@@ -382,6 +384,7 @@
         sellers: cloneWorkspaceData(state.sellers || [], []),
         activeSeller: String(state.activeSeller || ''),
         cuadreDeclared: cloneWorkspaceData(state.cuadreDeclared || {}, {}),
+        cashConfig: cloneWorkspaceData(state.cashConfig || null, null),
         paymentMethods: cloneWorkspaceData(state.paymentMethods || [], []),
         supervisor: cloneWorkspaceData((state.userWorkspaces[owner] && state.userWorkspaces[owner].supervisor) || prev.supervisor || null, null),
         vendors: cloneWorkspaceData(Array.isArray(prev.vendors) ? prev.vendors : [], [])
@@ -394,7 +397,9 @@
       if (typeof renderPOS === 'function') renderPOS();
       if (typeof renderInventory === 'function') renderInventory();
       if (typeof renderSales === 'function') renderSales();
+      if (typeof renderAnnual === 'function') renderAnnual();
       if (typeof renderReturns === 'function') renderReturns();
+      if (typeof window.renderCashConfigView === 'function') window.renderCashConfigView();
       if (typeof renderAccounting === 'function') renderAccounting();
       if (typeof renderProfile === 'function') renderProfile();
       if (typeof renderSettings === 'function') renderSettings();
@@ -440,6 +445,7 @@
       state.sellers = cloneWorkspaceData(Array.isArray(ws.sellers) && ws.sellers.length ? ws.sellers : ['Vendedor General'], ['Vendedor General']);
       state.activeSeller = ws.activeSeller || state.sellers[0] || 'Vendedor General';
       state.cuadreDeclared = cloneWorkspaceData(ws.cuadreDeclared || {}, {});
+      state.cashConfig = cloneWorkspaceData(ws.cashConfig || null, null);
       state.paymentMethods = cloneWorkspaceData(Array.isArray(ws.paymentMethods) && ws.paymentMethods.length ? ws.paymentMethods : DEFAULT_STATE.paymentMethods, []);
       try { if (typeof selectedCartIndex !== 'undefined') selectedCartIndex = 0; } catch (_) {}
       try { if (typeof invCategory !== 'undefined') invCategory = 'Todas'; } catch (_) {}
@@ -7455,10 +7461,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.5)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.6)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.4.5';
+      const LOCAL_VER = 'v10.4.6';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
