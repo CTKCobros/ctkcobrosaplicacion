@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.4.8 — IMPORTADOR / EXPORTADOR DE INVENTARIO (REESCRITO)
+// CTK COBROS v10.4.9 — IMPORTADOR / EXPORTADOR DE INVENTARIO (REESCRITO)
 // Compatible con Inventario_CTK_Plantilla_Maestra (.xlsx, .xls y .csv)
 // =========================================================================
 (function () {
