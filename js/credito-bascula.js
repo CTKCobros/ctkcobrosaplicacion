@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.4.2 — CRÉDITO / FIADOS Y BÁSCULA (A GRANEL kg / g)
+// CTK COBROS v10.4.4 — CRÉDITO / FIADOS Y BÁSCULA (A GRANEL kg / g)
 // =========================================================================
 (function () {
   'use strict';
@@ -177,7 +177,7 @@
     if (roleBadge) {
       roleBadge.textContent = editable
         ? 'Modo Edición (Supervisor / Admin)'
-        : 'Solo Lectura (Vendedor — ve solo fiados)';
+        : 'Modo Vendedor (puede registrar abonos)';
       roleBadge.className = editable
         ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-100 border border-emerald-300/40'
         : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-100 border border-amber-300/40';
@@ -250,10 +250,10 @@
             <button type="button" onclick="window.openCreditHistory('${esc(c.id)}')" class="flex-1 min-w-[110px] px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition">
               Ver Fiados (${creditCount})
             </button>
+            <button type="button" onclick="window.openCreditPaymentModal('${esc(c.id)}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+              Abonar
+            </button>
             ${editable ? `
-              <button type="button" onclick="window.openCreditPaymentModal('${esc(c.id)}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
-                Abonar
-              </button>
               <button type="button" onclick="window.openCreditCustomerModal('${esc(c.id)}')" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition" title="Editar">
                 Editar
               </button>
@@ -331,10 +331,6 @@
 
   // ==================== 3. REGISTRAR ABONO / PAGO ====================
   window.openCreditPaymentModal = function (customerId) {
-    if (!canEditCredit()) {
-      notify('Solo Supervisor o Administrador puede registrar abonos', 'warn');
-      return;
-    }
     ensureCreditState();
     const c = state.creditCustomers.find(x => x.id === customerId);
     if (!c) return;
@@ -376,13 +372,13 @@
     if (roleNote) {
       roleNote.textContent = editable
         ? 'Vista Admin/Supervisor: incluye compras fiadas y abonos registrados.'
-        : 'Vista Vendedor: muestra únicamente las compras llevadas a crédito (fiado), sin pagos de contado.';
+        : 'Vista Vendedor: incluye compras fiadas y abonos registrados.';
     }
 
     const bodyEl = document.getElementById('credit-hist-list');
-    // Vendedor SOLO ve compras fiadas ('credit_sale'). Admin/Supervisor ven fiados + abonos.
+    // Tanto vendedor como Admin/Supervisor ven compras fiadas y abonos registrados.
     const movs = state.creditMovements
-      .filter(m => m.customerId === customerId && (editable ? true : m.type === 'credit_sale'))
+      .filter(m => m.customerId === customerId)
       .slice()
       .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
 
@@ -807,10 +803,6 @@
       formPay.dataset.bound = '1';
       formPay.addEventListener('submit', function (e) {
         e.preventDefault();
-        if (!canEditCredit()) {
-          notify('Solo Supervisor o Administrador puede registrar abonos', 'warn');
-          return;
-        }
         ensureCreditState();
         const custId = document.getElementById('credit-pay-cust-id').value;
         const c = state.creditCustomers.find(x => x.id === custId);
@@ -834,6 +826,7 @@
         });
         recalcCustomerBalance(c.id);
         if (typeof saveState === 'function') saveState();
+        if (typeof forcePushActiveWorkspaceToSupabase === 'function') { forcePushActiveWorkspaceToSupabase().catch(() => {}); } else if (typeof syncWithSupabaseCloud === 'function') { try { syncWithSupabaseCloud(true); } catch (_) {} }
         window.closeCreditPaymentModal();
         window.renderCreditView();
         notify(`Abono de ${moneyUsd(amountUsd)} registrado para ${c.name}`, 'success');

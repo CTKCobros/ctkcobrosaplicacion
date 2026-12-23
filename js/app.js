@@ -752,28 +752,21 @@
           const lineTotal = p.priceUsd * item.qty;
           const isSel = idx === selectedCartIndex;
           return `
-            <div data-cart-idx="${idx}" class="cart-order-card cursor-pointer p-3 rounded-xl transition border ${
+            <div data-cart-idx="${idx}" class="cart-order-card cursor-pointer px-2.5 py-1.5 rounded-lg transition border ${
               isSel
-                ? 'bg-blue-700 text-white border-blue-800 shadow-sm'
+                ? 'bg-blue-700 text-white border-blue-800 shadow-xs'
                 : 'bg-blue-50/70 text-slate-800 border-blue-200 hover:bg-blue-100/70'
             }">
-              <div class="flex items-center justify-between text-[10px] font-mono ${isSel ? 'text-blue-200' : 'text-slate-500'}">
-                <span>${p.sku}</span>
-                <span>${p.category}</span>
+              <div class="flex items-center justify-between text-[9px] font-mono leading-tight ${isSel ? 'text-blue-200' : 'text-slate-500'}">
+                <span class="truncate pr-2">${p.sku}</span>
+                <span class="shrink-0">${p.category}</span>
               </div>
-              <p class="font-bold text-xs sm:text-sm leading-snug mt-0.5">${p.name}</p>
-              <div class="mt-2 space-y-0.5 text-xs">
-                <div class="flex justify-between ${isSel ? 'text-blue-100' : 'text-slate-600'}">
-                  <span>Precio</span><span>${fmtUsd(p.priceUsd)}</span>
-                </div>
-                <div class="flex justify-between ${isSel ? 'text-blue-100' : 'text-slate-600'}">
-                  <span>Cantidad</span><span>${item.isBulk || p.unitType === 'bulk' ? (item.weightLabel || (item.qty < 1 ? Math.round(item.qty * 1000) + ' g' : Number(item.qty.toFixed(3)) + ' kg')) : 'Uni x ' + item.qty}</span>
-                </div>
-                <div class="flex justify-between font-extrabold">
-                  <span>Total</span><span>${fmtUsd(lineTotal)} (${fmtBs(toBs(lineTotal))})</span>
-                </div>
+              <p class="font-bold text-[11px] sm:text-xs leading-tight mt-0.5 truncate">${p.name}</p>
+              <div class="mt-1 flex items-center justify-between text-[10px] leading-tight gap-2">
+                <span class="${isSel ? 'text-blue-100' : 'text-slate-600'} truncate">${fmtUsd(p.priceUsd)} × ${item.isBulk || p.unitType === 'bulk' ? (item.weightLabel || (item.qty < 1 ? Math.round(item.qty * 1000) + ' g' : Number(item.qty.toFixed(3)) + ' kg')) : 'Uni ' + item.qty}</span>
+                <span class="font-extrabold shrink-0">${fmtUsd(lineTotal)} <span class="font-semibold opacity-90">(${fmtBs(toBs(lineTotal))})</span></span>
               </div>
-              <div class="mt-1.5 pt-1 border-t ${isSel ? 'border-blue-500/50 text-blue-100' : 'border-blue-200 text-slate-500'} text-[11px]">
+              <div class="mt-0.5 pt-0.5 border-t ${isSel ? 'border-blue-500/40 text-blue-100' : 'border-blue-200 text-slate-500'} text-[9px] leading-tight truncate">
                 Vendedor: <span class="font-semibold">${activeSeller}</span>
               </div>
             </div>
@@ -1183,18 +1176,14 @@
       const client = sale.client || { name: 'Consumidor Final', doc: 'N/A', phone: 'N/A' };
       const bizLogo = (bizOverride && bizOverride.bizLogo) || (state.profile && state.profile.bizLogo) || (state.settings && state.settings.bizLogo) || '';
       const logoMarkup = bizLogo
-        ? `<img src="${bizLogo}" alt="Logo" class="w-11 h-11 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shrink-0" />`
-        : `<span class="w-8 h-8 rounded-xl bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center">CTK</span>`;
+        ? `<img src="${bizLogo}" alt="Logo" class="ctk-receipt-logo-img mx-auto mb-1.5 block max-w-[165px] max-h-[82px] w-auto h-auto rounded-lg object-contain bg-white" />`
+        : `<span class="mx-auto mb-1.5 w-11 h-11 rounded-xl bg-blue-600 text-white font-extrabold text-sm flex items-center justify-center">CTK</span>`;
 
       return `
-        <div class="text-center space-y-1 pb-2 border-b border-slate-100">
-          <div class="inline-flex items-center gap-2">
-            ${logoMarkup}
-            <div class="text-left">
-              <p class="font-extrabold text-sm text-slate-900 leading-tight">${bizName}</p>
-              <p class="text-[10px] text-slate-500">RIF: ${bizRif}</p>
-            </div>
-          </div>
+        <div class="text-center space-y-0.5 pb-2 border-b border-slate-100">
+          ${logoMarkup}
+          <p class="font-extrabold text-sm text-slate-900 leading-tight text-center">${bizName}</p>
+          <p class="text-[10px] text-slate-500 text-center">RIF: ${bizRif}</p>
         </div>
 
         <div class="text-center py-2 border-b border-slate-100 space-y-0.5">
@@ -7418,10 +7407,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.2)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.4)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.4.2';
+      const LOCAL_VER = 'v10.4.4';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
