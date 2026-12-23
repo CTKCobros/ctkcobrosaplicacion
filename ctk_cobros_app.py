@@ -16,7 +16,7 @@ import threading
 import urllib.request
 import webbrowser
 
-APP_VERSION = "v10.4.6"
+APP_VERSION = "v10.4.8"
 GITHUB_REPO = "CTKCobros/ctkcobrosaplicacion"
 UPDATE_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 
@@ -509,6 +509,63 @@ class CTKDesktopAPI:
                 "monthJson": month_json_path,
                 "files": saved_files,
             }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def save_user_workspace_backup(self, username, workspace_json="{}"):
+        """Crea CTKCobros/<usuario>/ y guarda inventario, ventas, clientes, crédito, contabilidad y devoluciones."""
+        try:
+            now = datetime.datetime.now()
+            safe_user = sanitize_filename(str(username or "usuario").strip().lower() or "usuario")
+            data_dir = get_inventory_data_dir()
+            user_dir = os.path.join(data_dir, "Usuarios", safe_user)
+            os.makedirs(user_dir, exist_ok=True)
+            ws = json.loads(workspace_json or "{}")
+            if not isinstance(ws, dict):
+                ws = {}
+
+            files_map = {
+                "inventario.json": ws.get("products", []),
+                "categorias.json": ws.get("categories", []),
+                "ventas.json": ws.get("sales", []),
+                "devoluciones.json": ws.get("returns", []),
+                "contabilidad.json": ws.get("accounting", []),
+                "clientes.json": ws.get("clients", []),
+                "credito_clientes.json": ws.get("creditCustomers", []),
+                "credito_movimientos.json": ws.get("creditMovements", []),
+                "ajustes_caja.json": {
+                    "cashConfig": ws.get("cashConfig"),
+                    "cuadreDeclared": ws.get("cuadreDeclared", {}),
+                    "paymentMethods": ws.get("paymentMethods", []),
+                    "sellers": ws.get("sellers", []),
+                },
+            }
+            for fname, content in files_map.items():
+                with open(os.path.join(user_dir, fname), "w", encoding="utf-8") as fh:
+                    json.dump(content, fh, ensure_ascii=False, indent=2)
+
+            full_backup_path = os.path.join(user_dir, f"respaldo_completo_{safe_user}.json")
+            with open(full_backup_path, "w", encoding="utf-8") as fh:
+                json.dump({
+                    "version": APP_VERSION,
+                    "usuario": safe_user,
+                    "actualizado": now.strftime("%d/%m/%Y %H:%M:%S"),
+                    "workspace": ws,
+                }, fh, ensure_ascii=False, indent=2)
+
+            summary_path = os.path.join(user_dir, "resumen.txt")
+            with open(summary_path, "w", encoding="utf-8") as fh:
+                fh.write(
+                    f"CTK Cobros ({APP_VERSION}) - Carpeta de Usuario: {safe_user}\n"
+                    f"Actualizado: {now.strftime('%d/%m/%Y %H:%M:%S')}\n"
+                    f"Productos: {len(ws.get('products') or [])}\n"
+                    f"Ventas: {len(ws.get('sales') or [])}\n"
+                    f"Clientes: {len(ws.get('clients') or [])}\n"
+                    f"Clientes de crédito: {len(ws.get('creditCustomers') or [])}\n"
+                    f"Devoluciones: {len(ws.get('returns') or [])}\n"
+                    f"Contabilidad: {len(ws.get('accounting') or [])}\n"
+                )
+            return {"ok": True, "userDir": user_dir, "fullBackup": full_backup_path}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 

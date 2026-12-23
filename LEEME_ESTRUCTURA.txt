@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.4.6 ===
+=== VERSION ACTUAL: v10.4.8 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -847,3 +847,15 @@ Archivos a reemplazar en GitHub para v10.1.0:
 === NOVEDADES v10.4.6 ===
   * Aislamiento total también para state.cashConfig (Ajustes de Caja) por usuario (local y Supabase).
   * Al cambiar de usuario ahora también se refrescan Ventas del Año (renderAnnual) y Ajustes de Caja (renderCashConfigView).
+
+=== NOVEDADES v10.4.7 ===
+  * Windows .exe: crea automáticamente la carpeta CTKCobros/Usuarios/<usuario>/ al iniciar sesión y en
+    cada cambio/venta, guardando inventario.json, ventas.json, clientes.json, credito_clientes.json,
+    credito_movimientos.json, contabilidad.json, devoluciones.json, ajustes_caja.json y respaldo completo.
+  * Escudo anti-pérdida en Supabase: una fila vacía en la nube nunca borra ventas/productos locales.
+  * Función global exportActiveUserBackupFile() para descargar respaldo completo del usuario en móvil/PC.
+
+=== NOVEDADES v10.4.8 ===
+  * Auditoría integral y prueba automatizada de aislamiento entre Usuario A y Usuario B.
+  * Eliminado el fallback 'ctkcobros' en manualCloudSyncAndRefresh() cuando no hay sesión activa.
+  * Verificados: 0 IDs HTML duplicados, 14/14 JS válidos, 0 referencias rotas y py_compile limpio.

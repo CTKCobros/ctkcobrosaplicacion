@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ctk-cobros-modular-v10.4.6';
+const CACHE_NAME = 'ctk-cobros-modular-v10.4.8';
 const ASSETS = [
   './',
   './index.html',
