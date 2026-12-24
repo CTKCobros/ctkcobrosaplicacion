@@ -16,7 +16,7 @@ import threading
 import urllib.request
 import webbrowser
 
-APP_VERSION = "v10.4.9"
+APP_VERSION = "v10.4.10"
 ADMIN_VAULT_HASH = "c790e7a01d8ae4d4a85e64f82ff0908d685bf345c197afb06332fe91c95e24e4"
 
 

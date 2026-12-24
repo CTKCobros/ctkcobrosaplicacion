@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.4.9 ===
+=== VERSION ACTUAL: v10.4.10 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -866,3 +866,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
   * Los respaldos de 'Usuarios/' se movieron fuera de Documentos/CTKCobros hacia la bóveda oculta
     %LOCALAPPDATA%/CTKCobros_System/Usuarios/ para que el usuario normal solo vea Inventario.
   * Método open_admin_vault(password) protegido con hash SHA-256 de la clave de administrador.
+
+=== NOVEDADES v10.4.10 ===
+  * isAllowedEmailDomain() ahora acepta todas las variantes regionales (.es, .com, .com.ve, .com.mx, etc.)
+    de Outlook, Hotmail, Live, MSN, Yahoo, Gmail, Googlemail, iCloud, Me y Mac.
