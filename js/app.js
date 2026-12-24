@@ -484,7 +484,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.4.9',
+        version: 'v10.4.10',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -3785,7 +3785,7 @@
     });
 
     function isAllowedEmailDomain(email) {
-      return /^[^\s@]+@(gmail\.com|icloud\.com|me\.com|hotmail\.com|outlook\.com|live\.com|yahoo\.com)$/i.test(String(email || '').trim());
+      return /^[^\s@]+@(gmail\.com|googlemail\.com|icloud\.com|me\.com|mac\.com|(hotmail|outlook|live|msn|yahoo)(\.[a-z]{2,3}){1,2})$/i.test(String(email || '').trim());
     }
 
     document.getElementById('btn-admin-save-user-creds').addEventListener('click', () => {
@@ -7509,10 +7509,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.9)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.10)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.4.9';
+      const LOCAL_VER = 'v10.4.10';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
