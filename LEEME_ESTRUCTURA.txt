@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.5.3 ===
+=== VERSION ACTUAL: v10.5.4 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -894,3 +894,10 @@ Archivos a reemplazar en GitHub para v10.1.0:
 === NOVEDADES v10.5.3 ===
   * La regla de contraseña segura (mínimo 8 caracteres) aplica únicamente a Usuario y Supervisor;
     el Administrador mantiene su comportamiento anterior sin restricción adicional.
+
+=== NOVEDADES v10.5.4 ===
+- Correccion de huella biometrica en js/acceso-rapido.js:
+  * El boton de huella siempre se muestra en Android/movil (oculto en PC).
+  * Si aun no estaba registrada, permite activarla con un toque desde la pantalla de desbloqueo.
+  * Agrega rp.id dinamico para HTTPS (ctksistech.com / APK TWA) y mensajes de error claros.
+  * Intenta lanzar la huella automaticamente una vez al abrir el bloqueo en movil.
