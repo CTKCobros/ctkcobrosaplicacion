@@ -318,9 +318,51 @@
           if (!usr || !usr.username) continue;
           const ownerKey = usr.username.toLowerCase();
           const uStoreCode = usr.storeCode || (typeof getUserStoreCode === 'function' ? getUserStoreCode(usr.username) : ('CTK-TIENDA-' + usr.username.toUpperCase()));
-          const ws = (state.userWorkspaces && state.userWorkspaces[ownerKey])
+          let ws = (state.userWorkspaces && state.userWorkspaces[ownerKey])
             ? state.userWorkspaces[ownerKey]
             : (typeof createBlankWorkspace === 'function' ? createBlankWorkspace(usr) : {});
+
+          // PROTECCIÓN ANTI-BORRADO EN ACTUALIZACIONES:
+          // Antes de subir, consultar la fila remota. Si la nube ya tiene inventario/ventas/equipo
+          // y este equipo está vacío (recién actualizado o reinstalado), RESTAURAR desde la nube en vez de borrarla.
+          try {
+            const checkRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent(uStoreCode)}&select=payload&limit=1`, { headers });
+            if (checkRes.ok) {
+              const checkRows = await checkRes.json();
+              const rWs = Array.isArray(checkRows) && checkRows[0] && checkRows[0].payload && checkRows[0].payload.workspace
+                ? checkRows[0].payload.workspace : null;
+              if (rWs) {
+                const countLen = (o, k) => Array.isArray(o && o[k]) ? o[k].length : 0;
+                const localScore = countLen(ws, 'products') + countLen(ws, 'sales') + countLen(ws, 'clients') + countLen(ws, 'creditCustomers') + countLen(ws, 'accounting') + countLen(ws, 'returns');
+                const remoteScore = countLen(rWs, 'products') + countLen(rWs, 'sales') + countLen(rWs, 'clients') + countLen(rWs, 'creditCustomers') + countLen(rWs, 'accounting') + countLen(rWs, 'returns');
+
+                // Conservar siempre supervisor y vendedores si localmente faltan
+                if (!ws.supervisor && rWs.supervisor) ws.supervisor = rWs.supervisor;
+                if ((!Array.isArray(ws.vendors) || ws.vendors.length === 0) && Array.isArray(rWs.vendors) && rWs.vendors.length > 0) ws.vendors = rWs.vendors;
+
+                // Si localmente está vacío pero la nube tiene datos reales: RESTAURAR en lugar de sobrescribir
+                if (localScore === 0 && remoteScore > 0) {
+                  ws = { ...ws, ...rWs };
+                  state.userWorkspaces = state.userWorkspaces || {};
+                  state.userWorkspaces[ownerKey] = ws;
+                  if (String(state.activeWorkspaceOwner || '').toLowerCase() === ownerKey) {
+                    if (typeof activateUserWorkspace === 'function') activateUserWorkspace(ownerKey, usr);
+                  }
+                  continue;
+                }
+                // Conservar arreglos remotos si el local los tiene vacíos (por ejemplo tras una actualización)
+                ['products', 'sales', 'clients', 'creditCustomers', 'creditMovements', 'returns', 'accounting'].forEach(arrKey => {
+                  if (countLen(ws, arrKey) === 0 && countLen(rWs, arrKey) > 0) {
+                    ws[arrKey] = rWs[arrKey];
+                  }
+                });
+                if (!ws.cashConfig && rWs.cashConfig) ws.cashConfig = rWs.cashConfig;
+                if ((!ws.profile || !ws.profile.bizLogo) && rWs.profile && rWs.profile.bizLogo) {
+                  ws.profile = { ...(ws.profile || {}), bizLogo: rWs.profile.bizLogo };
+                }
+              }
+            }
+          } catch (_) {}
 
           const upUser = await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
             method: 'POST',
@@ -482,7 +524,7 @@
       if (supaAutoTimer) clearInterval(supaAutoTimer);
       const cfg = getCloudCfg();
       if (cfg.autoSync === true && cfg.url && cfg.anonKey) {
-        supaAutoTimer = setInterval(() => syncWithSupabaseCloud(true), 10000);
+        supaAutoTimer = setInterval(() => { if (state.activeWorkspaceOwner && typeof activeSessionUser !== 'undefined' && activeSessionUser) syncWithSupabaseCloud(true); }, 10000);
       }
     }
 

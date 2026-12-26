@@ -294,6 +294,38 @@
       } catch (e) {}
     }
 
+    function restoreFromIndexedDBIfNeeded() {
+      try {
+        if (!window.indexedDB) return;
+        const req = indexedDB.open('CTKCobrosDB', 1);
+        req.onsuccess = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('app_state')) return;
+          const tx = db.transaction('app_state', 'readonly');
+          const getReq = tx.objectStore('app_state').get('main');
+          getReq.onsuccess = () => {
+            const saved = getReq.result;
+            if (!saved || typeof saved !== 'object') return;
+            const localProds = Array.isArray(state.products) ? state.products.length : 0;
+            const localSales = Array.isArray(state.sales) ? state.sales.length : 0;
+            const idbWs = saved.userWorkspaces && typeof saved.userWorkspaces === 'object' ? saved.userWorkspaces : {};
+            const ownerKey = String(state.activeWorkspaceOwner || saved.activeWorkspaceOwner || '').trim().toLowerCase();
+            const idbOwnerWs = ownerKey && idbWs[ownerKey] ? idbWs[ownerKey] : null;
+            const idbHasMore = (idbOwnerWs && ((idbOwnerWs.products || []).length > localProds || (idbOwnerWs.sales || []).length > localSales))
+              || (!state.userWorkspaces || Object.keys(state.userWorkspaces).length === 0) && Object.keys(idbWs).length > 0;
+            if (idbHasMore) {
+              state.userWorkspaces = { ...idbWs, ...(state.userWorkspaces || {}) };
+              if (Array.isArray(saved.users) && saved.users.length > (state.users || []).length) state.users = saved.users;
+              if (saved.adminAuth && saved.adminAuth.password && (!state.adminAuth || !state.adminAuth.password)) state.adminAuth = saved.adminAuth;
+              if (saved.supervisorAuth && saved.supervisorAuth.password && (!state.supervisorAuth || !state.supervisorAuth.password)) state.supervisorAuth = saved.supervisorAuth;
+              if (ownerKey && typeof activateUserWorkspace === 'function') activateUserWorkspace(ownerKey);
+              saveState();
+            }
+          };
+        };
+      } catch (e) {}
+    }
+
     function createBlankWorkspace(ownerUser) {
       const base = structuredClone(DEFAULT_STATE);
       const { emailJs, cloudSync, ...userSettings } = base.settings;
@@ -484,7 +516,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.4.10',
+        version: 'v10.5.3',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -3784,6 +3816,15 @@
       showToast('Clave de administrador actualizada');
     });
 
+    function validateStrongPassword(pass) {
+      const p = String(pass || '');
+      if (p.length < 8) return 'La contraseña debe tener al menos 8 caracteres.';
+      if (!/[A-Z]/.test(p)) return 'La contraseña debe incluir al menos una letra mayúscula.';
+      if (!/[a-z]/.test(p)) return 'La contraseña debe incluir al menos una letra minúscula.';
+      if (!/[0-9]/.test(p)) return 'La contraseña debe incluir al menos un número.';
+      return '';
+    }
+
     function isAllowedEmailDomain(email) {
       return /^[^\s@]+@(gmail\.com|googlemail\.com|icloud\.com|me\.com|mac\.com|(hotmail|outlook|live|msn|yahoo)(\.[a-z]{2,3}){1,2})$/i.test(String(email || '').trim());
     }
@@ -3980,6 +4021,9 @@
         saveActiveSession('home');
         document.getElementById('login-screen').classList.add('hidden');
         switchTab('home');
+        if (document.getElementById('login-remember-always')?.checked && window.ctkQuickAccess && typeof window.ctkQuickAccess.openSetupPinModal === 'function') {
+          setTimeout(() => window.ctkQuickAccess.openSetupPinModal(activeSessionUser), 350);
+        }
         renderDrawerMenu();
         openDrawer();
         updatePremiumLockUI();
@@ -4235,14 +4279,20 @@
       if (step === 1) {
         if (!document.getElementById('reg-name')?.value.trim()) return showErr('Ingresa tu nombre completo.');
         if (!document.getElementById('reg-user')?.value.trim()) return showErr('Ingresa un nombre de usuario.');
-        if (!document.getElementById('reg-pass')?.value.trim()) return showErr('Ingresa una contraseña.');
+        const regPassVal = document.getElementById('reg-pass')?.value.trim() || '';
+        if (!regPassVal) return showErr('Ingresa una contraseña.');
+        const regPassErr = validateStrongPassword(regPassVal);
+        if (regPassErr) return showErr(regPassErr);
         const em = document.getElementById('reg-email')?.value.trim() || '';
         if (!em || !isAllowedEmailDomain(em)) return showErr('Ingresa un correo válido (@gmail, @icloud, @hotmail, @outlook o @yahoo).');
         return true;
       }
       if (step === 2) {
         if (!document.getElementById('reg-pair-user')?.value.trim()) return showErr('Ingresa el usuario del segundo acceso (Supervisor).');
-        if (!document.getElementById('reg-pair-pass')?.value.trim()) return showErr('Ingresa la clave del segundo acceso (Supervisor).');
+        const regPairPassVal = document.getElementById('reg-pair-pass')?.value.trim() || '';
+        if (!regPairPassVal) return showErr('Ingresa la clave del segundo acceso (Supervisor).');
+        const regPairPassErr = validateStrongPassword(regPairPassVal);
+        if (regPairPassErr) return showErr('Segundo acceso: ' + regPairPassErr);
         return true;
       }
       return true;
@@ -4284,6 +4334,18 @@
 
       if (!isAllowedEmailDomain(email)) {
         errEl.textContent = 'Debes ingresar un correo válido (@gmail, @icloud, @hotmail, @outlook o @yahoo).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const subPassErr = validateStrongPassword(password);
+      if (subPassErr) {
+        errEl.textContent = subPassErr;
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const subPairErr = validateStrongPassword(pairPass);
+      if (subPairErr) {
+        errEl.textContent = 'Segundo acceso: ' + subPairErr;
         errEl.classList.remove('hidden');
         return;
       }
@@ -4388,6 +4450,7 @@
       state.settings.cloudSync = state.settings.cloudSync || {};
       state.settings.cloudSync.autoSync = true;
       saveState();
+      if (typeof restoreFromIndexedDBIfNeeded === 'function') restoreFromIndexedDBIfNeeded();
       if (typeof initSupabaseCloudSync === 'function') initSupabaseCloudSync();
       if (typeof pushMasterUsersToSupabase === 'function') await pushMasterUsersToSupabase();
       if (typeof pushUserWorkspaceToSupabase === 'function') await pushUserWorkspaceToSupabase(newSellerRecord);
@@ -4396,9 +4459,13 @@
       otpBox.classList.add('hidden');
       otpInput.required = false;
       submitBtn.textContent = 'Enviar Código al Gmail y Crear Cuenta';
+      const wantRememberReg = !!(document.getElementById('reg-remember-always')?.checked);
       showAuthView('login');
       document.getElementById('login-user').value = sellerObj.username;
       showToast(`¡Registro exitoso! Este es un modo prueba por 5 días. Vendedor: ${sellerObj.username} | Supervisor: ${supObj.username}`);
+      if (wantRememberReg && window.ctkQuickAccess && typeof window.ctkQuickAccess.openSetupPinModal === 'function') {
+        setTimeout(() => window.ctkQuickAccess.openSetupPinModal({ ...newSellerRecord, ownerKey: sellerKey }), 350);
+      }
     });
 
 
@@ -4443,6 +4510,14 @@
       const usr = matchedUsers[0] || null;
       const isMainEmail = (state.auth.email || '').trim().toLowerCase() === email;
       const isAdminEmail = ((state.adminAuth && state.adminAuth.email) || '').trim().toLowerCase() === email;
+      if (!isAdminEmail) {
+        const rstPassErr = validateStrongPassword(newPass);
+        if (rstPassErr) {
+          errEl.textContent = rstPassErr;
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
       if (matchedUsers.length === 0 && !isMainEmail && !isAdminEmail) {
         errEl.textContent = 'No existe ningún usuario registrado con ese correo.';
         errEl.classList.remove('hidden');
@@ -6508,6 +6583,9 @@
       document.getElementById('login-pass').value = '';
       document.getElementById('login-error').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
+      if (window.ctkQuickAccess && typeof window.ctkQuickAccess.showQuickUnlockIfRemembered === 'function') {
+        setTimeout(() => window.ctkQuickAccess.showQuickUnlockIfRemembered(), 120);
+      }
     });
 
     // Sincronización con Tasa Oficial BCV (ve.dolarapi.com)
@@ -7509,10 +7587,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.4.10)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.5.3)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.4.10';
+      const LOCAL_VER = 'v10.5.3';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
