@@ -516,7 +516,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.5.3',
+        version: 'v10.5.4',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -7587,10 +7587,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.5.3)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.5.4)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.5.3';
+      const LOCAL_VER = 'v10.5.4';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

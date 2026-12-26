@@ -1,15 +1,26 @@
 // =========================================================================
-// CTK COBROS v10.5.3 — ACCESO RÁPIDO (RECORDAR SIEMPRE + PIN 4 DÍGITOS + HUELLA ANDROID)
+// CTK COBROS v10.5.4 — ACCESO RÁPIDO (RECORDAR SIEMPRE + PIN 4 DÍGITOS + HUELLA ANDROID)
 // =========================================================================
 (function () {
   const REMEMBER_KEY = 'ctk_remembered_login_v1';
+  let bioAutoPrompted = false;
 
   function isAndroidOrMobile() {
     return /android|iphone|ipad|ipod/i.test(navigator.userAgent || '');
   }
 
-  function isAndroidDevice() {
-    return /android/i.test(navigator.userAgent || '');
+  function isSecureWebAuthnContext() {
+    if (!window.PublicKeyCredential || !navigator.credentials) return false;
+    if (window.isSecureContext) return true;
+    return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  }
+
+  function getRpId() {
+    const h = String(location.hostname || '').trim();
+    if (location.protocol === 'https:' && h && !/^\d+\.\d+\.\d+\.\d+$/.test(h)) {
+      return h;
+    }
+    return '';
   }
 
   async function sha256Hex(text) {
@@ -43,18 +54,22 @@
   }
 
   function clearRemembered() {
+    bioAutoPrompted = false;
     try { localStorage.removeItem(REMEMBER_KEY); } catch (_) {}
   }
 
   async function canUseBiometricOnDevice() {
-    // En PC solo se usa PIN numérico; huella/biométrico se activa en Android / móvil compatible
+    // En PC solo se usa PIN numérico; huella/biométrico se activa en Android / móvil
     if (!isAndroidOrMobile()) return false;
+    if (!isSecureWebAuthnContext()) return false;
     try {
-      if (window.PublicKeyCredential && typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
-        return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+        const avail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        if (avail) return true;
       }
     } catch (_) {}
-    return false;
+    // Algunos Android WebView/TWA no reportan correctamente aunque sí soportan create/get
+    return true;
   }
 
   function bufToB64Url(buf) {
@@ -74,19 +89,29 @@
   }
 
   async function registerBiometricCredential(username, displayName) {
+    if (!isSecureWebAuthnContext()) {
+      throw new Error('La huella requiere abrir la app por HTTPS (www.ctksistech.com) o el APK oficial.');
+    }
     const challenge = new Uint8Array(32);
     crypto.getRandomValues(challenge);
     const userId = new TextEncoder().encode(String(username || 'user').slice(0, 32));
+    const rp = { name: 'CTK Cobros' };
+    const rpId = getRpId();
+    if (rpId) rp.id = rpId;
+
     const cred = await navigator.credentials.create({
       publicKey: {
         challenge,
-        rp: { name: 'CTK Cobros' },
+        rp,
         user: { id: userId, name: username, displayName: displayName || username },
-        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 }
+        ],
         authenticatorSelection: {
           authenticatorAttachment: 'platform',
           userVerification: 'required',
-          residentKey: 'preferred'
+          residentKey: 'discouraged'
         },
         timeout: 60000
       }
@@ -95,20 +120,63 @@
   }
 
   async function verifyBiometricCredential(credIdB64) {
+    if (!isSecureWebAuthnContext()) {
+      throw new Error('La huella requiere abrir la app por HTTPS (www.ctksistech.com) o el APK oficial.');
+    }
     const challenge = new Uint8Array(32);
     crypto.getRandomValues(challenge);
-    const opts = {
-      publicKey: {
-        challenge,
-        userVerification: 'required',
-        timeout: 60000
-      }
+    const publicKey = {
+      challenge,
+      userVerification: 'required',
+      timeout: 60000
     };
+    const rpId = getRpId();
+    if (rpId) publicKey.rpId = rpId;
     if (credIdB64) {
-      opts.publicKey.allowCredentials = [{ type: 'public-key', id: b64UrlToBuf(credIdB64) }];
+      publicKey.allowCredentials = [{
+        type: 'public-key',
+        id: b64UrlToBuf(credIdB64),
+        transports: ['internal']
+      }];
     }
-    const assertion = await navigator.credentials.get(opts);
+    const assertion = await navigator.credentials.get({ publicKey });
     return !!assertion;
+  }
+
+  function formatBioError(err) {
+    const name = String(err?.name || '');
+    const msg = String(err?.message || '');
+    if (name === 'NotAllowedError') {
+      return 'Huella cancelada o bloqueada por el sistema. Verifica que tengas huella o bloqueo de pantalla activo en tu teléfono.';
+    }
+    if (name === 'NotSupportedError') {
+      return 'Este navegador o versión del APK no soporta huella biométrica. Usa tu PIN de 4 números.';
+    }
+    if (name === 'SecurityError') {
+      return 'La huella solo funciona en HTTPS (https://www.ctksistech.com) o el APK oficial.';
+    }
+    if (name === 'InvalidStateError') {
+      return 'Esta huella ya estaba registrada. Intenta de nuevo para entrar.';
+    }
+    return msg || 'No se pudo activar la huella en este dispositivo. Usa tu PIN de 4 números.';
+  }
+
+  function updateBioButtonLabel(rec) {
+    const bioBtn = document.getElementById('qa-btn-biometric');
+    if (!bioBtn) return;
+    const isMobile = isAndroidOrMobile();
+    if (!isMobile) {
+      bioBtn.classList.add('hidden');
+      bioBtn.classList.remove('flex');
+      return;
+    }
+    bioBtn.classList.remove('hidden');
+    bioBtn.classList.add('flex');
+    const hasBio = !!(rec && rec.biometricEnabled && rec.biometricCredId);
+    const labelSpan = bioBtn.querySelectorAll('span')[1];
+    if (labelSpan) {
+      labelSpan.textContent = hasBio ? 'Entrar con mi huella' : 'Activar y entrar con mi huella';
+    }
   }
 
   function firstWordUpper(name, fallback) {
@@ -221,6 +289,41 @@
     await completeQuickUnlock(rec);
   }
 
+  async function handleBiometricButtonClick() {
+    const rec = getRemembered();
+    if (!rec) return;
+    showQuickErr('');
+    if (!isSecureWebAuthnContext()) {
+      showQuickErr('La huella requiere HTTPS (https://www.ctksistech.com) o el APK oficial.');
+      return;
+    }
+    try {
+      if (rec.biometricEnabled && rec.biometricCredId) {
+        const ok = await verifyBiometricCredential(rec.biometricCredId);
+        if (ok) {
+          await completeQuickUnlock(rec);
+          return;
+        }
+        showQuickErr('No se pudo validar tu huella. Usa tu PIN de 4 números.');
+        return;
+      }
+
+      // Si todavía no había huella registrada en este teléfono, la registramos ahora mismo
+      const newCredId = await registerBiometricCredential(rec.username, rec.name || rec.username);
+      if (newCredId) {
+        const updated = { ...rec, biometricEnabled: true, biometricCredId: newCredId, savedAt: new Date().toISOString() };
+        saveRemembered(updated);
+        updateBioButtonLabel(updated);
+        if (typeof showToast === 'function') showToast('Huella activada para este teléfono', 'success');
+        await completeQuickUnlock(updated);
+      } else {
+        showQuickErr('No se pudo registrar tu huella. Intenta con tu PIN de 4 números.');
+      }
+    } catch (e) {
+      showQuickErr(formatBioError(e));
+    }
+  }
+
   async function showQuickUnlockIfRemembered() {
     const rec = getRemembered();
     const overlay = document.getElementById('ctk-quick-unlock-screen');
@@ -232,14 +335,23 @@
     if (greetEl) greetEl.textContent = `Hola, ${firstWordUpper(rec.name, rec.username)}`;
     clearPinBoxes('qa-pin');
     showQuickErr('');
-
-    const bioBtn = document.getElementById('qa-btn-biometric');
-    const bioOk = (isAndroidDevice() || isAndroidOrMobile()) && (await canUseBiometricOnDevice()) && !!rec.biometricEnabled;
-    if (bioBtn) bioBtn.classList.toggle('hidden', !bioOk);
+    updateBioButtonLabel(rec);
 
     overlay.classList.remove('hidden');
     overlay.classList.add('flex');
     setTimeout(() => document.getElementById('qa-pin-1')?.focus(), 180);
+
+    // En Android/móvil, si ya tiene huella registrada, intentamos lanzarla automáticamente una vez
+    if (isAndroidOrMobile() && rec.biometricEnabled && rec.biometricCredId && isSecureWebAuthnContext() && !bioAutoPrompted) {
+      bioAutoPrompted = true;
+      setTimeout(() => {
+        if (!overlay.classList.contains('hidden')) {
+          verifyBiometricCredential(rec.biometricCredId)
+            .then(ok => { if (ok) completeQuickUnlock(rec); })
+            .catch(() => { /* Si el navegador exige toque manual, queda visible el botón */ });
+        }
+      }, 350);
+    }
     return true;
   }
 
@@ -259,9 +371,8 @@
     if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
     const bioWrap = document.getElementById('setup-pin-bio-wrap');
     if (bioWrap) {
-      canUseBiometricOnDevice().then(ok => {
-        bioWrap.classList.toggle('hidden', !ok);
-      });
+      // En PC permanece oculto; en Android / móvil siempre visible
+      bioWrap.classList.toggle('hidden', !isAndroidOrMobile());
     }
     modal.classList.remove('hidden');
     modal.classList.add('flex');
@@ -281,12 +392,18 @@
     let bioCredId = '';
     let bioEnabled = false;
     const bioChk = document.getElementById('setup-pin-enable-bio');
-    if (bioChk && bioChk.checked && (await canUseBiometricOnDevice())) {
-      try {
-        const cid = await registerBiometricCredential(u.username, u.name);
-        if (cid) { bioCredId = cid; bioEnabled = true; }
-      } catch (e) {
-        if (typeof showToast === 'function') showToast('PIN guardado. No se pudo activar la huella en este navegador.', 'warn');
+    if (bioChk && bioChk.checked && isAndroidOrMobile()) {
+      if (!isSecureWebAuthnContext()) {
+        if (typeof showToast === 'function') {
+          showToast('PIN guardado. Para huella abre por HTTPS (www.ctksistech.com) o el APK.', 'warn');
+        }
+      } else {
+        try {
+          const cid = await registerBiometricCredential(u.username, u.name);
+          if (cid) { bioCredId = cid; bioEnabled = true; }
+        } catch (e) {
+          if (typeof showToast === 'function') showToast(`PIN guardado. ${formatBioError(e)}`, 'warn');
+        }
       }
     }
     saveRemembered({
@@ -308,19 +425,7 @@
     wirePinBoxes('setup-pin');
 
     document.getElementById('qa-btn-unlock')?.addEventListener('click', () => tryPinUnlock());
-
-    document.getElementById('qa-btn-biometric')?.addEventListener('click', async () => {
-      const rec = getRemembered();
-      if (!rec) return;
-      showQuickErr('');
-      try {
-        const ok = await verifyBiometricCredential(rec.biometricCredId || '');
-        if (ok) await completeQuickUnlock(rec);
-        else showQuickErr('No se pudo validar tu huella. Usa tu PIN de 4 números.');
-      } catch (_) {
-        showQuickErr('Huella cancelada o no disponible. Escribe tu PIN.');
-      }
-    });
+    document.getElementById('qa-btn-biometric')?.addEventListener('click', () => handleBiometricButtonClick());
 
     const bypassToNormalLogin = () => {
       const overlay = document.getElementById('ctk-quick-unlock-screen');
