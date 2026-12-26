@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.4.10 ===
+=== VERSION ACTUAL: v10.5.3 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -870,3 +870,27 @@ Archivos a reemplazar en GitHub para v10.1.0:
 === NOVEDADES v10.4.10 ===
   * isAllowedEmailDomain() ahora acepta todas las variantes regionales (.es, .com, .com.ve, .com.mx, etc.)
     de Outlook, Hotmail, Live, MSN, Yahoo, Gmail, Googlemail, iCloud, Me y Mac.
+
+=== NOVEDADES v10.5.0 ===
+  * PROTECCIÓN TOTAL ANTI-BORRADO EN ACTUALIZACIONES (3 capas):
+    1) syncWithSupabaseCloud() ahora verifica la fila remota ANTES de subir y jamás reemplaza
+       inventario, ventas, clientes, créditos, devoluciones, contabilidad, supervisor o vendedores
+       de la nube con un estado local vacío tras actualizar.
+    2) autoSync en segundo plano solo corre cuando hay un usuario con sesión iniciada.
+    3) restoreFromIndexedDBIfNeeded() recupera automáticamente los datos de IndexedDB si localStorage
+       llegara a vaciarse o superar su límite tras una actualización.
+
+=== NOVEDADES v10.5.1 ===
+  * Nuevo módulo js/acceso-rapido.js: opción 'Recordarme' en Login y 'Recordar siempre' en Registro.
+  * Pantalla oscura de acceso rápido ('Hola, <NOMBRE>'), 4 casillas de PIN (hash SHA-256),
+    'Ingresar con otra cuenta' y 'Olvidé mi PIN'.
+  * En PC solicita únicamente el PIN de 4 dígitos; en Android / APK ofrece además
+    'Entrar con mi huella' mediante WebAuthn biométrico.
+
+=== NOVEDADES v10.5.2 ===
+  * Validación de contraseña segura (mínimo 8 caracteres, mayúscula, minúscula y número)
+    en Registro (usuario principal y segundo acceso Supervisor/Vendedor) y Recuperación.
+
+=== NOVEDADES v10.5.3 ===
+  * La regla de contraseña segura (mínimo 8 caracteres) aplica únicamente a Usuario y Supervisor;
+    el Administrador mantiene su comportamiento anterior sin restricción adicional.
