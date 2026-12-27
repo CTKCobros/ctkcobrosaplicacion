@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.5.5 ===
+=== VERSION ACTUAL: v10.5.7 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -907,3 +907,14 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - No permite repetir el mismo PIN entre dos usuarios distintos.
 - El Administrador ahora puede ver el PIN guardado de cada usuario en la lista de usuarios.
 - Opcion "Olvide mi PIN" ahora permite restablecer el PIN usando la contrasena del usuario Supervisor.
+
+=== NOVEDADES v10.5.6 ===
+- Motor global de diseno applyAllSystemDesign() en js/app.js:
+  * Todo cambio de color, tema, paleta o icono se aplica automaticamente a todo el sistema
+    (barra superior, botones, badges, bordes, inputs, iconos Lucide, menu lateral, acceso rapido y barra PWA).
+  * Sincroniza variables CSS en :root (--ctk-primary, --ctk-primary-dark, etc.) y sube los ajustes a Supabase.
+
+=== NOVEDADES v10.5.7 ===
+- Nuevo apartado unificado "Estilos y Diseno" en Administrador que agrupa pagina, temas, barras, colores, iconos y editor de menu.
+- Correccion de raiz en temas y barras: eliminado body.theme-wink forzado que bloqueaba todos los demas estilos con !important.
+- Boton "Aplicar a Todo el Sistema" + actualizacion y sincronizacion automatica al cambiar cualquier estilo.
