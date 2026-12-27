@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.5.7 — ACCESO RÁPIDO (PIN ÚNICO POR USUARIO + HUELLA ANDROID + RESET SUPERVISOR)
+// CTK COBROS v10.5.9 — ACCESO RÁPIDO (PIN ÚNICO POR USUARIO + HUELLA ANDROID + RESET SUPERVISOR)
 // =========================================================================
 (function () {
   const REMEMBER_KEY = 'ctk_remembered_login_v1';
@@ -436,9 +436,74 @@
     return true;
   }
 
-  function openSetupPinModal(userObj) {
+  async function getSavedPinMeta(username) {
+    const uLow = String(username || '').trim().toLowerCase();
+    if (!uLow) return null;
+    const found = findUserRecord(username);
+    const map = getRememberedMap();
+    const cached = map[uLow] || null;
+    const cur = getRemembered();
+    const curMatch = (cur && String(cur.username || '').trim().toLowerCase() === uLow) ? cur : null;
+
+    if (found && found.obj && (found.obj.quickPinHash || found.obj.quickPin)) {
+      const pHash = found.obj.quickPinHash || (found.obj.quickPin ? await sha256Hex(`${uLow}:${String(found.obj.quickPin).trim()}`) : '');
+      if (pHash) {
+        return {
+          pinHash: pHash,
+          biometricEnabled: !!(curMatch?.biometricEnabled || cached?.biometricEnabled),
+          biometricCredId: curMatch?.biometricCredId || cached?.biometricCredId || ''
+        };
+      }
+    }
+    if (curMatch && curMatch.pinHash) {
+      return {
+        pinHash: curMatch.pinHash,
+        biometricEnabled: !!curMatch.biometricEnabled,
+        biometricCredId: curMatch.biometricCredId || ''
+      };
+    }
+    if (cached && cached.pinHash) {
+      return {
+        pinHash: cached.pinHash,
+        biometricEnabled: !!cached.biometricEnabled,
+        biometricCredId: cached.biometricCredId || ''
+      };
+    }
+    return null;
+  }
+
+  async function syncRememberedForUser(userObj) {
+    if (!userObj || !userObj.username) return false;
+    const meta = await getSavedPinMeta(userObj.username);
+    if (!meta || !meta.pinHash) return false;
+    saveRemembered({
+      username: userObj.username,
+      ownerKey: String(userObj.ownerKey || userObj.username).toLowerCase(),
+      name: userObj.name || userObj.username,
+      role: userObj.role || 'Cajero',
+      email: userObj.email || '',
+      countryCode: userObj.countryCode || 'VE',
+      pinHash: meta.pinHash,
+      biometricEnabled: !!meta.biometricEnabled,
+      biometricCredId: meta.biometricCredId || '',
+      savedAt: new Date().toISOString()
+    });
+    return true;
+  }
+
+  async function openSetupPinModal(userObj, forceCreate = false) {
     const modal = document.getElementById('modal-setup-quick-pin');
-    if (!modal || !userObj || !userObj.username) return;
+    if (!modal || !userObj || !userObj.username) return false;
+
+    // FIX v10.5.9: Si el usuario YA tiene un PIN guardado, NO volver a pedir que lo cree
+    if (!forceCreate) {
+      const synced = await syncRememberedForUser(userObj);
+      if (synced) {
+        if (typeof showToast === 'function') showToast('Acceso rápido activo con tu PIN guardado', 'info');
+        return false;
+      }
+    }
+
     window.__ctkPendingQuickUser = {
       username: userObj.username,
       ownerKey: String(userObj.ownerKey || userObj.username).toLowerCase(),
@@ -617,6 +682,8 @@
 
   window.ctkQuickAccess = {
     openSetupPinModal,
+    syncRememberedForUser,
+    getSavedPinMeta,
     showQuickUnlockIfRemembered,
     getRemembered,
     clearRemembered,

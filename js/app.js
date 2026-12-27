@@ -516,7 +516,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.5.7',
+        version: 'v10.5.9',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -2319,15 +2319,17 @@
                 <p class="font-mono font-bold text-sm text-slate-800">#${s.number} <span class="text-xs font-sans font-normal text-slate-500">• ${d.toLocaleDateString('es-VE')}</span></p>
                 <p class="text-xs text-slate-600">${s.client ? s.client.name : 'Consumidor Final'} • ${fmtUsd(s.totalUsd)} (${fmtBs(s.totalBs)})</p>
               </div>
-              <button data-return-sale="${s.id}" class="btn-process-return px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shrink-0">
-                Devolver
-              </button>
+              ${isAdminOrSupervisor() ? `<button data-return-sale="${s.id}" class="btn-process-return px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shrink-0">Devolver</button>` : `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold shrink-0">🔒 Solo Supervisor / Admin</span>`}
             </div>
           `;
         }).join('');
 
         salesList.querySelectorAll('.btn-process-return').forEach(btn => {
           btn.addEventListener('click', () => {
+            if (!isAdminOrSupervisor()) {
+              showToast('Solo el Supervisor o Administrador puede anular o devolver ventas.', 'warn');
+              return;
+            }
             const idx = state.sales.findIndex(x => x.id === btn.dataset.returnSale);
             if (idx === -1) return;
             const sale = state.sales[idx];
@@ -4021,8 +4023,13 @@
         saveActiveSession('home');
         document.getElementById('login-screen').classList.add('hidden');
         switchTab('home');
-        if (document.getElementById('login-remember-always')?.checked && window.ctkQuickAccess && typeof window.ctkQuickAccess.openSetupPinModal === 'function') {
-          setTimeout(() => window.ctkQuickAccess.openSetupPinModal(activeSessionUser), 350);
+        if (window.ctkQuickAccess) {
+          const wantRem = !!document.getElementById('login-remember-always')?.checked;
+          if (wantRem && typeof window.ctkQuickAccess.openSetupPinModal === 'function') {
+            setTimeout(() => window.ctkQuickAccess.openSetupPinModal(activeSessionUser, false), 350);
+          } else if (typeof window.ctkQuickAccess.syncRememberedForUser === 'function') {
+            window.ctkQuickAccess.syncRememberedForUser(activeSessionUser);
+          }
         }
         renderDrawerMenu();
         openDrawer();
@@ -4772,7 +4779,7 @@
         });
       }
 
-      // 3. Apply Global Design Theme CSS (FIX v10.5.7: NO forzar theme-wink sobre otros temas)
+      // 3. Apply Global Design Theme CSS (FIX v10.5.9: NO forzar theme-wink sobre otros temas)
       document.body.classList.remove('theme-dark', 'theme-telegram-dark', 'theme-wink');
       document.body.style.backgroundColor = '';
       document.body.style.background = '';
@@ -5543,6 +5550,10 @@
 
         tbody.querySelectorAll('.btn-admin-edit-sale').forEach(btn => {
           btn.addEventListener('click', () => {
+            if (!isAdminOrSupervisor()) {
+              showToast('Solo el Supervisor o Administrador puede editar ventas.', 'warn');
+              return;
+            }
             const s = state.sales.find(x => x.id === btn.dataset.editSale);
             if (!s) return;
             document.getElementById('edit-sale-id').value = s.id;
@@ -5555,9 +5566,14 @@
 
         tbody.querySelectorAll('.btn-admin-void-sale').forEach(btn => {
           btn.addEventListener('click', () => {
+            if (!isAdminOrSupervisor()) {
+              showToast('Solo el Supervisor o Administrador puede anular ventas.', 'warn');
+              return;
+            }
             const idx = state.sales.findIndex(x => x.id === btn.dataset.voidSale);
             if (idx === -1) return;
             const sale = state.sales[idx];
+            if (!confirm(`¿Seguro que deseas anular la factura #${sale.number}? Esta acción restaurará el stock.`)) return;
             // Devolver stock al inventario
             (sale.items || []).forEach(it => {
               const p = state.products.find(x => x.id === it.productId);
@@ -6378,6 +6394,10 @@
 
     document.getElementById('form-edit-sale').addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!isAdminOrSupervisor()) {
+        showToast('Solo el Supervisor o Administrador puede editar ventas.', 'warn');
+        return;
+      }
       const id = document.getElementById('edit-sale-id').value;
       const s = state.sales.find(x => x.id === id);
       if (!s) return;
@@ -6386,6 +6406,8 @@
       s.client.name = document.getElementById('edit-sale-client').value.trim() || 'Consumidor Final';
       s.totalUsd = newTotal;
       s.totalBs = newTotal * (s.rateBs || state.settings.rateBs);
+      s.editedBy = (activeSessionUser && activeSessionUser.username) || (adminUnlocked ? 'admin' : 'supervisor');
+      s.editedAt = new Date().toISOString();
       saveState();
       document.getElementById('modal-edit-sale').classList.replace('flex', 'hidden');
       renderAdmin();
@@ -7721,10 +7743,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.5.7)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.5.9)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.5.7';
+      const LOCAL_VER = 'v10.5.9';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
