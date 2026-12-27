@@ -1,8 +1,9 @@
 // =========================================================================
-// CTK COBROS v10.5.4 — ACCESO RÁPIDO (RECORDAR SIEMPRE + PIN 4 DÍGITOS + HUELLA ANDROID)
+// CTK COBROS v10.5.5 — ACCESO RÁPIDO (PIN ÚNICO POR USUARIO + HUELLA ANDROID + RESET SUPERVISOR)
 // =========================================================================
 (function () {
   const REMEMBER_KEY = 'ctk_remembered_login_v1';
+  const REMEMBER_MAP_KEY = 'ctk_remembered_users_v1';
   let bioAutoPrompted = false;
 
   function isAndroidOrMobile() {
@@ -38,6 +39,20 @@
     return 'fb_' + (h >>> 0).toString(16);
   }
 
+  function getRememberedMap() {
+    try {
+      const raw = localStorage.getItem(REMEMBER_MAP_KEY);
+      const obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object') ? obj : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveRememberedMap(mapObj) {
+    try { localStorage.setItem(REMEMBER_MAP_KEY, JSON.stringify(mapObj || {})); } catch (_) {}
+  }
+
   function getRemembered() {
     try {
       const raw = localStorage.getItem(REMEMBER_KEY);
@@ -50,7 +65,14 @@
   }
 
   function saveRemembered(data) {
-    try { localStorage.setItem(REMEMBER_KEY, JSON.stringify(data)); } catch (_) {}
+    try {
+      localStorage.setItem(REMEMBER_KEY, JSON.stringify(data));
+      if (data && data.username) {
+        const map = getRememberedMap();
+        map[String(data.username).trim().toLowerCase()] = data;
+        saveRememberedMap(map);
+      }
+    } catch (_) {}
   }
 
   function clearRemembered() {
@@ -58,18 +80,73 @@
     try { localStorage.removeItem(REMEMBER_KEY); } catch (_) {}
   }
 
-  async function canUseBiometricOnDevice() {
-    // En PC solo se usa PIN numérico; huella/biométrico se activa en Android / móvil
-    if (!isAndroidOrMobile()) return false;
-    if (!isSecureWebAuthnContext()) return false;
-    try {
-      if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
-        const avail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-        if (avail) return true;
+  function findUserRecord(username) {
+    const uLow = String(username || '').trim().toLowerCase();
+    if (!uLow || typeof state === 'undefined') return null;
+    const match = (state.users || []).find(u => u && String(u.username || '').trim().toLowerCase() === uLow);
+    if (match) return { kind: 'user', obj: match };
+    if (state.supervisorAuth && String(state.supervisorAuth.username || '').trim().toLowerCase() === uLow) {
+      return { kind: 'supervisor', obj: state.supervisorAuth };
+    }
+    return null;
+  }
+
+  function findOtherUserWithPin(pin, excludeUsername) {
+    const p = String(pin || '').trim();
+    const exLow = String(excludeUsername || '').trim().toLowerCase();
+    if (!p || typeof state === 'undefined') return null;
+    for (const u of (state.users || [])) {
+      if (!u) continue;
+      const uLow = String(u.username || '').trim().toLowerCase();
+      if (uLow === exLow) continue;
+      if (String(u.quickPin || '').trim() === p) return u.username;
+    }
+    if (state.supervisorAuth) {
+      const sLow = String(state.supervisorAuth.username || '').trim().toLowerCase();
+      if (sLow !== exLow && String(state.supervisorAuth.quickPin || '').trim() === p) {
+        return state.supervisorAuth.username;
       }
+    }
+    return null;
+  }
+
+  function persistPinOnStateUser(username, pinPlain, pinHash) {
+    const found = findUserRecord(username);
+    if (!found || !found.obj) return false;
+    found.obj.quickPin = String(pinPlain || '').trim();
+    found.obj.quickPinHash = pinHash;
+    found.obj.quickPinUpdatedAt = new Date().toISOString();
+    if (typeof saveState === 'function') saveState();
+    // Sincronizar con la nube si la sesión o el helper están disponibles
+    try {
+      if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false);
     } catch (_) {}
-    // Algunos Android WebView/TWA no reportan correctamente aunque sí soportan create/get
     return true;
+  }
+
+  function verifySupervisorPassword(inputPass, targetUsername) {
+    const clean = String(inputPass || '').trim();
+    if (!clean || typeof state === 'undefined') return false;
+
+    // 1. Supervisor principal global (state.supervisorAuth)
+    const supAuth = state.supervisorAuth || { username: 'Srt01', password: 'Srt1234' };
+    if (supAuth.password && String(supAuth.password).trim() === clean) return true;
+
+    // 2. Clave de supervisor propia dentro del registro del usuario objetivo
+    const found = findUserRecord(targetUsername);
+    if (found && found.obj) {
+      if (found.obj.supervisorPassword && String(found.obj.supervisorPassword).trim() === clean) return true;
+      if (found.obj.supervisorPass && String(found.obj.supervisorPass).trim() === clean) return true;
+    }
+
+    // 3. Cualquier usuario registrado con rol Supervisor
+    for (const u of (state.users || [])) {
+      if (!u) continue;
+      const roleLow = String(u.role || '').trim().toLowerCase();
+      if (roleLow === 'supervisor' && u.password && String(u.password).trim() === clean) return true;
+    }
+
+    return false;
   }
 
   function bufToB64Url(buf) {
@@ -164,8 +241,7 @@
   function updateBioButtonLabel(rec) {
     const bioBtn = document.getElementById('qa-btn-biometric');
     if (!bioBtn) return;
-    const isMobile = isAndroidOrMobile();
-    if (!isMobile) {
+    if (!isAndroidOrMobile()) {
       bioBtn.classList.add('hidden');
       bioBtn.classList.remove('flex');
       return;
@@ -279,8 +355,16 @@
       showQuickErr('Escribe los 4 dígitos de tu PIN.');
       return;
     }
+
     const h = await sha256Hex(`${rec.username.toLowerCase()}:${pin}`);
-    if (h !== rec.pinHash) {
+    const found = findUserRecord(rec.username);
+    const liveOk = found && found.obj && (
+      (found.obj.quickPin && String(found.obj.quickPin).trim() === pin) ||
+      (found.obj.quickPinHash && found.obj.quickPinHash === h)
+    );
+    const localOk = (h === rec.pinHash);
+
+    if (!liveOk && !localOk) {
       showQuickErr('PIN incorrecto. Intenta de nuevo.');
       clearPinBoxes('qa-pin');
       document.getElementById('qa-pin-1')?.focus();
@@ -308,7 +392,6 @@
         return;
       }
 
-      // Si todavía no había huella registrada en este teléfono, la registramos ahora mismo
       const newCredId = await registerBiometricCredential(rec.username, rec.name || rec.username);
       if (newCredId) {
         const updated = { ...rec, biometricEnabled: true, biometricCredId: newCredId, savedAt: new Date().toISOString() };
@@ -328,7 +411,6 @@
     const rec = getRemembered();
     const overlay = document.getElementById('ctk-quick-unlock-screen');
     if (!rec || !overlay) return false;
-    // Solo mostrar si estamos en la pantalla de inicio de sesión (no con sesión ya abierta)
     if (typeof activeSessionUser !== 'undefined' && activeSessionUser && activeSessionUser.username) return false;
 
     const greetEl = document.getElementById('qa-unlock-greeting');
@@ -341,14 +423,13 @@
     overlay.classList.add('flex');
     setTimeout(() => document.getElementById('qa-pin-1')?.focus(), 180);
 
-    // En Android/móvil, si ya tiene huella registrada, intentamos lanzarla automáticamente una vez
     if (isAndroidOrMobile() && rec.biometricEnabled && rec.biometricCredId && isSecureWebAuthnContext() && !bioAutoPrompted) {
       bioAutoPrompted = true;
       setTimeout(() => {
         if (!overlay.classList.contains('hidden')) {
           verifyBiometricCredential(rec.biometricCredId)
             .then(ok => { if (ok) completeQuickUnlock(rec); })
-            .catch(() => { /* Si el navegador exige toque manual, queda visible el botón */ });
+            .catch(() => {});
         }
       }, 350);
     }
@@ -371,7 +452,6 @@
     if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
     const bioWrap = document.getElementById('setup-pin-bio-wrap');
     if (bioWrap) {
-      // En PC permanece oculto; en Android / móvil siempre visible
       bioWrap.classList.toggle('hidden', !isAndroidOrMobile());
     }
     modal.classList.remove('hidden');
@@ -388,6 +468,16 @@
       if (errEl) { errEl.textContent = 'Ingresa un PIN de exactamente 4 números.'; errEl.classList.remove('hidden'); }
       return;
     }
+
+    const takenBy = findOtherUserWithPin(pin, u.username);
+    if (takenBy) {
+      if (errEl) {
+        errEl.textContent = 'Ese PIN ya está en uso por otro usuario. Elige 4 números distintos.';
+        errEl.classList.remove('hidden');
+      }
+      return;
+    }
+
     const pinHash = await sha256Hex(`${u.username.toLowerCase()}:${pin}`);
     let bioCredId = '';
     let bioEnabled = false;
@@ -406,6 +496,10 @@
         }
       }
     }
+
+    // Guardar en el usuario de state.users / supervisorAuth (visible para el Administrador)
+    persistPinOnStateUser(u.username, pin, pinHash);
+
     saveRemembered({
       ...u,
       pinHash,
@@ -416,18 +510,80 @@
     const modal = document.getElementById('modal-setup-quick-pin');
     if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
     if (typeof showToast === 'function') {
-      showToast(bioEnabled ? 'Acceso rápido guardado (PIN + Huella)' : 'Acceso rápido guardado con tu PIN de 4 dígitos', 'success');
+      showToast(bioEnabled ? 'PIN único guardado + Huella activada' : 'PIN único de 4 dígitos guardado', 'success');
     }
+  }
+
+  function openResetPinSupervisorModal() {
+    const modal = document.getElementById('modal-reset-pin-supervisor');
+    const rec = getRemembered();
+    if (!modal || !rec) return;
+    const sub = document.getElementById('reset-pin-sup-subtitle');
+    if (sub) sub.textContent = `Usuario: ${rec.name || rec.username} (${rec.username})`;
+    const passInp = document.getElementById('reset-pin-sup-pass');
+    if (passInp) passInp.value = '';
+    clearPinBoxes('reset-pin');
+    const errEl = document.getElementById('reset-pin-sup-err');
+    if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    setTimeout(() => passInp?.focus(), 120);
+  }
+
+  function closeResetPinSupervisorModal() {
+    const modal = document.getElementById('modal-reset-pin-supervisor');
+    if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+  }
+
+  async function submitResetPinBySupervisor() {
+    const rec = getRemembered();
+    const errEl = document.getElementById('reset-pin-sup-err');
+    const showErr = (m) => { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } };
+    if (!rec) return;
+
+    const supPass = String(document.getElementById('reset-pin-sup-pass')?.value || '').trim();
+    if (!supPass) {
+      showErr('Escribe la contraseña del usuario supervisor.');
+      return;
+    }
+    if (!verifySupervisorPassword(supPass, rec.username)) {
+      showErr('Contraseña de supervisor incorrecta.');
+      return;
+    }
+
+    const newPin = readPinBoxes('reset-pin');
+    if (!/^\d{4}$/.test(newPin)) {
+      showErr('Ingresa un nuevo PIN de exactamente 4 números.');
+      return;
+    }
+
+    const takenBy = findOtherUserWithPin(newPin, rec.username);
+    if (takenBy) {
+      showErr('Ese PIN ya está en uso por otro usuario. Elige 4 números distintos.');
+      return;
+    }
+
+    const newPinHash = await sha256Hex(`${rec.username.toLowerCase()}:${newPin}`);
+    persistPinOnStateUser(rec.username, newPin, newPinHash);
+
+    const updated = { ...rec, pinHash: newPinHash, savedAt: new Date().toISOString() };
+    saveRemembered(updated);
+
+    closeResetPinSupervisorModal();
+    if (typeof showToast === 'function') showToast('PIN restablecido correctamente por el Supervisor', 'success');
+    await completeQuickUnlock(updated);
   }
 
   function bindAll() {
     wirePinBoxes('qa-pin', () => tryPinUnlock());
     wirePinBoxes('setup-pin');
+    wirePinBoxes('reset-pin');
 
     document.getElementById('qa-btn-unlock')?.addEventListener('click', () => tryPinUnlock());
     document.getElementById('qa-btn-biometric')?.addEventListener('click', () => handleBiometricButtonClick());
 
     const bypassToNormalLogin = () => {
+      closeResetPinSupervisorModal();
       const overlay = document.getElementById('ctk-quick-unlock-screen');
       if (overlay) { overlay.classList.add('hidden'); overlay.classList.remove('flex'); }
       const loginScreen = document.getElementById('login-screen');
@@ -441,6 +597,12 @@
     });
 
     document.getElementById('qa-btn-forgot-pin')?.addEventListener('click', () => {
+      openResetPinSupervisorModal();
+    });
+
+    document.getElementById('btn-reset-pin-sup-cancel')?.addEventListener('click', () => closeResetPinSupervisorModal());
+    document.getElementById('btn-reset-pin-sup-save')?.addEventListener('click', () => submitResetPinBySupervisor());
+    document.getElementById('btn-reset-pin-normal-login')?.addEventListener('click', () => {
       clearRemembered();
       bypassToNormalLogin();
       if (typeof showToast === 'function') showToast('Inicia sesión con tu usuario y clave para crear un PIN nuevo', 'info');
@@ -457,7 +619,8 @@
     openSetupPinModal,
     showQuickUnlockIfRemembered,
     getRemembered,
-    clearRemembered
+    clearRemembered,
+    openResetPinSupervisorModal
   };
 
   if (document.readyState === 'loading') {
