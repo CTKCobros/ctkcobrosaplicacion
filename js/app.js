@@ -516,7 +516,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.5.5',
+        version: 'v10.5.7',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -4772,11 +4772,13 @@
         });
       }
 
-      // 3. Apply Global Design Theme CSS
+      // 3. Apply Global Design Theme CSS (FIX v10.5.7: NO forzar theme-wink sobre otros temas)
       document.body.classList.remove('theme-dark', 'theme-telegram-dark', 'theme-wink');
+      document.body.style.backgroundColor = '';
+      document.body.style.background = '';
       if (design === 'dark') document.body.classList.add('theme-dark');
       else if (design === 'telegram-dark') document.body.classList.add('theme-telegram-dark');
-      else document.body.classList.add('theme-wink');
+      else if (design === 'modern') document.body.classList.add('theme-wink');
       // Sync mobile browser / PWA status bar color with active theme
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) {
@@ -4853,11 +4855,15 @@
         document.head.appendChild(dsEl);
       }
       dsEl.textContent = designCss;
+      const thEl = document.getElementById('dynamic-theme-style');
+      if (thEl && thEl.parentNode === document.head) document.head.appendChild(thEl);
     }
 
     function applyPageVisuals() {
       const ui = state.uiConfig || {};
-      if (ui.pageBg) document.body.style.backgroundColor = ui.pageBg;
+      if (ui.pageBg && (!ui.designTheme || ui.designTheme === 'modern')) {
+        document.body.style.backgroundColor = ui.pageBg;
+      }
       if (ui.loginSubtitle && document.getElementById('auth-subtitle')) {
         document.getElementById('auth-subtitle').textContent = ui.loginSubtitle;
       }
@@ -4868,34 +4874,148 @@
       applyAppIcon();
     }
 
+    function ctkShiftHex(hex, factor) {
+      const clean = String(hex || '#2563eb').replace('#', '').trim();
+      if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#2563eb';
+      let r = parseInt(clean.slice(0, 2), 16);
+      let g = parseInt(clean.slice(2, 4), 16);
+      let b = parseInt(clean.slice(4, 6), 16);
+      if (factor < 0) {
+        const k = 1 + factor;
+        r = Math.max(0, Math.round(r * k));
+        g = Math.max(0, Math.round(g * k));
+        b = Math.max(0, Math.round(b * k));
+      } else {
+        r = Math.min(255, Math.round(r + (255 - r) * factor));
+        g = Math.min(255, Math.round(g + (255 - g) * factor));
+        b = Math.min(255, Math.round(b + (255 - b) * factor));
+      }
+      return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+    }
+
     function applyThemeColor(colorKey) {
       applyPageVisuals();
-      const styleEl = document.getElementById('dynamic-theme-style');
-      if (colorKey === 'custom') {
-        const hex = (state.uiConfig && state.uiConfig.customColorHex) || '#2563eb';
-        styleEl.textContent = `
-          .bg-blue-950 { background-color: #0f172a !important; }
-          .bg-blue-600 { background-color: ${hex} !important; }
-          .hover\:bg-blue-700:hover, .hover\:bg-blue-500:hover { background-color: ${hex} !important; filter: brightness(0.9); }
-          .text-blue-600, .text-blue-700, .text-blue-800 { color: ${hex} !important; }
-          .border-blue-500 { border-color: ${hex} !important; }
-        `;
-        return;
+      let styleEl = document.getElementById('dynamic-theme-style');
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'dynamic-theme-style';
+        document.head.appendChild(styleEl);
       }
-      const pal = THEME_PALETTES[colorKey] || THEME_PALETTES.blue;
-      if (colorKey === 'blue') {
+      const ui = state.uiConfig || {};
+      const key = colorKey || ui.themeColor || 'blue';
+      const mp = ui.menuPalette || null;
+
+      let pal;
+      if (key === 'custom') {
+        const hex = ui.customColorHex || '#2563eb';
+        pal = {
+          main: hex,
+          hover: ctkShiftHex(hex, -0.15),
+          dark: ctkShiftHex(hex, -0.55),
+          light: ctkShiftHex(hex, 0.88),
+          border: ctkShiftHex(hex, 0.55),
+          text: ctkShiftHex(hex, -0.18)
+        };
+      } else {
+        pal = THEME_PALETTES[key] || THEME_PALETTES.blue;
+      }
+
+      // Si hay paleta de menú personalizada, también alimenta las variables globales
+      const globalAccent = (mp && mp.accent) ? mp.accent : pal.main;
+      const globalDark = (mp && mp.bg) ? mp.bg : pal.dark;
+      const globalHover = (mp && mp.accent) ? ctkShiftHex(mp.accent, -0.15) : pal.hover;
+      const globalLight = (mp && mp.accent) ? ctkShiftHex(mp.accent, 0.88) : pal.light;
+      const globalBorder = (mp && mp.accent) ? ctkShiftHex(mp.accent, 0.55) : pal.border;
+      const globalText = (mp && mp.accent) ? ctkShiftHex(mp.accent, -0.15) : pal.text;
+
+      // Sincronizar variables CSS en :root para todo el sistema
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--ctk-primary', globalAccent);
+      rootStyle.setProperty('--ctk-primary-dark', globalDark);
+      rootStyle.setProperty('--ctk-primary-hover', globalHover);
+      rootStyle.setProperty('--ctk-primary-light', globalLight);
+      rootStyle.setProperty('--ctk-primary-border', globalBorder);
+      rootStyle.setProperty('--ctk-primary-text', globalText);
+
+      // Sincronizar barra de estado en PWA/móvil cuando no está en modo oscuro puro
+      const design = ui.designTheme || 'modern';
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme && design !== 'dark' && design !== 'telegram-dark') {
+        metaTheme.setAttribute('content', globalDark);
+      }
+
+      // Si es el tema azul por defecto y no hay paleta de menú personalizada, limpiar overrides
+      if (key === 'blue' && !mp) {
         styleEl.textContent = '';
+        if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') lucide.createIcons();
         return;
       }
+
       styleEl.textContent = `
-        .bg-blue-950 { background-color: ${pal.dark} !important; }
-        .bg-blue-600 { background-color: ${pal.main} !important; }
-        .hover\:bg-blue-700:hover, .hover\:bg-blue-500:hover { background-color: ${pal.hover} !important; }
-        .bg-blue-50 { background-color: ${pal.light} !important; }
-        .border-blue-200, .border-blue-300, .border-blue-500 { border-color: ${pal.border} !important; }
-        .text-blue-600, .text-blue-700, .text-blue-800 { color: ${pal.text} !important; }
+        /* Superficies oscuras y barra superior a nivel de todo el sistema */
+        .bg-blue-950, .bg-indigo-950, .bg-slate-900#main-header { background-color: ${globalDark} !important; }
+        #main-header.bg-gradient-to-r, .from-blue-950.to-indigo-900 {
+          background-image: linear-gradient(90deg, ${globalDark} 0%, ${globalAccent} 100%) !important;
+        }
+        /* Botones principales y acentos en todos los módulos */
+        .bg-blue-600, .bg-blue-700, .bg-indigo-600, .bg-indigo-700, .bg-sky-600,
+        #qa-btn-unlock, #btn-setup-pin-save {
+          background-color: ${globalAccent} !important;
+        }
+        .hover\:bg-blue-700:hover, .hover\:bg-blue-600:hover, .hover\:bg-blue-500:hover,
+        .hover\:bg-indigo-700:hover, .hover\:bg-indigo-600:hover, .hover\:bg-sky-700:hover {
+          background-color: ${globalHover} !important;
+        }
+        /* Fondos suaves, badges y tarjetas destacadas */
+        .bg-blue-50, .bg-blue-100, .bg-indigo-50, .bg-indigo-100 {
+          background-color: ${globalLight} !important;
+        }
+        /* Bordes y anillos de enfoque */
+        .border-blue-200, .border-blue-300, .border-blue-400, .border-blue-500,
+        .border-indigo-200, .border-indigo-300, .border-indigo-500 {
+          border-color: ${globalBorder} !important;
+        }
+        /* Textos e iconos en todo el sistema */
+        .text-blue-600, .text-blue-700, .text-blue-800,
+        .text-indigo-600, .text-indigo-700, .text-indigo-800 {
+          color: ${globalText} !important;
+        }
+        .text-blue-600 svg, .text-blue-700 svg, .text-indigo-600 svg, .text-indigo-700 svg {
+          stroke: ${globalText} !important;
+        }
+        /* Drawer / Menú lateral coherente con el color del sistema */
+        #drawer-menu .bg-blue-600, #drawer-menu .bg-indigo-600 {
+          background-color: ${globalAccent} !important;
+          color: #ffffff !important;
+        }
+        #drawer-menu .bg-blue-600 svg, #drawer-menu .bg-indigo-600 svg {
+          stroke: #ffffff !important;
+        }
+        /* Foco de inputs y selects */
+        input:focus, select:focus, textarea:focus {
+          border-color: ${globalAccent} !important;
+          box-shadow: 0 0 0 2px ${globalLight} !important;
+        }
       `;
+      if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+        lucide.createIcons();
+      }
     }
+
+    let __ctkDesignSyncTimer = null;
+    function applyAllSystemDesign(triggerSync = false) {
+      applyThemeColor((state.uiConfig && state.uiConfig.themeColor) || 'blue');
+      renderDrawerMenu();
+      if (typeof renderHome === 'function') renderHome();
+      if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') lucide.createIcons();
+      if (triggerSync) {
+        clearTimeout(__ctkDesignSyncTimer);
+        __ctkDesignSyncTimer = setTimeout(() => {
+          try { if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false); } catch (_) {}
+        }, 700);
+      }
+    }
+    window.applyAllSystemDesign = applyAllSystemDesign;
 
     function renderIconHtml(item, sizeCls = 'w-4 h-4') {
       if (item.customIconPng) {
@@ -5697,7 +5817,7 @@
         btn.addEventListener('click', () => {
           state.uiConfig.themeColor = btn.dataset.themeColor;
           saveState();
-          applyThemeColor(state.uiConfig.themeColor);
+          applyAllSystemDesign(true);
           renderAdmin();
           showToast('Color del sistema actualizado');
         });
@@ -5770,10 +5890,11 @@
       document.querySelectorAll('.btn-design-theme').forEach(btn => {
         btn.addEventListener('click', () => {
           state.uiConfig.designTheme = btn.dataset.designTheme;
+          state.uiConfig.pageBg = '';
           saveState();
-          applyDesignAndLayout();
+          applyAllSystemDesign(true);
           renderAdmin();
-          showToast('Tema de diseño aplicado');
+          showToast('Tema de diseño aplicado a todo el sistema');
         });
       });
 
@@ -5787,9 +5908,9 @@
         btn.addEventListener('click', () => {
           state.uiConfig.barStyle = btn.dataset.barStyle;
           saveState();
-          applyDesignAndLayout();
+          applyAllSystemDesign(true);
           renderAdmin();
-          showToast('Diseño de barra aplicado');
+          showToast('Diseño de barra aplicado a todo el sistema');
         });
       });
 
@@ -6003,23 +6124,30 @@
           text: document.getElementById('pick-menu-text').value
         };
         saveState();
-        applyMenuPaletteCss();
+        applyAllSystemDesign(true);
       });
+    });
+
+    document.getElementById('btn-apply-full-style-now')?.addEventListener('click', () => {
+      saveState();
+      applyAllSystemDesign(true);
+      renderAdmin();
+      showToast('Todos los estilos, colores, barra e íconos aplicados al sistema', 'success');
     });
 
     document.getElementById('btn-reset-menu-palette').addEventListener('click', () => {
       state.uiConfig.menuPalette = null;
       saveState();
-      applyMenuPaletteCss();
+      applyAllSystemDesign(true);
       renderAdmin();
-      showToast('Paleta del menú restaurada');
+      showToast('Paleta global restaurada');
     });
 
     document.getElementById('admin-custom-color').addEventListener('input', (e) => {
       state.uiConfig.themeColor = 'custom';
       state.uiConfig.customColorHex = e.target.value;
       saveState();
-      applyThemeColor('custom');
+      applyAllSystemDesign(true);
     });
 
     async function sendSaleToFiscalApi(sale) {
@@ -6185,14 +6313,20 @@
             ? 'admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white'
             : 'admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
         });
-        document.getElementById('admin-sec-licenses').classList.toggle('hidden', sec !== 'all' && sec !== 'licenses');
-        document.getElementById('admin-sec-biz').classList.toggle('hidden', sec !== 'all' && sec !== 'licenses');
-        document.getElementById('admin-sec-page').classList.toggle('hidden', sec !== 'all');
-        document.getElementById('admin-sec-themes').classList.toggle('hidden', sec !== 'all' && sec !== 'themes');
-        document.getElementById('admin-sec-colors').classList.toggle('hidden', sec !== 'all' && sec !== 'colors');
-        document.getElementById('admin-sec-categories').classList.toggle('hidden', sec !== 'all' && sec !== 'categories');
-        document.getElementById('admin-sec-menu').classList.toggle('hidden', sec !== 'all' && sec !== 'menu');
-        document.getElementById('admin-sec-layout').classList.toggle('hidden', sec !== 'all' && sec !== 'layout');
+        const showAll = sec === 'all';
+        const showStyles = showAll || sec === 'styles';
+        document.getElementById('admin-sec-licenses')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
+        document.getElementById('admin-sec-biz')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
+        document.getElementById('admin-sec-users-config')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
+        document.getElementById('admin-sec-cloud')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
+        document.getElementById('admin-sec-emailjs')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
+        document.getElementById('admin-sec-page')?.classList.toggle('hidden', !showStyles);
+        document.getElementById('admin-sec-layout')?.classList.toggle('hidden', !showStyles);
+        document.getElementById('admin-sec-themes')?.classList.toggle('hidden', !showStyles);
+        document.getElementById('admin-sec-colors')?.classList.toggle('hidden', !showStyles);
+        document.getElementById('admin-sec-menu')?.classList.toggle('hidden', !showStyles);
+        document.getElementById('admin-sec-categories')?.classList.toggle('hidden', !showAll && sec !== 'categories');
+        document.getElementById('admin-sec-excel')?.classList.toggle('hidden', !showAll && sec !== 'excel');
       });
     });
 
@@ -7587,10 +7721,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.5.5)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.5.7)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.5.5';
+      const LOCAL_VER = 'v10.5.7';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

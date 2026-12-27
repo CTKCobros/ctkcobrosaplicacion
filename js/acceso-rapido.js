@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.5.5 — ACCESO RÁPIDO (PIN ÚNICO POR USUARIO + HUELLA ANDROID + RESET SUPERVISOR)
+// CTK COBROS v10.5.7 — ACCESO RÁPIDO (PIN ÚNICO POR USUARIO + HUELLA ANDROID + RESET SUPERVISOR)
 // =========================================================================
 (function () {
   const REMEMBER_KEY = 'ctk_remembered_login_v1';
