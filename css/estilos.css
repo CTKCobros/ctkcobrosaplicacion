@@ -347,7 +347,7 @@ body {
       background: #f6f8fb !important;
       color: #0f172a !important;
     }
-    body.theme-wink #main-header {
+    body.theme-wink #main-header:not(.bg-white):not(.bg-gradient-to-r):not(.backdrop-blur-xl) {
       background: #0f2557 !important;
       color: #ffffff !important;
       border-bottom: 1px solid #1e3a8a !important;
@@ -359,7 +359,7 @@ body {
     }
 
 
-/* === CTK COBROS NATIVE iOS / ANDROID DARK MODE (v10.5.5) === */
+/* === CTK COBROS NATIVE iOS / ANDROID DARK MODE (v10.5.7) === */
 html:has(body.theme-dark),
 body.theme-dark {
   background: #000000 !important;
