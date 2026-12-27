@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.5.9 ===
+=== VERSION ACTUAL: v10.7.0 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -929,3 +929,18 @@ Archivos a reemplazar en GitHub para v10.1.0:
   NO se vuelve a pedir crear uno nuevo; se sincroniza automaticamente.
 - Seguridad de ventas reforzada: Vendedor/Cajero NO puede devolver, anular ni editar ventas
   (bloqueo visual + validacion de rol en Devoluciones, Editar y Anular + confirmacion y registro de auditoria).
+
+=== NOVEDADES v10.6.0 ===
+- Validacion estricta de usuarios unicos al registrarse (tanto Usuario principal como Supervisor).
+- PIN de 4 numeros ahora SI puede repetirse entre cuentas distintas (cada uno abre su propia cuenta).
+- El Administrador ahora puede ver la CLAVE y el PIN de cada usuario en la lista y resumen de usuarios.
+- Correccion definitiva de temas y estilos globales: cada tema tiene paleta completa, los presets de menu y temas se aplican en todo el sistema inmediatamente.
+
+=== NOVEDADES v10.7.0 (FASE 1 SEGURIDAD + LANDING COMERCIAL + RLS) ===
+- Desactivada ejecucion dinamica peligrosa (new Function y document.write) en importador de codigo.
+  * El importador Excel (.xlsx, .xls, .csv) e imagenes de logo siguen 100% operativos.
+- Agregada pagina comercial landing.html (planes, beneficios, WhatsApp, privacidad, terminos y FAQ).
+- Agregado esquema SQL seguro supabase/CTK_v2_SEGURIDAD_RLS.sql (sin tocar ni borrar ctk_sync).
+- Agregado proxy serverless api/fiscal-proxy.js para mover tokens fiscales a variables de entorno de Vercel.
+- Refuerzo de btn-admin-clear-sales (solo Administrador + confirmacion).
+- Compatible 100% con datos actuales de localStorage, IndexedDB y ctk_sync (cero perdida de datos).
