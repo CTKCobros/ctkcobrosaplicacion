@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.5.7 ===
+=== VERSION ACTUAL: v10.5.9 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -918,3 +918,14 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - Nuevo apartado unificado "Estilos y Diseno" en Administrador que agrupa pagina, temas, barras, colores, iconos y editor de menu.
 - Correccion de raiz en temas y barras: eliminado body.theme-wink forzado que bloqueaba todos los demas estilos con !important.
 - Boton "Aplicar a Todo el Sistema" + actualizacion y sincronizacion automatica al cambiar cualquier estilo.
+
+=== NOVEDADES v10.5.8 ===
+- Correccion de "Orden HTML vs Scripts" en Diagnostico Completo del Sistema:
+  * Movidos los modales #ctk-quick-unlock-screen, #modal-setup-quick-pin y #modal-reset-pin-supervisor
+    antes de las etiquetas <script src="js/..."> en index.html (0 IDs despues de scripts).
+
+=== NOVEDADES v10.5.9 ===
+- PIN persistente por usuario: si el usuario ya tiene un PIN guardado, al cerrar e iniciar sesion
+  NO se vuelve a pedir crear uno nuevo; se sincroniza automaticamente.
+- Seguridad de ventas reforzada: Vendedor/Cajero NO puede devolver, anular ni editar ventas
+  (bloqueo visual + validacion de rol en Devoluciones, Editar y Anular + confirmacion y registro de auditoria).
