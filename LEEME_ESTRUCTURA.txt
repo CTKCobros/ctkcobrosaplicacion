@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.5.4 ===
+=== VERSION ACTUAL: v10.5.5 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -901,3 +901,9 @@ Archivos a reemplazar en GitHub para v10.1.0:
   * Si aun no estaba registrada, permite activarla con un toque desde la pantalla de desbloqueo.
   * Agrega rp.id dinamico para HTTPS (ctksistech.com / APK TWA) y mensajes de error claros.
   * Intenta lanzar la huella automaticamente una vez al abrir el bloqueo en movil.
+
+=== NOVEDADES v10.5.5 ===
+- PIN unico por usuario guardado en state.users (y sincronizado en la nube).
+- No permite repetir el mismo PIN entre dos usuarios distintos.
+- El Administrador ahora puede ver el PIN guardado de cada usuario en la lista de usuarios.
+- Opcion "Olvide mi PIN" ahora permite restablecer el PIN usando la contrasena del usuario Supervisor.
