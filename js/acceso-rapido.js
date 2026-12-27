@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.5.9 — ACCESO RÁPIDO (PIN ÚNICO POR USUARIO + HUELLA ANDROID + RESET SUPERVISOR)
+// CTK COBROS v10.7.0 — ACCESO RÁPIDO (PIN ÚNICO POR USUARIO + HUELLA ANDROID + RESET SUPERVISOR)
 // =========================================================================
 (function () {
   const REMEMBER_KEY = 'ctk_remembered_login_v1';
@@ -495,7 +495,7 @@
     const modal = document.getElementById('modal-setup-quick-pin');
     if (!modal || !userObj || !userObj.username) return false;
 
-    // FIX v10.5.9: Si el usuario YA tiene un PIN guardado, NO volver a pedir que lo cree
+    // FIX v10.7.0: Si el usuario YA tiene un PIN guardado, NO volver a pedir que lo cree
     if (!forceCreate) {
       const synced = await syncRememberedForUser(userObj);
       if (synced) {
@@ -534,15 +534,6 @@
       return;
     }
 
-    const takenBy = findOtherUserWithPin(pin, u.username);
-    if (takenBy) {
-      if (errEl) {
-        errEl.textContent = 'Ese PIN ya está en uso por otro usuario. Elige 4 números distintos.';
-        errEl.classList.remove('hidden');
-      }
-      return;
-    }
-
     const pinHash = await sha256Hex(`${u.username.toLowerCase()}:${pin}`);
     let bioCredId = '';
     let bioEnabled = false;
@@ -575,7 +566,7 @@
     const modal = document.getElementById('modal-setup-quick-pin');
     if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
     if (typeof showToast === 'function') {
-      showToast(bioEnabled ? 'PIN único guardado + Huella activada' : 'PIN único de 4 dígitos guardado', 'success');
+      showToast(bioEnabled ? 'PIN guardado + Huella activada' : 'PIN de 4 dígitos guardado', 'success');
     }
   }
 
@@ -619,12 +610,6 @@
     const newPin = readPinBoxes('reset-pin');
     if (!/^\d{4}$/.test(newPin)) {
       showErr('Ingresa un nuevo PIN de exactamente 4 números.');
-      return;
-    }
-
-    const takenBy = findOtherUserWithPin(newPin, rec.username);
-    if (takenBy) {
-      showErr('Ese PIN ya está en uso por otro usuario. Elige 4 números distintos.');
       return;
     }
 

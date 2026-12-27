@@ -516,7 +516,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.5.9',
+        version: 'v10.7.0',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -4280,12 +4280,29 @@
     setTimeout(renderProfileBizLogoUI, 250);
     setTimeout(updateProfileColorModeUI, 200);
 
+    function isUsernameAlreadyTaken(rawUser) {
+      const uLow = String(rawUser || '').trim().toLowerCase();
+      if (!uLow) return false;
+      if (state.adminAuth && String(state.adminAuth.username || '').trim().toLowerCase() === uLow) return true;
+      if (state.supervisorAuth && String(state.supervisorAuth.username || '').trim().toLowerCase() === uLow) return true;
+      for (const u of (state.users || [])) {
+        if (!u) continue;
+        if (String(u.username || '').trim().toLowerCase() === uLow) return true;
+        if (u.supervisorUsername && String(u.supervisorUsername).trim().toLowerCase() === uLow) return true;
+        if (u.supUsername && String(u.supUsername).trim().toLowerCase() === uLow) return true;
+      }
+      return false;
+    }
+
     function validateRegStep(step) {
       const errEl = document.getElementById('reg-error');
       const showErr = (m) => { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } return false; };
+      if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
       if (step === 1) {
         if (!document.getElementById('reg-name')?.value.trim()) return showErr('Ingresa tu nombre completo.');
-        if (!document.getElementById('reg-user')?.value.trim()) return showErr('Ingresa un nombre de usuario.');
+        const regUserVal = document.getElementById('reg-user')?.value.trim() || '';
+        if (!regUserVal) return showErr('Ingresa un nombre de usuario.');
+        if (isUsernameAlreadyTaken(regUserVal)) return showErr(`El usuario "${regUserVal}" ya está registrado. Elige otro nombre de usuario.`);
         const regPassVal = document.getElementById('reg-pass')?.value.trim() || '';
         if (!regPassVal) return showErr('Ingresa una contraseña.');
         const regPassErr = validateStrongPassword(regPassVal);
@@ -4295,7 +4312,15 @@
         return true;
       }
       if (step === 2) {
-        if (!document.getElementById('reg-pair-user')?.value.trim()) return showErr('Ingresa el usuario del segundo acceso (Supervisor).');
+        const regUserVal = (document.getElementById('reg-user')?.value || '').trim().toLowerCase();
+        const regPairUserVal = document.getElementById('reg-pair-user')?.value.trim() || '';
+        if (!regPairUserVal) return showErr('Ingresa el usuario del segundo acceso (Supervisor).');
+        if (regUserVal && regPairUserVal.toLowerCase() === regUserVal) {
+          return showErr('El usuario Supervisor debe ser diferente al usuario principal.');
+        }
+        if (isUsernameAlreadyTaken(regPairUserVal)) {
+          return showErr(`El usuario Supervisor "${regPairUserVal}" ya está registrado. Elige otro nombre de usuario.`);
+        }
         const regPairPassVal = document.getElementById('reg-pair-pass')?.value.trim() || '';
         if (!regPairPassVal) return showErr('Ingresa la clave del segundo acceso (Supervisor).');
         const regPairPassErr = validateStrongPassword(regPairPassVal);
@@ -4779,13 +4804,13 @@
         });
       }
 
-      // 3. Apply Global Design Theme CSS (FIX v10.5.9: NO forzar theme-wink sobre otros temas)
+      // 3. Apply Global Design Theme CSS (FIX v10.7.0: NO forzar theme-wink sobre otros temas)
       document.body.classList.remove('theme-dark', 'theme-telegram-dark', 'theme-wink');
       document.body.style.backgroundColor = '';
       document.body.style.background = '';
       if (design === 'dark') document.body.classList.add('theme-dark');
       else if (design === 'telegram-dark') document.body.classList.add('theme-telegram-dark');
-      else if (design === 'modern') document.body.classList.add('theme-wink');
+      else if (design === 'wink') document.body.classList.add('theme-wink');
       // Sync mobile browser / PWA status bar color with active theme
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) {
@@ -4844,6 +4869,43 @@
           body { background-color: #fefce8 !important; color: #0f172a !important; }
           main .bg-white, main .bg-slate-50 { border: 2px solid #0f172a !important; box-shadow: 3px 3px 0 #0f172a !important; }
           main .rounded-2xl, main .rounded-xl { border-radius: 0.65rem !important; }
+        `;
+      } else if (design === 'emerald') {
+        designCss = `
+          html, body { background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%) !important; color: #064e3b !important; }
+          #main-header { background: linear-gradient(90deg, #064e3b 0%, #059669 100%) !important; color: #ffffff !important; border-bottom: 1px solid #047857 !important; }
+          main .bg-blue-600, main .bg-indigo-600, .bg-blue-600 { background-color: #059669 !important; }
+          main .text-blue-600, main .text-indigo-600 { color: #047857 !important; }
+          main .bg-white { background-color: #ffffff !important; border-color: #a7f3d0 !important; }
+        `;
+      } else if (design === 'amber') {
+        designCss = `
+          html, body { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important; color: #451a03 !important; }
+          #main-header { background: linear-gradient(90deg, #78350f 0%, #d97706 100%) !important; color: #ffffff !important; border-bottom: 1px solid #b45309 !important; }
+          main .bg-blue-600, main .bg-indigo-600, .bg-blue-600 { background-color: #d97706 !important; }
+          main .text-blue-600, main .text-indigo-600 { color: #b45309 !important; }
+          main .bg-white { background-color: #ffffff !important; border-color: #fde68a !important; }
+        `;
+      } else if (design === 'rose') {
+        designCss = `
+          html, body { background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 100%) !important; color: #4c0519 !important; }
+          #main-header { background: linear-gradient(90deg, #881337 0%, #e11d48 100%) !important; color: #ffffff !important; border-bottom: 1px solid #be123c !important; }
+          main .bg-blue-600, main .bg-indigo-600, .bg-blue-600 { background-color: #e11d48 !important; }
+          main .text-blue-600, main .text-indigo-600 { color: #be123c !important; }
+          main .bg-white { background-color: #ffffff !important; border-color: #fecdd3 !important; }
+        `;
+      } else if (design === 'ocean') {
+        designCss = `
+          html, body { background: linear-gradient(135deg, #eff6ff 0%, #bae6fd 100%) !important; color: #0c4a6e !important; }
+          #main-header { background: linear-gradient(90deg, #0c4a6e 0%, #0284c7 100%) !important; color: #ffffff !important; border-bottom: 1px solid #0369a1 !important; }
+          main .bg-blue-600, main .bg-indigo-600, .bg-blue-600 { background-color: #0284c7 !important; }
+          main .text-blue-600, main .text-indigo-600 { color: #0369a1 !important; }
+          main .bg-white { background-color: #ffffff !important; border-color: #bae6fd !important; }
+        `;
+      } else if (design === 'modern') {
+        designCss = `
+          html, body { background: #f1f5f9 !important; color: #0f172a !important; }
+          main .rounded-2xl { border-radius: 1rem !important; box-shadow: 0 4px 16px rgba(15,23,42,0.06) !important; }
         `;
       } else if (design === 'nord') {
         designCss = `
@@ -5441,7 +5503,7 @@
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] ${u.syncedToSupabase ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${u.syncedToSupabase ? 'Supabase' : 'Local'}</span>
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${licActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${licActive ? 'Lic. Activa' : 'Sin Lic.'}</span>
             </p>
-            <p class="text-[11px] text-slate-500">${u.email || ''} • ${u.role || 'Cajero'} • Lic: <span class="font-mono font-semibold text-slate-700">${licKey || 'Sin licencia'}</span> • PIN: <span class="font-mono font-bold ${u.quickPin ? 'text-indigo-700' : 'text-slate-400'}">${u.quickPin || 'Sin PIN'}</span></p>
+            <p class="text-[11px] text-slate-500">${u.email || ''} • ${u.role || 'Cajero'} • Clave: <span class="font-mono font-bold text-slate-800">${u.password || 'Sin clave'}</span> • PIN: <span class="font-mono font-bold ${u.quickPin ? 'text-indigo-700' : 'text-slate-400'}">${u.quickPin || 'Sin PIN'}</span> • Lic: <span class="font-mono font-semibold text-slate-700">${licKey || 'Sin licencia'}</span></p>
           </button>
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" data-ql-user="${u.username}" class="btn-ql-user px-2.5 py-1 rounded-lg ${licActive ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-[11px] font-bold">
@@ -5508,7 +5570,7 @@
                   ${u.name || u.username} <span class="font-mono text-indigo-600">(${u.username})</span>
                   <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${licActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${licActive ? 'Activa' : 'Sin Lic.'}</span>
                 </p>
-                <p class="text-[11px] text-slate-500">${u.email || 'Sin correo'} • ${sc} • Lic: <span class="font-mono font-semibold text-slate-700">${licKey || 'Sin licencia'}</span> • PIN: <span class="font-mono font-bold ${u.quickPin ? 'text-indigo-700' : 'text-slate-400'}">${u.quickPin || 'Sin PIN'}</span></p>
+                <p class="text-[11px] text-slate-500">${u.email || 'Sin correo'} • ${sc} • Clave: <span class="font-mono font-bold text-slate-800">${u.password || 'Sin clave'}</span> • PIN: <span class="font-mono font-bold ${u.quickPin ? 'text-indigo-700' : 'text-slate-400'}">${u.quickPin || 'Sin PIN'}</span> • Lic: <span class="font-mono font-semibold text-slate-700">${licKey || 'Sin licencia'}</span></p>
                 <p class="text-[10px] font-semibold text-emerald-700 mt-0.5">${catCount} categorías • ${prodCount} productos • ${saleCount} ventas (independientes)</p>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
@@ -5789,9 +5851,9 @@
         btn.addEventListener('click', () => {
           state.uiConfig.menuStyle = btn.dataset.menuTheme;
           saveState();
-          renderDrawerMenu();
+          applyAllSystemDesign(true);
           renderAdmin();
-          showToast('Tema de menú aplicado');
+          showToast('Tema de menú aplicado a todo el sistema');
         });
       });
 
@@ -5811,7 +5873,7 @@
           const p = MENU_PALETTES_LIST[Number(btn.dataset.mpIdx)];
           state.uiConfig.menuPalette = { bg: p.bg, accent: p.accent, text: p.text };
           saveState();
-          applyMenuPaletteCss();
+          applyAllSystemDesign(true);
           renderAdmin();
           showToast(`Paleta de menú: ${p.name}`);
         });
@@ -5907,6 +5969,7 @@
         btn.addEventListener('click', () => {
           state.uiConfig.designTheme = btn.dataset.designTheme;
           state.uiConfig.pageBg = '';
+          state.uiConfig.menuPalette = null;
           saveState();
           applyAllSystemDesign(true);
           renderAdmin();
@@ -6167,8 +6230,9 @@
     });
 
     async function sendSaleToFiscalApi(sale) {
+      // SEGURIDAD v10.7.0: prioriza el proxy serverless /api/fiscal-proxy (sin exponer tokens en el navegador)
       const url = (state.settings.fiscalApiUrl || '').trim();
-      if (!url || !url.startsWith('https://')) return;
+      if (!url || (!url.startsWith('https://') && !url.startsWith('/api/'))) return;
       const payload = {
         proveedor: state.settings.fiscalProvider,
         emisor: { nombre: state.settings.bizName, rif: state.settings.bizRif },
@@ -6539,15 +6603,10 @@
           }
         }
 
-        const scriptMatches = [...code.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/gi)];
-        scriptMatches.forEach(sm => {
-          try { new Function(sm[1])(); } catch (e) {}
-        });
+        // SEGURIDAD v10.7.0: ejecución dinámica de scripts (new Function) desactivada
         lucide.createIcons();
       } else if (scope === 'js') {
-        const m = code.match(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/i);
-        const jsBody = m ? m[1] : code;
-        try { new Function(jsBody)(); } catch (e) {}
+        console.warn('CTK Security v10.7.0: ejecución dinámica de JS desactivada.');
       }
     }
 
@@ -6566,16 +6625,8 @@
       if (scope === 'full' && !/<html/i.test(codeText) && !/<body/i.test(codeText)) {
         errors.push('Para reemplazo completo se requieren etiquetas <html> o <body>.');
       }
-      const scriptMatches = [...codeText.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/gi)];
-      scriptMatches.forEach((m, idx) => {
-        try { new Function(m[1]); } catch (err) {
-          errors.push(`Error JS en <script> #${idx + 1}: ${err.message}`);
-        }
-      });
-      if (scope === 'js' && scriptMatches.length === 0) {
-        try { new Function(codeText); } catch (err) {
-          errors.push(`Error de sintaxis JS: ${err.message}`);
-        }
+      if (scope === 'js' || scope === 'full' || /<script/i.test(codeText)) {
+        errors.push('Por seguridad, la importación de archivos JS o HTML con scripts está desactivada en v10.7.0. Usa solo Excel (.xlsx, .xls, .csv) o imágenes válidas.');
       }
       return errors;
     }
@@ -6677,15 +6728,13 @@
       } catch (e) {}
 
       const rollbackBanner = `
-        <button id="ctk-floating-rollback" style="position:fixed;bottom:14px;left:14px;z-index:99999;background:#f59e0b;color:#0f172a;font-weight:700;font-size:12px;padding:8px 14px;border-radius:12px;border:2px solid #78350f;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer;" onclick="try{var raw=localStorage.getItem('${ROLLBACK_CODE_KEY}');if(raw){var p=JSON.parse(raw);if(p.html){document.open();document.write(p.html);document.close();}}}catch(e){}">↩ Retroceder Código Anterior</button>
+        <button id="ctk-floating-rollback" style="position:fixed;bottom:14px;left:14px;z-index:99999;background:#f59e0b;color:#0f172a;font-weight:700;font-size:12px;padding:8px 14px;border-radius:12px;border:2px solid #78350f;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer;" onclick="alert('Restauración HTML desactivada por seguridad. Usa el respaldo JSON.')">↩ Retroceder Código Anterior</button>
       `;
       const finalHtml = stagedImportCode.includes('</body>')
         ? stagedImportCode.replace('</body>', rollbackBanner + '</body>')
         : stagedImportCode + rollbackBanner;
 
-      document.open();
-      document.write(finalHtml);
-      document.close();
+      showToast('Por seguridad, el reemplazo HTML con document.write está desactivado en v10.7.0.', 'warn');
     }
     document.getElementById('btn-apply-imported-code').addEventListener('click', applyStagedImportedCode);
     document.getElementById('btn-apply-imported-top').addEventListener('click', applyStagedImportedCode);
@@ -6709,9 +6758,7 @@
           return;
         }
         if (parsed.html) {
-          document.open();
-          document.write(parsed.html);
-          document.close();
+          showToast('Por seguridad, la restauración HTML completa con document.write está desactivada.', 'warn');
         }
       } catch (e) {
         showToast('No se pudo restaurar la versión anterior', 'error');
@@ -6719,6 +6766,8 @@
     });
 
     document.getElementById('btn-admin-clear-sales').addEventListener('click', () => {
+      if (!adminUnlocked) { showToast('Solo el Administrador puede limpiar el historial de ventas.', 'warn'); return; }
+      if (!confirm('¿Seguro que deseas vaciar las ventas actuales? Recomendamos exportar respaldo JSON primero.')) return;
       state.sales = [];
       saveState();
       renderAdmin();
@@ -7743,10 +7792,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.5.9)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.7.0)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.5.9';
+      const LOCAL_VER = 'v10.7.0';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
