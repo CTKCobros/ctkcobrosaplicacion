@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.7.2 — ACCESO RÁPIDO (PIN ÚNICO POR USUARIO + HUELLA ANDROID + RESET SUPERVISOR)
+// CTK COBROS v10.7.4 — ACCESO RÁPIDO (PIN ÚNICO POR USUARIO + HUELLA ANDROID + RESET SUPERVISOR)
 // =========================================================================
 (function () {
   // Persistencia doble (localStorage + IndexedDB) para PC y Android
@@ -543,7 +543,7 @@
     const modal = document.getElementById('modal-setup-quick-pin');
     if (!modal || !userObj || !userObj.username) return false;
 
-    // FIX v10.7.2: Si el usuario YA tiene un PIN guardado, NO volver a pedir que lo cree
+    // FIX v10.7.4: Si el usuario YA tiene un PIN guardado, NO volver a pedir que lo cree
     if (!forceCreate) {
       const synced = await syncRememberedForUser(userObj);
       if (synced) {

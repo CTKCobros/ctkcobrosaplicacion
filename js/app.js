@@ -525,7 +525,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.7.2',
+        version: 'v10.7.4',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -3041,7 +3041,7 @@
     });
 
 
-    // v10.7.2: Reactivar Caja de Cobro (solo Supervisor o Administrador)
+    // v10.7.4: Reactivar Caja de Cobro (solo Supervisor o Administrador)
     document.getElementById('btn-reopen-cash-supervisor')?.addEventListener('click', () => {
       const errEl = document.getElementById('reopen-cash-sup-err');
       const passInp = document.getElementById('reopen-cash-sup-pass');
@@ -3096,7 +3096,7 @@
       const valid = entered === expected || (state.users || []).some(u => u.password === entered);
       if (valid) {
         document.getElementById('modal-cierre-auth').classList.replace('flex', 'hidden');
-        // BLOQUEO v10.7.2: cerrar SOLO la caja de cobro hasta que el Supervisor la reactive
+        // BLOQUEO v10.7.4: cerrar SOLO la caja de cobro hasta que el Supervisor la reactive
         state.cashRegisterLocked = true;
         state.cashRegisterClosedAt = new Date().toISOString();
         state.cashRegisterClosedBy = (activeSessionUser && (activeSessionUser.name || activeSessionUser.username)) || (state.profile && state.profile.name) || 'Usuario';
@@ -4395,6 +4395,18 @@
       return false;
     }
 
+
+    function syncRegPhoneHidden() {
+      const pref = String(document.getElementById('reg-phone-prefix')?.value || '0412').replace(/^0/, '');
+      const bodyEl = document.getElementById('reg-phone-body');
+      if (!bodyEl) return;
+      bodyEl.value = String(bodyEl.value || '').replace(/\D/g, '').slice(0, 7);
+      const hiddenPh = document.getElementById('reg-phone');
+      if (hiddenPh) hiddenPh.value = bodyEl.value.length === 7 ? `+58${pref}${bodyEl.value}` : '';
+    }
+    document.getElementById('reg-phone-prefix')?.addEventListener('change', syncRegPhoneHidden);
+    document.getElementById('reg-phone-body')?.addEventListener('input', syncRegPhoneHidden);
+
     function validateRegStep(step) {
       const errEl = document.getElementById('reg-error');
       const showErr = (m) => { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } return false; };
@@ -4410,8 +4422,12 @@
         if (regPassErr) return showErr(regPassErr);
         const em = document.getElementById('reg-email')?.value.trim() || '';
         if (!em || !isAllowedEmailDomain(em)) return showErr('Ingresa un correo válido (@gmail, @icloud, @hotmail, @outlook o @yahoo).');
-        const ph = (document.getElementById('reg-phone')?.value || '').replace(/\D/g, '');
-        if (ph.length < 10) return showErr('Ingresa tu número de WhatsApp con código de país (ej. +584141234567).');
+        const pref = String(document.getElementById('reg-phone-prefix')?.value || '0412').replace(/^0/, '');
+        const body = String(document.getElementById('reg-phone-body')?.value || '').replace(/\D/g, '').slice(0, 7);
+        const fullE164 = body.length === 7 ? `+58${pref}${body}` : '';
+        const hiddenPh = document.getElementById('reg-phone');
+        if (hiddenPh) hiddenPh.value = fullE164;
+        if (body.length !== 7) return showErr('Ingresa los 7 dígitos de tu número de WhatsApp después de la operadora (ej. 1234567).');
         return true;
       }
       if (step === 2) {
@@ -4524,6 +4540,7 @@
         return;
       }
 
+      if (typeof syncRegPhoneHidden === 'function') syncRegPhoneHidden();
       const regPhoneRaw = (document.getElementById('reg-phone')?.value || '').trim();
       const regPhoneDigits = regPhoneRaw.replace(/\D/g, '');
       const waOtpBox = document.getElementById('reg-wa-otp-box');
@@ -4551,7 +4568,7 @@
               hintEl.classList.remove('hidden');
             }
             if (openBtn) {
-              openBtn.href = `https://wa.me/584145884114?text=${encodeURIComponent(`Hola, verifico mi cuenta CTK Cobros (${username}) con el código: ${waCode}`)}`;
+              openBtn.href = `https://wa.me/${regPhoneDigits}?text=${encodeURIComponent(`Tu código de verificación CTK Cobros es: ${waCode}`)}`;
               openBtn.classList.remove('hidden');
             }
           }
@@ -4561,7 +4578,7 @@
             hintEl.classList.remove('hidden');
           }
           if (openBtn) {
-            openBtn.href = `https://wa.me/584145884114?text=${encodeURIComponent(`Hola, verifico mi cuenta CTK Cobros (${username}) con el código: ${waCode}`)}`;
+            openBtn.href = `https://wa.me/${regPhoneDigits}?text=${encodeURIComponent(`Tu código de verificación CTK Cobros es: ${waCode}`)}`;
             openBtn.classList.remove('hidden');
           }
         }
@@ -4969,7 +4986,7 @@
         });
       }
 
-      // 3. Apply Global Design Theme CSS (FIX v10.7.2: NO forzar theme-wink sobre otros temas)
+      // 3. Apply Global Design Theme CSS (FIX v10.7.4: NO forzar theme-wink sobre otros temas)
       document.body.classList.remove('theme-dark', 'theme-telegram-dark', 'theme-wink');
       document.body.style.backgroundColor = '';
       document.body.style.background = '';
@@ -6395,7 +6412,7 @@
     });
 
     async function sendSaleToFiscalApi(sale) {
-      // SEGURIDAD v10.7.2: prioriza el proxy serverless /api/fiscal-proxy (sin exponer tokens en el navegador)
+      // SEGURIDAD v10.7.4: prioriza el proxy serverless /api/fiscal-proxy (sin exponer tokens en el navegador)
       const url = (state.settings.fiscalApiUrl || '').trim();
       if (!url || (!url.startsWith('https://') && !url.startsWith('/api/'))) return;
       const payload = {
@@ -6565,6 +6582,7 @@
         document.getElementById('admin-sec-users-config')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
         document.getElementById('admin-sec-cloud')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
         document.getElementById('admin-sec-emailjs')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
+        document.getElementById('admin-sec-whatsapp')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
         document.getElementById('admin-sec-page')?.classList.toggle('hidden', !showStyles);
         document.getElementById('admin-sec-layout')?.classList.toggle('hidden', !showStyles);
         document.getElementById('admin-sec-themes')?.classList.toggle('hidden', !showStyles);
@@ -6768,10 +6786,10 @@
           }
         }
 
-        // SEGURIDAD v10.7.2: ejecución dinámica de scripts (new Function) desactivada
+        // SEGURIDAD v10.7.4: ejecución dinámica de scripts (new Function) desactivada
         lucide.createIcons();
       } else if (scope === 'js') {
-        console.warn('CTK Security v10.7.2: ejecución dinámica de JS desactivada.');
+        console.warn('CTK Security v10.7.4: ejecución dinámica de JS desactivada.');
       }
     }
 
@@ -6791,7 +6809,7 @@
         errors.push('Para reemplazo completo se requieren etiquetas <html> o <body>.');
       }
       if (scope === 'js' || scope === 'full' || /<script/i.test(codeText)) {
-        errors.push('Por seguridad, la importación de archivos JS o HTML con scripts está desactivada en v10.7.2. Usa solo Excel (.xlsx, .xls, .csv) o imágenes válidas.');
+        errors.push('Por seguridad, la importación de archivos JS o HTML con scripts está desactivada en v10.7.4. Usa solo Excel (.xlsx, .xls, .csv) o imágenes válidas.');
       }
       return errors;
     }
@@ -6899,7 +6917,7 @@
         ? stagedImportCode.replace('</body>', rollbackBanner + '</body>')
         : stagedImportCode + rollbackBanner;
 
-      showToast('Por seguridad, el reemplazo HTML con document.write está desactivado en v10.7.2.', 'warn');
+      showToast('Por seguridad, el reemplazo HTML con document.write está desactivado en v10.7.4.', 'warn');
     }
     document.getElementById('btn-apply-imported-code').addEventListener('click', applyStagedImportedCode);
     document.getElementById('btn-apply-imported-top').addEventListener('click', applyStagedImportedCode);
@@ -7957,10 +7975,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.7.2)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.7.4)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.7.2';
+      const LOCAL_VER = 'v10.7.4';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
