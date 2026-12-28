@@ -426,6 +426,9 @@
         activeSeller: String(state.activeSeller || ''),
         cuadreDeclared: cloneWorkspaceData(state.cuadreDeclared || {}, {}),
         cashConfig: cloneWorkspaceData(state.cashConfig || null, null),
+        cashRegisterLocked: Boolean(state.cashRegisterLocked),
+        cashRegisterClosedAt: state.cashRegisterClosedAt || null,
+        cashRegisterClosedBy: state.cashRegisterClosedBy || null,
         paymentMethods: cloneWorkspaceData(state.paymentMethods || [], []),
         supervisor: cloneWorkspaceData((state.userWorkspaces[owner] && state.userWorkspaces[owner].supervisor) || prev.supervisor || null, null),
         vendors: cloneWorkspaceData(Array.isArray(prev.vendors) ? prev.vendors : [], [])
@@ -487,6 +490,9 @@
       state.activeSeller = ws.activeSeller || state.sellers[0] || 'Vendedor General';
       state.cuadreDeclared = cloneWorkspaceData(ws.cuadreDeclared || {}, {});
       state.cashConfig = cloneWorkspaceData(ws.cashConfig || null, null);
+      state.cashRegisterLocked = Boolean(ws.cashRegisterLocked);
+      state.cashRegisterClosedAt = ws.cashRegisterClosedAt || null;
+      state.cashRegisterClosedBy = ws.cashRegisterClosedBy || null;
       state.paymentMethods = cloneWorkspaceData(Array.isArray(ws.paymentMethods) && ws.paymentMethods.length ? ws.paymentMethods : DEFAULT_STATE.paymentMethods, []);
       try { if (typeof selectedCartIndex !== 'undefined') selectedCartIndex = 0; } catch (_) {}
       try { if (typeof invCategory !== 'undefined') invCategory = 'Todas'; } catch (_) {}
@@ -4586,7 +4592,7 @@
             if (openBtn) openBtn.classList.add('hidden');
           } else {
             if (hintEl) {
-              hintEl.textContent = `Código de verificación listo: ${waCode}. (Para envío automático por Meta, configura WHATSAPP_ACCESS_TOKEN y WHATSAPP_PHONE_NUMBER_ID en Vercel.)`;
+              hintEl.textContent = `Código de verificación listo: ${waCode}. (Aviso de WhatsApp: ${j && j.error ? j.error : 'verifica la configuración de Meta/Vercel.'})`;
               hintEl.classList.remove('hidden');
             }
             if (openBtn) {
@@ -8262,36 +8268,97 @@ window.ctkLogAudit = ctkLogAudit;
 
 function renderAdminControlPanel() {
   const kpiEl = document.getElementById('adm-control-kpis');
-  const intEl = document.getElementById('adm-control-integrations');
+  const openListEl = document.getElementById('adm-cash-open-list');
+  const closedListEl = document.getElementById('adm-cash-closed-list');
+  const openCntEl = document.getElementById('adm-cash-open-count');
+  const closedCntEl = document.getElementById('adm-cash-closed-count');
+  const summaryBadgesEl = document.getElementById('adm-cash-summary-badges');
   const audEl = document.getElementById('adm-control-audit-list');
-  if (!kpiEl || !intEl || !audEl) return;
+  if (!kpiEl || !audEl) return;
 
   const users = Array.isArray(state.users) ? state.users : [];
   const prods = Array.isArray(state.products) ? state.products : [];
   const sales = Array.isArray(state.sales) ? state.sales : [];
   const totalSalesUsd = sales.reduce((acc, s) => acc + Number(s.totalUsd || s.total || 0), 0);
-  const cashLocked = Boolean(state.cashRegisterLocked);
+  const wsMap = (state.userWorkspaces && typeof state.userWorkspaces === 'object') ? state.userWorkspaces : {};
+  const activeOwnerKey = String(state.activeWorkspaceOwner || '').trim().toLowerCase();
+
+  // Build unified list of every registered/synced user
+  const seenKeys = new Set();
+  const userRows = [];
+  const pushUser = (keyRaw, userObj) => {
+    const key = String(keyRaw || '').trim().toLowerCase();
+    if (!key || seenKeys.has(key)) return;
+    seenKeys.add(key);
+    const ws = wsMap[key] || {};
+    const isActive = (key === activeOwnerKey);
+    const locked = isActive ? Boolean(state.cashRegisterLocked) : Boolean(ws.cashRegisterLocked);
+    const closedAt = isActive ? (state.cashRegisterClosedAt || ws.cashRegisterClosedAt || null) : (ws.cashRegisterClosedAt || null);
+    const closedBy = isActive ? (state.cashRegisterClosedBy || ws.cashRegisterClosedBy || '') : (ws.cashRegisterClosedBy || '');
+    const displayName = (userObj && (userObj.name || userObj.fullName)) || (ws.profile && ws.profile.name) || key;
+    const bizName = (userObj && (userObj.business || userObj.storeName || userObj.company)) || (ws.profile && ws.profile.business) || (ws.settings && ws.settings.storeName) || '';
+    const role = (userObj && userObj.role) || (key === 'ctkcobros' ? 'Administrador' : 'Usuario');
+    const wsSalesCount = isActive ? sales.length : (Array.isArray(ws.sales) ? ws.sales.length : 0);
+    userRows.push({ key, displayName, bizName, role, locked, closedAt, closedBy, wsSalesCount, isActive });
+  };
+
+  users.forEach(u => {
+    const uname = (u && (u.username || u.email || u.name)) || '';
+    pushUser(uname, u);
+  });
+  Object.keys(wsMap).forEach(k => pushUser(k, null));
+
+  const openUsers = userRows.filter(u => !u.locked);
+  const closedUsers = userRows.filter(u => u.locked);
 
   kpiEl.innerHTML = `
-    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] text-slate-500 font-semibold">Usuarios</p><p class="text-lg font-extrabold text-slate-800">${users.length}</p></div>
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] text-slate-500 font-semibold">Usuarios en Base de Datos</p><p class="text-lg font-extrabold text-slate-800">${userRows.length}</p></div>
     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] text-slate-500 font-semibold">Productos</p><p class="text-lg font-extrabold text-slate-800">${prods.length}</p></div>
     <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><p class="text-[10px] text-blue-600 font-semibold">Ventas (${sales.length})</p><p class="text-lg font-extrabold text-blue-900">$${totalSalesUsd.toFixed(2)}</p></div>
-    <div class="p-3 rounded-xl ${cashLocked ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'} border"><p class="text-[10px] font-semibold ${cashLocked ? 'text-rose-600' : 'text-emerald-700'}">Estado de Caja</p><p class="text-sm font-extrabold ${cashLocked ? 'text-rose-800' : 'text-emerald-800'}">${cashLocked ? '🔒 Cerrada' : '🟢 Abierta'}</p></div>
+    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><p class="text-[10px] text-emerald-700 font-semibold">Resumen de Cajas</p><p class="text-sm font-extrabold text-slate-800">🟢 ${openUsers.length} · 🔒 ${closedUsers.length}</p></div>
   `;
 
-  const hasSupa = Boolean(state.cloudConfig && state.cloudConfig.url);
-  const hasEmail = Boolean(state.settings && state.settings.emailJs && state.settings.emailJs.serviceId);
-  let waPid = '1478359248700946';
-  try {
-    const wc = JSON.parse(localStorage.getItem('ctk_whatsapp_cfg_v1') || '{}');
-    if (wc.phoneNumberId) waPid = wc.phoneNumberId;
-  } catch (_) {}
+  if (openCntEl) openCntEl.textContent = String(openUsers.length);
+  if (closedCntEl) closedCntEl.textContent = String(closedUsers.length);
+  if (summaryBadgesEl) {
+    summaryBadgesEl.innerHTML = `
+      <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Abiertas: ${openUsers.length}</span>
+      <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">Cerradas: ${closedUsers.length}</span>
+    `;
+  }
 
-  intEl.innerHTML = `
-    <div class="p-3 rounded-xl border ${hasSupa ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}"><p class="font-bold text-slate-800">Supabase (Nube)</p><p class="text-[11px] ${hasSupa ? 'text-emerald-700' : 'text-amber-700'}">${hasSupa ? 'Configurado y activo' : 'Pendiente por conectar'}</p></div>
-    <div class="p-3 rounded-xl border ${hasEmail ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}"><p class="font-bold text-slate-800">EmailJS (Correo OTP)</p><p class="text-[11px] ${hasEmail ? 'text-emerald-700' : 'text-amber-700'}">${hasEmail ? 'Configurado' : 'Usando valores por defecto'}</p></div>
-    <div class="p-3 rounded-xl border bg-emerald-50 border-emerald-200"><p class="font-bold text-slate-800">WhatsApp API (Meta)</p><p class="text-[11px] text-emerald-700 font-mono">ID: ${waPid}</p></div>
-  `;
+  const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const renderUserRow = (u) => {
+    const dt = u.closedAt ? new Date(u.closedAt).toLocaleString('es-VE') : '';
+    const sub = [
+      `@${esc(u.key)}`,
+      u.bizName ? esc(u.bizName) : '',
+      u.role ? esc(u.role) : '',
+      u.isActive ? 'En este equipo' : ''
+    ].filter(Boolean).join(' · ');
+    const meta = u.locked
+      ? `<p class="text-[10px] text-rose-600 mt-0.5">${dt ? 'Cerrada: ' + esc(dt) : 'Caja cerrada'}${u.closedBy ? ' por ' + esc(u.closedBy) : ''}</p>`
+      : `<p class="text-[10px] text-emerald-700 mt-0.5">Ventas registradas: ${u.wsSalesCount}</p>`;
+    return `<div class="py-2 flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <p class="font-bold text-slate-800 truncate">${esc(u.displayName)}</p>
+        <p class="text-[10px] text-slate-500 truncate">${sub}</p>
+        ${meta}
+      </div>
+      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${u.locked ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${u.locked ? 'Cerrada' : 'Abierta'}</span>
+    </div>`;
+  };
+
+  if (openListEl) {
+    openListEl.innerHTML = openUsers.length
+      ? openUsers.map(renderUserRow).join('')
+      : '<p class="text-slate-400 py-3 text-center">No hay usuarios con caja abierta en este momento.</p>';
+  }
+  if (closedListEl) {
+    closedListEl.innerHTML = closedUsers.length
+      ? closedUsers.map(renderUserRow).join('')
+      : '<p class="text-slate-400 py-3 text-center">No hay usuarios con caja cerrada registrados.</p>';
+  }
 
   const logs = Array.isArray(state.auditLog) ? state.auditLog : [];
   if (logs.length === 0) {
@@ -8299,7 +8366,7 @@ function renderAdminControlPanel() {
   } else {
     audEl.innerHTML = logs.slice(0, 30).map(l => {
       const dt = l.ts ? new Date(l.ts).toLocaleString('es-VE') : '';
-      return `<div class="py-1.5 flex items-start justify-between gap-2"><div><span class="font-bold text-slate-800">${l.action}</span> <span class="text-slate-500">— ${l.detail || ''}</span></div><span class="text-[10px] text-slate-400 shrink-0">${l.user} · ${dt}</span></div>`;
+      return `<div class="py-1.5 flex items-start justify-between gap-2"><div><span class="font-bold text-slate-800">${esc(l.action)}</span> <span class="text-slate-500">— ${esc(l.detail || '')}</span></div><span class="text-[10px] text-slate-400 shrink-0">${esc(l.user)} · ${esc(dt)}</span></div>`;
     }).join('');
   }
 }
