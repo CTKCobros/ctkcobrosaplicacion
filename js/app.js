@@ -4468,12 +4468,6 @@
         if (regPassErr) return showErr(regPassErr);
         const em = document.getElementById('reg-email')?.value.trim() || '';
         if (!em || !isAllowedEmailDomain(em)) return showErr('Ingresa un correo válido (@gmail, @icloud, @hotmail, @outlook o @yahoo).');
-        const pref = String(document.getElementById('reg-phone-prefix')?.value || '0412').replace(/^0/, '');
-        const body = String(document.getElementById('reg-phone-body')?.value || '').replace(/\D/g, '').slice(0, 7);
-        const fullE164 = body.length === 7 ? `+58${pref}${body}` : '';
-        const hiddenPh = document.getElementById('reg-phone');
-        if (hiddenPh) hiddenPh.value = fullE164;
-        if (body.length !== 7) return showErr('Ingresa los 7 dígitos de tu número de WhatsApp después de la operadora (ej. 1234567).');
         return true;
       }
       if (step === 2) {
