@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.8.4 ===
+=== VERSION ACTUAL: v10.8.5 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -1007,3 +1007,8 @@ Archivos a reemplazar en GitHub para v10.1.0:
 1. Eliminada la verificación por código OTP de WhatsApp en el registro y en el Panel Admin.
 2. El registro ahora verifica únicamente por correo electrónico (EmailJS / Gmail) y guarda el número de WhatsApp del usuario solo como dato de contacto.
 3. Eliminado el endpoint api/whatsapp-otp.js (los botones de Ayuda / Soporte por WhatsApp oficial +58 414-588-4114 siguen activos).
+
+
+=== NOVEDADES v10.8.5 ===
+1. Eliminado también el campo "Número de WhatsApp" del Paso 1 del registro.
+2. El registro ahora es completamente limpio: solo datos de cuenta y verificación por correo electrónico (Gmail / EmailJS).
