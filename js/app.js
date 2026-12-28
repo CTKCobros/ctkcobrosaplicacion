@@ -3715,7 +3715,29 @@
     document.getElementById('btn-back-login-1').addEventListener('click', () => showAuthView('login'));
     document.getElementById('btn-back-login-2').addEventListener('click', () => showAuthView('login'));
     document.getElementById('btn-back-login-3').addEventListener('click', () => showAuthView('login'));
-    document.getElementById('btn-go-admin-login').addEventListener('click', () => showAuthView('admin-login'));
+    document.getElementById('btn-go-admin-login')?.addEventListener('click', () => showAuthView('admin-login'));
+
+    // v10.7.6: Enlace privado de Administrador (/admin o ?modo=admin) — oculto en el inicio público
+    (function checkPrivateAdminRoute() {
+      try {
+        const path = (window.location.pathname || '').toLowerCase();
+        const search = (window.location.search || '').toLowerCase();
+        const hash = (window.location.hash || '').toLowerCase();
+        const isAdminLink = path === '/admin' || path === '/admin/' || path === '/admin.html'
+          || search.includes('modo=admin') || search.includes('admin=1') || hash === '#admin';
+        if (isAdminLink) {
+          setTimeout(() => {
+            const authModal = document.getElementById('auth-screen') || document.getElementById('login-screen');
+            const isAuthVisible = !activeSessionUser;
+            if (isAuthVisible) {
+              showAuthView('admin-login');
+              const uInput = document.getElementById('login-admin-user');
+              if (uInput) uInput.focus();
+            }
+          }, 80);
+        }
+      } catch (_) {}
+    })();
     document.getElementById('btn-back-login-4').addEventListener('click', () => showAuthView('login'));
     document.getElementById('btn-go-admin-pass').addEventListener('click', () => showAuthView('admin-pass'));
     document.getElementById('btn-back-admin-login').addEventListener('click', () => showAuthView('admin-login'));
@@ -4911,7 +4933,13 @@
       { id: 'telegram-dark', name: 'Telegram Noche',     desc: 'Modo nocturno oficial azul pizarra estilo Telegram' },
       { id: 'pastel',        name: 'Pastel Suave',       desc: 'Fondo crema lavanda con tarjetas amigables' },
       { id: 'neobrutal',     name: 'Contraste Fuerte',   desc: 'Bordes marcados y apariencia moderna de alto contraste' },
-      { id: 'nord',          name: 'Nórdico Frío',       desc: 'Paleta ártica serena con tonos gris azulado' }
+      { id: 'nord',          name: 'Nórdico Frío',       desc: 'Paleta ártica serena con tonos gris azulado' },
+      { id: 'cyber-slate',   name: 'Grafito Eléctrico',  desc: 'Pizarra moderna oscura con acentos cian eléctrico' },
+      { id: 'crimson-gold',  name: 'Borgoña y Oro',      desc: 'Rojo vino elegante con detalles dorados' },
+      { id: 'mint-pro',      name: 'Menta Corporativa',  desc: 'Verde menta fresco y profesional de alto contraste' },
+      { id: 'royal-purple',  name: 'Púrpura Imperial',   desc: 'Violeta profundo con tarjetas lavanda limpias' },
+      { id: 'coffee-warm',   name: 'Café Espresso',      desc: 'Tonos café y caramelo cálidos tipo boutique' },
+      { id: 'sunset-coral',  name: 'Atardecer Coral',    desc: 'Naranja coral vibrante con fondo crema suave' }
     ];
 
     const BAR_STYLES = [
@@ -5091,23 +5119,85 @@
         `;
       } else if (design === 'nord') {
         designCss = `
-          body { background-color: #eceff4 !important; color: #2e3440 !important; }
-          #main-header { background-color: #2e3440 !important; color: #eceff4 !important; }
+          html, body { background: #eceff4 !important; color: #2e3440 !important; }
+          #main-header { background: #2e3440 !important; color: #eceff4 !important; border-bottom: 1px solid #3b4252 !important; }
           main .bg-white { background-color: #f8fafc !important; border-color: #d8dee9 !important; }
           main .bg-slate-50 { background-color: #e5e9f0 !important; border-color: #d8dee9 !important; }
-          main .bg-blue-600 { background-color: #5e81ac !important; }
-          main .bg-blue-600:hover { background-color: #4c6f9b !important; }
+          main .bg-blue-600, .bg-blue-600, .bg-indigo-600 { background-color: #5e81ac !important; color: #ffffff !important; }
+          main .bg-blue-600:hover, .bg-blue-600:hover { background-color: #4c6f9b !important; }
+          main .text-blue-600, main .text-indigo-600 { color: #5e81ac !important; }
+        `;
+      } else if (design === 'cyber-slate') {
+        designCss = `
+          html, body { background: linear-gradient(135deg, #0b1120 0%, #0f172a 100%) !important; color: #e2e8f0 !important; }
+          #main-header { background: linear-gradient(90deg, #020617 0%, #0f172a 100%) !important; color: #38bdf8 !important; border-bottom: 1px solid #1e293b !important; }
+          main .bg-white { background-color: #1e293b !important; color: #f1f5f9 !important; border-color: #334155 !important; }
+          main .bg-slate-50, main .bg-slate-100 { background-color: #0f172a !important; color: #e2e8f0 !important; border-color: #334155 !important; }
+          main .text-slate-800, main .text-slate-900, main .text-slate-700 { color: #f1f5f9 !important; }
+          main .text-slate-500, main .text-slate-600 { color: #94a3b8 !important; }
+          main .bg-blue-600, .bg-blue-600, .bg-indigo-600 { background-color: #0284c7 !important; color: #ffffff !important; }
+          main .text-blue-600, main .text-indigo-600 { color: #38bdf8 !important; }
+          main input, main select, main textarea { background-color: #0f172a !important; color: #f8fafc !important; border-color: #334155 !important; }
+        `;
+      } else if (design === 'crimson-gold') {
+        designCss = `
+          html, body { background: linear-gradient(135deg, #fef2f2 0%, #fffbeb 100%) !important; color: #450a0a !important; }
+          #main-header { background: linear-gradient(90deg, #450a0a 0%, #7f1d1d 100%) !important; color: #fef3c7 !important; border-bottom: 2px solid #d97706 !important; }
+          main .bg-white { background-color: #ffffff !important; border-color: #fecaca !important; }
+          main .bg-blue-600, .bg-blue-600, .bg-indigo-600 { background-color: #991b1b !important; color: #ffffff !important; }
+          main .bg-blue-600:hover, .bg-blue-600:hover { background-color: #7f1d1d !important; }
+          main .text-blue-600, main .text-indigo-600 { color: #b45309 !important; }
+          main .border-blue-200, main .border-blue-500 { border-color: #fcd34d !important; }
+        `;
+      } else if (design === 'mint-pro') {
+        designCss = `
+          html, body { background: linear-gradient(135deg, #f0fdfa 0%, #dcfce7 100%) !important; color: #064e3b !important; }
+          #main-header { background: linear-gradient(90deg, #065f46 0%, #10b981 100%) !important; color: #ffffff !important; border-bottom: 1px solid #047857 !important; }
+          main .bg-white { background-color: #ffffff !important; border-color: #99f6e4 !important; }
+          main .bg-blue-600, .bg-blue-600, .bg-indigo-600 { background-color: #10b981 !important; color: #ffffff !important; }
+          main .bg-blue-600:hover, .bg-blue-600:hover { background-color: #059669 !important; }
+          main .text-blue-600, main .text-indigo-600 { color: #047857 !important; }
+          main .bg-blue-50, main .bg-indigo-50 { background-color: #ecfdf5 !important; }
+        `;
+      } else if (design === 'royal-purple') {
+        designCss = `
+          html, body { background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%) !important; color: #3b0764 !important; }
+          #main-header { background: linear-gradient(90deg, #3b0764 0%, #7e22ce 100%) !important; color: #ffffff !important; border-bottom: 1px solid #6b21a8 !important; }
+          main .bg-white { background-color: #ffffff !important; border-color: #e9d5ff !important; }
+          main .bg-blue-600, .bg-blue-600, .bg-indigo-600 { background-color: #9333ea !important; color: #ffffff !important; }
+          main .bg-blue-600:hover, .bg-blue-600:hover { background-color: #7e22ce !important; }
+          main .text-blue-600, main .text-indigo-600 { color: #7e22ce !important; }
+          main .bg-blue-50, main .bg-indigo-50 { background-color: #faf5ff !important; }
+        `;
+      } else if (design === 'coffee-warm') {
+        designCss = `
+          html, body { background: linear-gradient(135deg, #fafaf9 0%, #f5f0eb 100%) !important; color: #292524 !important; }
+          #main-header { background: linear-gradient(90deg, #292524 0%, #57534e 100%) !important; color: #fef3c7 !important; border-bottom: 2px solid #b45309 !important; }
+          main .bg-white { background-color: #ffffff !important; border-color: #e7e5e4 !important; }
+          main .bg-blue-600, .bg-blue-600, .bg-indigo-600 { background-color: #b45309 !important; color: #ffffff !important; }
+          main .bg-blue-600:hover, .bg-blue-600:hover { background-color: #92400e !important; }
+          main .text-blue-600, main .text-indigo-600 { color: #92400e !important; }
+          main .bg-blue-50, main .bg-indigo-50 { background-color: #fffbeb !important; }
+        `;
+      } else if (design === 'sunset-coral') {
+        designCss = `
+          html, body { background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%) !important; color: #431407 !important; }
+          #main-header { background: linear-gradient(90deg, #7c2d12 0%, #ea580c 100%) !important; color: #ffffff !important; border-bottom: 1px solid #c2410c !important; }
+          main .bg-white { background-color: #ffffff !important; border-color: #fed7aa !important; }
+          main .bg-blue-600, .bg-blue-600, .bg-indigo-600 { background-color: #f97316 !important; color: #ffffff !important; }
+          main .bg-blue-600:hover, .bg-blue-600:hover { background-color: #ea580c !important; }
+          main .text-blue-600, main .text-indigo-600 { color: #c2410c !important; }
+          main .bg-blue-50, main .bg-indigo-50 { background-color: #fff7ed !important; }
         `;
       }
+      // v10.7.7 FIX: dynamic-design-style SIEMPRE va al final de <head> para que los colores exactos del tema NO sean pisados por dynamic-theme-style
       let dsEl = document.getElementById('dynamic-design-style');
       if (!dsEl) {
         dsEl = document.createElement('style');
         dsEl.id = 'dynamic-design-style';
-        document.head.appendChild(dsEl);
       }
       dsEl.textContent = designCss;
-      const thEl = document.getElementById('dynamic-theme-style');
-      if (thEl && thEl.parentNode === document.head) document.head.appendChild(thEl);
+      document.head.appendChild(dsEl);
     }
 
     function applyPageVisuals() {
@@ -5498,10 +5588,7 @@
             <span>Entrar como Supervisor</span>
           </button>
           `}
-          <button id="drawer-open-admin" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isLight ? 'text-amber-700 hover:bg-amber-50' : 'text-amber-300 hover:bg-amber-500/15 hover:text-amber-200'}">
-            <i data-lucide="shield-check" class="w-4 h-4 text-amber-500"></i>
-            <span>Administrar (Soporte)</span>
-          </button>
+          <!-- v10.7.7: Acceso Administrador oculto — solo vía enlace privado /admin -->
           <a id="drawer-whatsapp-link" href="https://wa.me/584145884114" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isLight ? 'text-emerald-700 hover:bg-emerald-50' : 'text-emerald-300 hover:bg-emerald-500/15 hover:text-emerald-200'}">
             <svg class="w-4 h-4 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.3-1.65a11.88 11.88 0 0 0 5.76 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
             <span>WhatsApp</span>
@@ -5528,7 +5615,7 @@
             ${renderIconHtml(item, 'w-3.5 h-3.5')}
             <span>${item.label}</span>
           </button>
-        `).join('') + `<button class="alt-admin-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 whitespace-nowrap">Admin</button>`;
+        `).join('');
       } else if (style === 'bottom-dock') {
         dockNav.classList.remove('hidden');
         mainEl.classList.add('pb-20');
@@ -5537,7 +5624,7 @@
             ${renderIconHtml(item, 'w-4 h-4')}
             <span class="max-w-[60px] truncate">${item.label.split(' ')[0]}</span>
           </button>
-        `).join('') + `<button class="alt-admin-btn px-2.5 py-1.5 rounded-xl text-[10px] font-bold text-amber-300 flex flex-col items-center gap-0.5"><i data-lucide="shield-check" class="w-4 h-4"></i><span>Admin</span></button>`;
+        `).join('');
       } else if (style === 'ios-glass') {
         dockNav.classList.remove('hidden');
         dockNav.className = 'fixed bottom-3 left-1/2 -translate-x-1/2 max-w-[96vw] bg-white/80 backdrop-blur-xl text-slate-800 px-3 py-2 rounded-3xl shadow-xl border border-white/60 z-30 flex items-center gap-2 overflow-x-auto';
@@ -5547,7 +5634,7 @@
             ${renderIconHtml(item, 'w-4 h-4')}
             <span class="max-w-[64px] truncate">${item.label.split(' ')[0]}</span>
           </button>
-        `).join('') + `<button class="alt-admin-btn px-3 py-1.5 rounded-2xl text-[10px] font-bold text-amber-700 bg-amber-100/80 flex flex-col items-center gap-0.5"><i data-lucide="shield-check" class="w-4 h-4"></i><span>Admin</span></button>`;
+        `).join('');
       } else if (style === 'win11-fluent') {
         dockNav.classList.remove('hidden');
         dockNav.className = 'fixed bottom-0 left-0 right-0 bg-slate-100/90 backdrop-blur-lg text-slate-800 px-4 py-1.5 border-t border-slate-300 shadow-lg z-30 flex items-center justify-center gap-1.5 overflow-x-auto';
@@ -5557,7 +5644,7 @@
             ${renderIconHtml(item, 'w-4 h-4')}
             <span class="hidden sm:inline">${item.label.split(' ')[0]}</span>
           </button>
-        `).join('') + `<button class="alt-admin-btn px-3 py-2 rounded-lg text-xs font-bold text-amber-700 hover:bg-white/70 flex items-center gap-1"><i data-lucide="shield-check" class="w-4 h-4"></i><span class="hidden sm:inline">Admin</span></button>`;
+        `).join('');
       } else if (style === 'compact-rail') {
         railNav.classList.remove('hidden');
         mainEl.classList.add('pl-20');
@@ -5565,7 +5652,7 @@
           <button data-menu-id="${item.id}" title="${item.label}" class="alt-menu-item w-11 h-11 rounded-xl flex items-center justify-center transition ${activeTab === item.id ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}">
             ${renderIconHtml(item, 'w-5 h-5')}
           </button>
-        `).join('') + `<button title="Administrar" class="alt-admin-btn w-11 h-11 rounded-xl flex items-center justify-center text-amber-400 hover:bg-slate-800 mt-auto"><i data-lucide="shield-check" class="w-5 h-5"></i></button>`;
+        `).join('');
       }
 
       document.querySelectorAll('.drawer-menu-item, .alt-menu-item').forEach(btn => {
@@ -5574,7 +5661,7 @@
       document.getElementById('drawer-open-supervisor')?.addEventListener('click', triggerSupervisorGate);
       document.getElementById('drawer-close-supervisor')?.addEventListener('click', () => { closeDrawer(); closeSupervisorSession(); });
       if (typeof updateSupervisorBannerUI === 'function') updateSupervisorBannerUI();
-      document.getElementById('drawer-open-admin').addEventListener('click', triggerAdminGate);
+      document.getElementById('drawer-open-admin')?.addEventListener('click', triggerAdminGate);
       document.querySelectorAll('.alt-admin-btn').forEach(btn => btn.addEventListener('click', triggerAdminGate));
 
       lucide.createIcons();
@@ -6141,12 +6228,30 @@
 
       // Render Design Themes, Bar Styles, POS Layout & Blocks
       const curDesign = (state.uiConfig && state.uiConfig.designTheme) || 'modern';
-      document.getElementById('admin-design-themes').innerHTML = DESIGN_THEMES.map(dt => `
+      const DT_SWATCH = {
+        'wink': ['#0f172a','#2563eb','#f8fafc'], 'modern': ['#172554','#2563eb','#f1f5f9'],
+        'dark': ['#000000','#3b82f6','#1e293b'], 'ios': ['#334155','#007aff','#f2f2f7'],
+        'windows': ['#1e293b','#2563eb','#f3f6fb'], 'corporate': ['#0f172a','#334155','#e2e8f0'],
+        'minimal': ['#1e293b','#475569','#ffffff'], 'emerald': ['#064e3b','#059669','#ecfdf5'],
+        'amber': ['#78350f','#d97706','#fffbeb'], 'rose': ['#881337','#e11d48','#fff1f2'],
+        'ocean': ['#0c4a6e','#0284c7','#eff6ff'], 'telegram': ['#229ed9','#2aabee','#e8f4fc'],
+        'telegram-dark': ['#0e1621','#5288c1','#17212b'], 'pastel': ['#7e22ce','#a855f7','#fdf4ff'],
+        'neobrutal': ['#0f172a','#facc15','#fefce8'], 'nord': ['#2e3440','#5e81ac','#eceff4'],
+        'cyber-slate': ['#020617','#38bdf8','#1e293b'], 'crimson-gold': ['#450a0a','#d97706','#fef2f2'],
+        'mint-pro': ['#065f46','#10b981','#f0fdfa'], 'royal-purple': ['#3b0764','#9333ea','#faf5ff'],
+        'coffee-warm': ['#292524','#b45309','#fafaf9'], 'sunset-coral': ['#7c2d12','#f97316','#fff7ed']
+      };
+      document.getElementById('admin-design-themes').innerHTML = DESIGN_THEMES.map(dt => {
+        const sw = DT_SWATCH[dt.id] || ['#0f172a','#2563eb','#f8fafc'];
+        return `
         <button data-design-theme="${dt.id}" type="button" class="btn-design-theme text-left p-2.5 rounded-xl border text-xs transition ${curDesign === dt.id ? 'border-blue-600 bg-blue-50 ring-2 ring-blue-200' : 'border-slate-200 bg-white hover:bg-slate-50'}">
-          <p class="font-bold text-slate-800">${dt.name}</p>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <p class="font-bold text-slate-800">${dt.name}</p>
+            <span class="flex items-center gap-0.5 shrink-0">${sw.map(c => `<span class="w-3 h-3 rounded-full border border-black/10" style="background:${c}"></span>`).join('')}</span>
+          </div>
           <p class="text-[10px] text-slate-500">${dt.desc}</p>
-        </button>
-      `).join('');
+        </button>`;
+      }).join('');
       document.querySelectorAll('.btn-design-theme').forEach(btn => {
         btn.addEventListener('click', () => {
           state.uiConfig.designTheme = btn.dataset.designTheme;
@@ -6580,6 +6685,7 @@
         document.getElementById('admin-sec-licenses')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
         document.getElementById('admin-sec-biz')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
         document.getElementById('admin-sec-users-config')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
+        document.getElementById('admin-sec-control')?.classList.toggle('hidden', !showAll && sec !== 'control');
         document.getElementById('admin-sec-cloud')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
         document.getElementById('admin-sec-emailjs')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
         document.getElementById('admin-sec-whatsapp')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
@@ -8131,3 +8237,104 @@
         });
       }
     })();
+
+// =========================================================================
+// v10.7.7 — CONTROL GENERAL, AUDITORÍA Y RESPALDO EN ADMINISTRADOR
+// =========================================================================
+function ctkLogAudit(action, detail) {
+  try {
+    if (!Array.isArray(state.auditLog)) state.auditLog = [];
+    const who = (typeof activeSessionUser !== 'undefined' && activeSessionUser && activeSessionUser.username) || 'Sistema';
+    state.auditLog.unshift({
+      ts: new Date().toISOString(),
+      user: who,
+      action: String(action || 'Evento'),
+      detail: String(detail || '')
+    });
+    if (state.auditLog.length > 80) state.auditLog.length = 80;
+  } catch (_) {}
+}
+window.ctkLogAudit = ctkLogAudit;
+
+function renderAdminControlPanel() {
+  const kpiEl = document.getElementById('adm-control-kpis');
+  const intEl = document.getElementById('adm-control-integrations');
+  const audEl = document.getElementById('adm-control-audit-list');
+  if (!kpiEl || !intEl || !audEl) return;
+
+  const users = Array.isArray(state.users) ? state.users : [];
+  const prods = Array.isArray(state.products) ? state.products : [];
+  const sales = Array.isArray(state.sales) ? state.sales : [];
+  const totalSalesUsd = sales.reduce((acc, s) => acc + Number(s.totalUsd || s.total || 0), 0);
+  const cashLocked = Boolean(state.cashRegisterLocked);
+
+  kpiEl.innerHTML = `
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] text-slate-500 font-semibold">Usuarios</p><p class="text-lg font-extrabold text-slate-800">${users.length}</p></div>
+    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] text-slate-500 font-semibold">Productos</p><p class="text-lg font-extrabold text-slate-800">${prods.length}</p></div>
+    <div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><p class="text-[10px] text-blue-600 font-semibold">Ventas (${sales.length})</p><p class="text-lg font-extrabold text-blue-900">$${totalSalesUsd.toFixed(2)}</p></div>
+    <div class="p-3 rounded-xl ${cashLocked ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'} border"><p class="text-[10px] font-semibold ${cashLocked ? 'text-rose-600' : 'text-emerald-700'}">Estado de Caja</p><p class="text-sm font-extrabold ${cashLocked ? 'text-rose-800' : 'text-emerald-800'}">${cashLocked ? '🔒 Cerrada' : '🟢 Abierta'}</p></div>
+  `;
+
+  const hasSupa = Boolean(state.cloudConfig && state.cloudConfig.url);
+  const hasEmail = Boolean(state.settings && state.settings.emailJs && state.settings.emailJs.serviceId);
+  let waPid = '1478359248700946';
+  try {
+    const wc = JSON.parse(localStorage.getItem('ctk_whatsapp_cfg_v1') || '{}');
+    if (wc.phoneNumberId) waPid = wc.phoneNumberId;
+  } catch (_) {}
+
+  intEl.innerHTML = `
+    <div class="p-3 rounded-xl border ${hasSupa ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}"><p class="font-bold text-slate-800">Supabase (Nube)</p><p class="text-[11px] ${hasSupa ? 'text-emerald-700' : 'text-amber-700'}">${hasSupa ? 'Configurado y activo' : 'Pendiente por conectar'}</p></div>
+    <div class="p-3 rounded-xl border ${hasEmail ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}"><p class="font-bold text-slate-800">EmailJS (Correo OTP)</p><p class="text-[11px] ${hasEmail ? 'text-emerald-700' : 'text-amber-700'}">${hasEmail ? 'Configurado' : 'Usando valores por defecto'}</p></div>
+    <div class="p-3 rounded-xl border bg-emerald-50 border-emerald-200"><p class="font-bold text-slate-800">WhatsApp API (Meta)</p><p class="text-[11px] text-emerald-700 font-mono">ID: ${waPid}</p></div>
+  `;
+
+  const logs = Array.isArray(state.auditLog) ? state.auditLog : [];
+  if (logs.length === 0) {
+    audEl.innerHTML = '<p class="text-slate-400 py-3 text-center">Sin eventos registrados aún. Los cambios administrativos y cierres aparecerán aquí.</p>';
+  } else {
+    audEl.innerHTML = logs.slice(0, 30).map(l => {
+      const dt = l.ts ? new Date(l.ts).toLocaleString('es-VE') : '';
+      return `<div class="py-1.5 flex items-start justify-between gap-2"><div><span class="font-bold text-slate-800">${l.action}</span> <span class="text-slate-500">— ${l.detail || ''}</span></div><span class="text-[10px] text-slate-400 shrink-0">${l.user} · ${dt}</span></div>`;
+    }).join('');
+  }
+}
+window.renderAdminControlPanel = renderAdminControlPanel;
+
+setTimeout(() => {
+  try { renderAdminControlPanel(); } catch (_) {}
+  document.getElementById('btn-adm-refresh-control')?.addEventListener('click', () => {
+    renderAdminControlPanel();
+    if (typeof showToast === 'function') showToast('Panel de control actualizado', 'success');
+  });
+  document.getElementById('btn-adm-clear-audit')?.addEventListener('click', () => {
+    if (!confirm('¿Limpiar el registro de actividad reciente?')) return;
+    state.auditLog = [];
+    if (typeof saveState === 'function') saveState();
+    renderAdminControlPanel();
+  });
+  document.getElementById('btn-adm-export-json')?.addEventListener('click', () => {
+    try {
+      const copy = JSON.parse(JSON.stringify(state));
+      const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `CTK_Cobros_Respaldo_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      ctkLogAudit('Respaldo JSON', 'Descarga manual desde Panel Admin');
+      renderAdminControlPanel();
+      if (typeof showToast === 'function') showToast('Respaldo descargado', 'success');
+    } catch (err) {
+      if (typeof showToast === 'function') showToast('No se pudo exportar el respaldo', 'error');
+    }
+  });
+  document.querySelectorAll('.admin-sec-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      if (b.dataset.adminSec === 'control' || b.dataset.adminSec === 'all') {
+        renderAdminControlPanel();
+      }
+    });
+  });
+}, 400);
