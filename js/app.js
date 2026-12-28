@@ -4589,51 +4589,10 @@
       if (typeof syncRegPhoneHidden === 'function') syncRegPhoneHidden();
       const regPhoneRaw = (document.getElementById('reg-phone')?.value || '').trim();
       const regPhoneDigits = regPhoneRaw.replace(/\D/g, '');
-      const waOtpBox = document.getElementById('reg-wa-otp-box');
-      const waOtpInput = document.getElementById('reg-wa-otp-input');
-      const sendWaCodeNow = async () => {
-        const waCode = String(Math.floor(100000 + Math.random() * 900000));
-        window.__ctkPendingWaOtp = { phone: regPhoneDigits, code: waCode, createdAt: Date.now() };
-        const lbl = document.getElementById('reg-wa-otp-phone-lbl');
-        if (lbl) lbl.textContent = regPhoneRaw;
-        const hintEl = document.getElementById('reg-wa-fallback-hint');
-        const openBtn = document.getElementById('btn-reg-open-wa');
-        try {
-          const r = await fetch('/api/whatsapp-otp', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ phone: regPhoneDigits, code: waCode, name: name || username })
-          });
-          const j = await r.json().catch(() => ({}));
-          if (r.ok && j.ok) {
-            if (hintEl) { hintEl.textContent = 'Código enviado a tu WhatsApp por el servicio oficial de Meta.'; hintEl.classList.remove('hidden'); }
-            if (openBtn) openBtn.classList.add('hidden');
-          } else {
-            if (hintEl) {
-              hintEl.textContent = `Código de verificación listo: ${waCode}. (Aviso de WhatsApp: ${j && j.error ? j.error : 'verifica la configuración de Meta/Vercel.'})`;
-              hintEl.classList.remove('hidden');
-            }
-            if (openBtn) {
-              openBtn.href = `https://wa.me/${regPhoneDigits}?text=${encodeURIComponent(`Tu código de verificación CTK Cobros es: ${waCode}`)}`;
-              openBtn.classList.remove('hidden');
-            }
-          }
-        } catch (_) {
-          if (hintEl) {
-            hintEl.textContent = `Código de verificación listo: ${waCode}. Toca el botón de abajo para confirmarlo por WhatsApp.`;
-            hintEl.classList.remove('hidden');
-          }
-          if (openBtn) {
-            openBtn.href = `https://wa.me/${regPhoneDigits}?text=${encodeURIComponent(`Tu código de verificación CTK Cobros es: ${waCode}`)}`;
-            openBtn.classList.remove('hidden');
-          }
-        }
-      };
-
       if (otpBox.classList.contains('hidden')) {
         errEl.classList.add('hidden');
-        if (regPhoneDigits.length < 10) {
-          errEl.textContent = 'Ingresa tu número de WhatsApp con código de país (ej. +584141234567).';
+        if (regPhoneRaw && regPhoneDigits.length < 10) {
+          errEl.textContent = 'Revisa tu número de WhatsApp (ej. 0414 + 7 dígitos).';
           errEl.classList.remove('hidden');
           return;
         }
@@ -4646,13 +4605,7 @@
         document.getElementById('reg-otp-email-lbl').textContent = email;
         otpBox.classList.remove('hidden');
         otpInput.required = true;
-        if (waOtpBox && waOtpInput) {
-          waOtpBox.classList.remove('hidden');
-          waOtpInput.required = true;
-          await sendWaCodeNow();
-          document.getElementById('btn-reg-resend-wa-otp')?.addEventListener('click', () => sendWaCodeNow());
-        }
-        submitBtn.textContent = 'Verificar Correo + WhatsApp y Crear Cuenta';
+        submitBtn.textContent = 'Verificar Correo y Crear Cuenta';
         showToast('Código de 6 dígitos enviado a tu Gmail');
         return;
       }
@@ -4711,13 +4664,6 @@
       otpBox.classList.add('hidden');
       otpInput.required = false;
       submitBtn.textContent = 'Enviar Código al Gmail y Crear Cuenta';
-      const waExpected = window.__ctkPendingWaOtp?.code || '';
-      const waTyped = (document.getElementById('reg-wa-otp-input')?.value || '').trim();
-      if (waExpected && waTyped !== waExpected) {
-        errEl.textContent = 'El código de verificación de WhatsApp no coincide.';
-        errEl.classList.remove('hidden');
-        return;
-      }
       if (newSellerRecord && regPhoneRaw) newSellerRecord.phone = regPhoneRaw;
       const wantRememberReg = !!(document.getElementById('reg-remember-always')?.checked);
       showAuthView('login');
