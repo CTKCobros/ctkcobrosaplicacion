@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.7.2 ===
+=== VERSION ACTUAL: v10.7.5 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -954,3 +954,12 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - Bloqueo de Caja de Cobro al confirmar el Cierre de Caja:
   * Cierra UNICAMENTE la Caja de Cobro (#view-pos) sin bloquear el resto del sistema.
   * Impide cobrar o volver a editar el cierre hasta que el Supervisor la reactive con su clave.
+
+=== NOVEDADES v10.7.3 ===
+- Nuevo selector estetico de numero WhatsApp venezolano: 🇻🇪 +58 + operadora (0412, 0414, 0424, 0416, 0426, 0422) + 7 digitos.
+- api/whatsapp-otp.js envia el codigo directo al numero ingresado (to: +58XXXXXXXXXX) via Meta Cloud API.
+- El respaldo de verificacion tambien apunta directo al numero ingresado por el usuario.
+
+=== NOVEDADES v10.7.5 ===
+- Nuevo apartado en Administrador "Verificacion por WhatsApp (Meta Cloud API)" igual al de EmailJS.
+- Permite guardar Phone Number ID, Access Token y probar envio directo a /api/whatsapp-otp.
