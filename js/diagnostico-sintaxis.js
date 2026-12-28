@@ -163,9 +163,9 @@
     ];
     const missingIds = requiredIds.filter(id => !document.getElementById(id));
     if (missingIds.length === 0) {
-      addCheck('index.html (Estructura y Modales)', 'ok', `${requiredIds.length} elementos críticos verificados.`);
+      addCheck('app.html (Estructura y Modales)', 'ok', `${requiredIds.length} elementos críticos verificados.`);
     } else {
-      addCheck('index.html (Estructura y Modales)', 'err', `Faltan elementos: ${missingIds.join(', ')}`);
+      addCheck('app.html (Estructura y Modales)', 'err', `Faltan elementos: ${missingIds.join(', ')}`);
     }
 
     // 2. IDs duplicados en el DOM (causan fallos silenciosos en getElementById)
@@ -183,7 +183,7 @@
 
     // 3. Orden de HTML vs etiquetas <script> (detecta modales puestos debajo de app.js como en v63!)
     try {
-      const idxRes = await fetch('/index.html?diag=' + Date.now(), { cache: 'no-store' });
+      const idxRes = await fetch('/app.html?diag=' + Date.now(), { cache: 'no-store' });
       if (!idxRes.ok) throw new Error(`HTTP ${idxRes.status}`);
       const rawHtml = await idxRes.text();
       const firstLocalScriptIdx = rawHtml.search(/<script\s+src=["']js\//i);
@@ -201,10 +201,10 @@
           addCheck('Orden HTML vs Scripts', 'err', `Elementos encontrados DESPUÉS de <script src="js/..."> (no existen cuando carga JS): ${strayIds.join(', ')}`);
         }
       } else {
-        addCheck('Orden HTML vs Scripts', 'warn', 'No se localizaron etiquetas <script src="js/..."> en index.html.');
+        addCheck('Orden HTML vs Scripts', 'warn', 'No se localizaron etiquetas <script src="js/..."> en app.html.');
       }
     } catch (err) {
-      addCheck('Orden HTML vs Scripts', 'warn', `No se pudo leer index.html en vivo (${err.message}).`);
+      addCheck('Orden HTML vs Scripts', 'warn', `No se pudo leer app.html en vivo (${err.message}).`);
     }
 
     // 4. Hojas de estilo locales (CSS)

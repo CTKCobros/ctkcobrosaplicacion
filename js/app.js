@@ -1475,7 +1475,7 @@
       let qrPayload = shortTextQr;
       try {
         const publicBaseUrl = window.location.protocol.startsWith('http')
-          ? (window.location.origin + (window.location.pathname === '/index.html' ? '/' : window.location.pathname))
+          ? (window.location.origin + (window.location.pathname === '/app.html' ? '/' : window.location.pathname))
           : 'https://ctkcobros.netlify.app/';
         const allItems = sale.items || [];
         const makeTicketUrl = (maxItems) => {
@@ -7635,13 +7635,13 @@
 
     // Init
     window.addEventListener('DOMContentLoaded', () => {
-      const SYSTEM_OWNER = Object.freeze({ name: 'Jose Leando molina seijas', phone: '+584260369795' });
+      const SYSTEM_OWNER = Object.freeze({ name: 'Jose Leando molina seijas', phone: '+58 414-588-4114', email: 'ctkcobros.aplicacion@gmail.com' });
       const WATERMARK_TEXT = 'CTK Cobros • ' + SYSTEM_OWNER.name + ' • ' + SYSTEM_OWNER.phone;
       let isEnforcingWm = false;
 
       const SETTINGS_WM_CARD_HTML = `
         <div class="ctk-settings-wm-overlay" aria-hidden="true">
-          <span>CTK Cobros • Jose Leando molina seijas • +584260369795</span>
+          <span>CTK Cobros • Jose Leando molina seijas • +58 414-588-4114</span>
         </div>
         <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
@@ -7660,8 +7660,12 @@
             <p id="settings-wm-owner" class="font-bold text-slate-900 mt-0.5">Jose Leando molina seijas</p>
           </div>
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-            <p class="text-[10px] font-bold uppercase text-blue-700">Teléfono de Contacto Oficial</p>
-            <p id="settings-wm-phone" class="font-mono font-bold text-slate-900 mt-0.5">+584260369795</p>
+            <p class="text-[10px] font-bold uppercase text-emerald-700">WhatsApp Oficial de Soporte</p>
+            <p id="settings-wm-phone" class="font-mono font-bold text-slate-900 mt-0.5">+58 414-588-4114</p>
+          </div>
+          <div class="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-bold uppercase text-blue-700">Correo Oficial</p>
+            <a id="settings-wm-email" href="mailto:ctkcobros.aplicacion@gmail.com" class="font-mono font-bold text-blue-700 hover:underline mt-0.5 inline-block">ctkcobros.aplicacion@gmail.com</a>
           </div>
         </div>`;
 
@@ -8338,3 +8342,29 @@ setTimeout(() => {
     });
   });
 }, 400);
+
+
+// v10.8.0: Modal compacto de Ayuda y Soporte Oficial
+window.openCtkHelpModal = function() {
+  const modal = document.getElementById('modal-ctk-help');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+};
+window.closeCtkHelpModal = function() {
+  const modal = document.getElementById('modal-ctk-help');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+};
+document.addEventListener('click', (e) => {
+  const modal = document.getElementById('modal-ctk-help');
+  if (modal && e.target === modal) window.closeCtkHelpModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    const modal = document.getElementById('modal-ctk-help');
+    if (modal && !modal.classList.contains('hidden')) window.closeCtkHelpModal();
+  }
+});
