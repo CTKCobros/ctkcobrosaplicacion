@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.7.0 ===
+=== VERSION ACTUAL: v10.7.2 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -944,3 +944,13 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - Agregado proxy serverless api/fiscal-proxy.js para mover tokens fiscales a variables de entorno de Vercel.
 - Refuerzo de btn-admin-clear-sales (solo Administrador + confirmacion).
 - Compatible 100% con datos actuales de localStorage, IndexedDB y ctk_sync (cero perdida de datos).
+
+=== NOVEDADES v10.7.1 ===
+- Verificacion doble en registro: Correo (EmailJS) + WhatsApp (api/whatsapp-otp.js con Meta Cloud API + respaldo).
+- Persistencia doble (localStorage + IndexedDB) de la sesion activa y Recordarme en PC y Android.
+- El texto del checkbox ahora dice unicamente "Recordarme".
+
+=== NOVEDADES v10.7.2 ===
+- Bloqueo de Caja de Cobro al confirmar el Cierre de Caja:
+  * Cierra UNICAMENTE la Caja de Cobro (#view-pos) sin bloquear el resto del sistema.
+  * Impide cobrar o volver a editar el cierre hasta que el Supervisor la reactive con su clave.
