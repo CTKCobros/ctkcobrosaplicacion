@@ -170,18 +170,27 @@
     function saveActiveSession(tabOverride) {
       try {
         if (!activeSessionUser) return;
-        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+        const payload = {
           user: activeSessionUser,
           adminUnlocked: !!adminUnlocked,
           supervisorUnlocked: !!supervisorUnlocked,
           workspaceOwner: state.activeWorkspaceOwner || 'ctkcobros',
           tab: tabOverride || (typeof activeTab !== 'undefined' ? activeTab : 'pos')
-        }));
+        };
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
+        if (window.ctkQuickAccess && typeof window.ctkQuickAccess.persistAuthKV === 'function') {
+          window.ctkQuickAccess.persistAuthKV(SESSION_STORAGE_KEY, payload);
+        }
       } catch (e) {}
     }
 
     function clearActiveSession() {
-      try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+      try {
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+        if (window.ctkQuickAccess && typeof window.ctkQuickAccess.removeAuthKV === 'function') {
+          window.ctkQuickAccess.removeAuthKV(SESSION_STORAGE_KEY);
+        }
+      } catch (e) {}
     }
     let selectedCartIndex = 0;
 
@@ -516,7 +525,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.7.0',
+        version: 'v10.7.2',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -702,6 +711,7 @@
         btn.addEventListener('click', () => {
           activeCategory = btn.dataset.cat;
           renderPOS();
+      if (typeof updateCashRegisterLockUI === "function") updateCashRegisterLockUI();
       syncExcelCategoryDropdowns();
         });
       });
@@ -1041,7 +1051,41 @@
       document.getElementById('modal-checkout-client').classList.replace('hidden', 'flex');
     }
 
+    function isCashRegisterLocked() {
+      return !!(state && state.cashRegisterLocked);
+    }
+
+    function updateCashRegisterLockUI() {
+      const locked = isCashRegisterLocked();
+      const banner = document.getElementById('pos-closed-lock-banner');
+      const meta = document.getElementById('pos-closed-lock-meta');
+      if (banner) banner.classList.toggle('hidden', !locked);
+      if (meta && locked) {
+        const who = state.cashRegisterClosedBy || 'Usuario';
+        const when = state.cashRegisterClosedAt ? new Date(state.cashRegisterClosedAt).toLocaleString('es-VE') : '';
+        meta.textContent = `Cerrada por ${who}${when ? ' el ' + when : ''}. No se puede cobrar ni editar este cierre; solo el Supervisor puede reactivar la caja.`;
+      }
+      const btnClose = document.getElementById('btn-generate-cierre');
+      if (btnClose) {
+        btnClose.disabled = locked;
+        btnClose.classList.toggle('opacity-50', locked);
+        btnClose.classList.toggle('cursor-not-allowed', locked);
+      }
+      ['pos-col-catalog', 'pos-col-order'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.toggle('opacity-45', locked);
+          el.classList.toggle('pointer-events-none', locked);
+        }
+      });
+    }
+    window.updateCashRegisterLockUI = updateCashRegisterLockUI;
+
     function openCheckoutModal(prefillClient = null) {
+      if (isCashRegisterLocked()) {
+        showToast('La caja de cobro está cerrada. Solo el Supervisor puede reactivarla.', 'warn');
+        return;
+      }
       if (state.cart.length === 0) return;
       checkoutPayments = [];
       document.getElementById('chk-client-name').value = prefillClient && prefillClient.name ? prefillClient.name : '';
@@ -2986,10 +3030,58 @@
 
     // Cierre & Profile
     document.getElementById('btn-generate-cierre').addEventListener('click', () => {
+      if (isCashRegisterLocked()) {
+        showToast('La caja ya está cerrada y bloqueada. Solo el Supervisor puede reactivarla.', 'warn');
+        return;
+      }
       document.getElementById('cierre-auth-pass').value = '';
       document.getElementById('cierre-auth-err').classList.add('hidden');
       document.getElementById('modal-cierre-auth').classList.replace('hidden', 'flex');
       setTimeout(() => document.getElementById('cierre-auth-pass').focus(), 100);
+    });
+
+
+    // v10.7.2: Reactivar Caja de Cobro (solo Supervisor o Administrador)
+    document.getElementById('btn-reopen-cash-supervisor')?.addEventListener('click', () => {
+      const errEl = document.getElementById('reopen-cash-sup-err');
+      const passInp = document.getElementById('reopen-cash-sup-pass');
+      if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+      if (passInp) passInp.value = '';
+      document.getElementById('modal-reopen-cash-supervisor')?.classList.replace('hidden', 'flex');
+      setTimeout(() => passInp?.focus(), 100);
+    });
+    document.getElementById('btn-reopen-cash-cancel')?.addEventListener('click', () => {
+      document.getElementById('modal-reopen-cash-supervisor')?.classList.replace('flex', 'hidden');
+    });
+    document.getElementById('btn-reopen-cash-confirm')?.addEventListener('click', () => {
+      const errEl = document.getElementById('reopen-cash-sup-err');
+      const entered = String(document.getElementById('reopen-cash-sup-pass')?.value || '').trim();
+      const supAuth = state.supervisorAuth || {};
+      const admAuth = state.adminAuth || {};
+      const curOwner = String((activeSessionUser && activeSessionUser.ownerKey) || state.activeWorkspaceOwner || '').toLowerCase();
+      const ownerObj = (state.users || []).find(u => u && String(u.username || '').toLowerCase() === curOwner);
+      const validSup = !!(
+        entered && (
+          (supAuth.password && String(supAuth.password).trim() === entered) ||
+          (admAuth.password && String(admAuth.password).trim() === entered) ||
+          (ownerObj && ownerObj.supervisorPassword && String(ownerObj.supervisorPassword).trim() === entered) ||
+          (ownerObj && ownerObj.supervisorPass && String(ownerObj.supervisorPass).trim() === entered) ||
+          (state.users || []).some(u => u && String(u.role || '').toLowerCase() === 'supervisor' && String(u.password || '').trim() === entered)
+        )
+      );
+      if (!validSup) {
+        if (errEl) { errEl.textContent = 'Contraseña de Supervisor incorrecta.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+      state.cashRegisterLocked = false;
+      state.cashRegisterReopenedAt = new Date().toISOString();
+      state.cashRegisterReopenedBy = 'Supervisor';
+      state.lastClosingSnapshotLocked = false;
+      saveState();
+      updateCashRegisterLockUI();
+      try { if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false); } catch (_) {}
+      document.getElementById('modal-reopen-cash-supervisor')?.classList.replace('flex', 'hidden');
+      showToast('Caja de cobro reactivada por el Supervisor', 'success');
     });
 
     document.getElementById('btn-close-cierre-auth').addEventListener('click', () => {
@@ -3004,7 +3096,16 @@
       const valid = entered === expected || (state.users || []).some(u => u.password === entered);
       if (valid) {
         document.getElementById('modal-cierre-auth').classList.replace('flex', 'hidden');
+        // BLOQUEO v10.7.2: cerrar SOLO la caja de cobro hasta que el Supervisor la reactive
+        state.cashRegisterLocked = true;
+        state.cashRegisterClosedAt = new Date().toISOString();
+        state.cashRegisterClosedBy = (activeSessionUser && (activeSessionUser.name || activeSessionUser.username)) || (state.profile && state.profile.name) || 'Usuario';
+        state.lastClosingSnapshotLocked = true;
+        saveState();
+        updateCashRegisterLockUI();
+        try { if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(false); } catch (_) {}
         openClosingInvoiceModal();
+        showToast('Caja de cobro cerrada. Solo el Supervisor puede reactivarla.', 'warn');
       } else {
         errEl.textContent = 'Contraseña incorrecta. No autorizado para cerrar caja.';
         errEl.classList.remove('hidden');
@@ -4309,6 +4410,8 @@
         if (regPassErr) return showErr(regPassErr);
         const em = document.getElementById('reg-email')?.value.trim() || '';
         if (!em || !isAllowedEmailDomain(em)) return showErr('Ingresa un correo válido (@gmail, @icloud, @hotmail, @outlook o @yahoo).');
+        const ph = (document.getElementById('reg-phone')?.value || '').replace(/\D/g, '');
+        if (ph.length < 10) return showErr('Ingresa tu número de WhatsApp con código de país (ej. +584141234567).');
         return true;
       }
       if (step === 2) {
@@ -4421,8 +4524,56 @@
         return;
       }
 
+      const regPhoneRaw = (document.getElementById('reg-phone')?.value || '').trim();
+      const regPhoneDigits = regPhoneRaw.replace(/\D/g, '');
+      const waOtpBox = document.getElementById('reg-wa-otp-box');
+      const waOtpInput = document.getElementById('reg-wa-otp-input');
+      const sendWaCodeNow = async () => {
+        const waCode = String(Math.floor(100000 + Math.random() * 900000));
+        window.__ctkPendingWaOtp = { phone: regPhoneDigits, code: waCode, createdAt: Date.now() };
+        const lbl = document.getElementById('reg-wa-otp-phone-lbl');
+        if (lbl) lbl.textContent = regPhoneRaw;
+        const hintEl = document.getElementById('reg-wa-fallback-hint');
+        const openBtn = document.getElementById('btn-reg-open-wa');
+        try {
+          const r = await fetch('/api/whatsapp-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone: regPhoneDigits, code: waCode, name: name || username })
+          });
+          const j = await r.json().catch(() => ({}));
+          if (r.ok && j.ok) {
+            if (hintEl) { hintEl.textContent = 'Código enviado a tu WhatsApp por el servicio oficial de Meta.'; hintEl.classList.remove('hidden'); }
+            if (openBtn) openBtn.classList.add('hidden');
+          } else {
+            if (hintEl) {
+              hintEl.textContent = `Código de verificación listo: ${waCode}. (Para envío automático por Meta, configura WHATSAPP_ACCESS_TOKEN y WHATSAPP_PHONE_NUMBER_ID en Vercel.)`;
+              hintEl.classList.remove('hidden');
+            }
+            if (openBtn) {
+              openBtn.href = `https://wa.me/584145884114?text=${encodeURIComponent(`Hola, verifico mi cuenta CTK Cobros (${username}) con el código: ${waCode}`)}`;
+              openBtn.classList.remove('hidden');
+            }
+          }
+        } catch (_) {
+          if (hintEl) {
+            hintEl.textContent = `Código de verificación listo: ${waCode}. Toca el botón de abajo para confirmarlo por WhatsApp.`;
+            hintEl.classList.remove('hidden');
+          }
+          if (openBtn) {
+            openBtn.href = `https://wa.me/584145884114?text=${encodeURIComponent(`Hola, verifico mi cuenta CTK Cobros (${username}) con el código: ${waCode}`)}`;
+            openBtn.classList.remove('hidden');
+          }
+        }
+      };
+
       if (otpBox.classList.contains('hidden')) {
         errEl.classList.add('hidden');
+        if (regPhoneDigits.length < 10) {
+          errEl.textContent = 'Ingresa tu número de WhatsApp con código de país (ej. +584141234567).';
+          errEl.classList.remove('hidden');
+          return;
+        }
         const sent = await sendEmailOtp('register', email, name || username);
         if (!sent.ok) {
           errEl.textContent = sent.error;
@@ -4432,7 +4583,13 @@
         document.getElementById('reg-otp-email-lbl').textContent = email;
         otpBox.classList.remove('hidden');
         otpInput.required = true;
-        submitBtn.textContent = 'Verificar Código y Crear Cuenta';
+        if (waOtpBox && waOtpInput) {
+          waOtpBox.classList.remove('hidden');
+          waOtpInput.required = true;
+          await sendWaCodeNow();
+          document.getElementById('btn-reg-resend-wa-otp')?.addEventListener('click', () => sendWaCodeNow());
+        }
+        submitBtn.textContent = 'Verificar Correo + WhatsApp y Crear Cuenta';
         showToast('Código de 6 dígitos enviado a tu Gmail');
         return;
       }
@@ -4491,6 +4648,14 @@
       otpBox.classList.add('hidden');
       otpInput.required = false;
       submitBtn.textContent = 'Enviar Código al Gmail y Crear Cuenta';
+      const waExpected = window.__ctkPendingWaOtp?.code || '';
+      const waTyped = (document.getElementById('reg-wa-otp-input')?.value || '').trim();
+      if (waExpected && waTyped !== waExpected) {
+        errEl.textContent = 'El código de verificación de WhatsApp no coincide.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (newSellerRecord && regPhoneRaw) newSellerRecord.phone = regPhoneRaw;
       const wantRememberReg = !!(document.getElementById('reg-remember-always')?.checked);
       showAuthView('login');
       document.getElementById('login-user').value = sellerObj.username;
@@ -4804,7 +4969,7 @@
         });
       }
 
-      // 3. Apply Global Design Theme CSS (FIX v10.7.0: NO forzar theme-wink sobre otros temas)
+      // 3. Apply Global Design Theme CSS (FIX v10.7.2: NO forzar theme-wink sobre otros temas)
       document.body.classList.remove('theme-dark', 'theme-telegram-dark', 'theme-wink');
       document.body.style.backgroundColor = '';
       document.body.style.background = '';
@@ -6230,7 +6395,7 @@
     });
 
     async function sendSaleToFiscalApi(sale) {
-      // SEGURIDAD v10.7.0: prioriza el proxy serverless /api/fiscal-proxy (sin exponer tokens en el navegador)
+      // SEGURIDAD v10.7.2: prioriza el proxy serverless /api/fiscal-proxy (sin exponer tokens en el navegador)
       const url = (state.settings.fiscalApiUrl || '').trim();
       if (!url || (!url.startsWith('https://') && !url.startsWith('/api/'))) return;
       const payload = {
@@ -6603,10 +6768,10 @@
           }
         }
 
-        // SEGURIDAD v10.7.0: ejecución dinámica de scripts (new Function) desactivada
+        // SEGURIDAD v10.7.2: ejecución dinámica de scripts (new Function) desactivada
         lucide.createIcons();
       } else if (scope === 'js') {
-        console.warn('CTK Security v10.7.0: ejecución dinámica de JS desactivada.');
+        console.warn('CTK Security v10.7.2: ejecución dinámica de JS desactivada.');
       }
     }
 
@@ -6626,7 +6791,7 @@
         errors.push('Para reemplazo completo se requieren etiquetas <html> o <body>.');
       }
       if (scope === 'js' || scope === 'full' || /<script/i.test(codeText)) {
-        errors.push('Por seguridad, la importación de archivos JS o HTML con scripts está desactivada en v10.7.0. Usa solo Excel (.xlsx, .xls, .csv) o imágenes válidas.');
+        errors.push('Por seguridad, la importación de archivos JS o HTML con scripts está desactivada en v10.7.2. Usa solo Excel (.xlsx, .xls, .csv) o imágenes válidas.');
       }
       return errors;
     }
@@ -6734,7 +6899,7 @@
         ? stagedImportCode.replace('</body>', rollbackBanner + '</body>')
         : stagedImportCode + rollbackBanner;
 
-      showToast('Por seguridad, el reemplazo HTML con document.write está desactivado en v10.7.0.', 'warn');
+      showToast('Por seguridad, el reemplazo HTML con document.write está desactivado en v10.7.2.', 'warn');
     }
     document.getElementById('btn-apply-imported-code').addEventListener('click', applyStagedImportedCode);
     document.getElementById('btn-apply-imported-top').addEventListener('click', applyStagedImportedCode);
@@ -7792,10 +7957,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.7.0)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.7.2)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.7.0';
+      const LOCAL_VER = 'v10.7.2';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

@@ -1,7 +1,54 @@
 // =========================================================================
-// CTK COBROS v10.7.0 — ACCESO RÁPIDO (PIN ÚNICO POR USUARIO + HUELLA ANDROID + RESET SUPERVISOR)
+// CTK COBROS v10.7.2 — ACCESO RÁPIDO (PIN ÚNICO POR USUARIO + HUELLA ANDROID + RESET SUPERVISOR)
 // =========================================================================
 (function () {
+  // Persistencia doble (localStorage + IndexedDB) para PC y Android
+  function openAuthIdb() {
+    return new Promise((resolve) => {
+      if (!window.indexedDB) return resolve(null);
+      try {
+        const req = indexedDB.open('CTKCobrosAuthDB', 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+  }
+
+  async function persistAuthKV(key, val) {
+    try {
+      const db = await openAuthIdb();
+      if (!db) return;
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(val, key);
+    } catch (_) {}
+  }
+
+  async function readAuthKV(key) {
+    try {
+      const db = await openAuthIdb();
+      if (!db) return null;
+      return await new Promise((resolve) => {
+        const tx = db.transaction('kv', 'readonly');
+        const req = tx.objectStore('kv').get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch (_) { return null; }
+  }
+
+  async function removeAuthKV(key) {
+    try {
+      const db = await openAuthIdb();
+      if (!db) return;
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').delete(key);
+    } catch (_) {}
+  }
+
   const REMEMBER_KEY = 'ctk_remembered_login_v1';
   const REMEMBER_MAP_KEY = 'ctk_remembered_users_v1';
   let bioAutoPrompted = false;
@@ -67,6 +114,7 @@
   function saveRemembered(data) {
     try {
       localStorage.setItem(REMEMBER_KEY, JSON.stringify(data));
+      persistAuthKV(REMEMBER_KEY, data);
       if (data && data.username) {
         const map = getRememberedMap();
         map[String(data.username).trim().toLowerCase()] = data;
@@ -77,7 +125,7 @@
 
   function clearRemembered() {
     bioAutoPrompted = false;
-    try { localStorage.removeItem(REMEMBER_KEY); } catch (_) {}
+    try { localStorage.removeItem(REMEMBER_KEY); removeAuthKV(REMEMBER_KEY); } catch (_) {}
   }
 
   function findUserRecord(username) {
@@ -495,7 +543,7 @@
     const modal = document.getElementById('modal-setup-quick-pin');
     if (!modal || !userObj || !userObj.username) return false;
 
-    // FIX v10.7.0: Si el usuario YA tiene un PIN guardado, NO volver a pedir que lo cree
+    // FIX v10.7.2: Si el usuario YA tiene un PIN guardado, NO volver a pedir que lo cree
     if (!forceCreate) {
       const synced = await syncRememberedForUser(userObj);
       if (synced) {
@@ -672,16 +720,55 @@
     showQuickUnlockIfRemembered,
     getRemembered,
     clearRemembered,
-    openResetPinSupervisorModal
+    openResetPinSupervisorModal,
+    persistAuthKV,
+    readAuthKV,
+    removeAuthKV
   };
+
+  async function hydrateAuthFromIdbAndPrefill() {
+    try {
+      if (!localStorage.getItem(REMEMBER_KEY)) {
+        const savedRem = await readAuthKV(REMEMBER_KEY);
+        if (savedRem && savedRem.username && savedRem.pinHash) {
+          localStorage.setItem(REMEMBER_KEY, JSON.stringify(savedRem));
+        }
+      }
+      const rec = getRemembered();
+      if (rec && rec.username) {
+        const uInp = document.getElementById('login-user');
+        if (uInp && !uInp.value) uInp.value = rec.username;
+        const chk = document.getElementById('login-remember-always');
+        if (chk) chk.checked = true;
+      }
+      if (!localStorage.getItem('ctk_active_session_v1')) {
+        const savedSess = await readAuthKV('ctk_active_session_v1');
+        if (savedSess && savedSess.user && savedSess.user.username) {
+          localStorage.setItem('ctk_active_session_v1', JSON.stringify(savedSess));
+          if (typeof activeSessionUser !== 'undefined' && !activeSessionUser && typeof activateUserWorkspace === 'function') {
+            const rOwner = savedSess.workspaceOwner || savedSess.user.ownerKey || savedSess.user.username.toLowerCase();
+            activateUserWorkspace(rOwner, savedSess.user);
+            activeSessionUser = savedSess.user;
+            adminUnlocked = !!savedSess.adminUnlocked;
+            supervisorUnlocked = !!savedSess.supervisorUnlocked;
+            document.getElementById('login-screen')?.classList.add('hidden');
+            if (typeof switchTab === 'function') switchTab(savedSess.tab || 'home');
+            if (typeof renderDrawerMenu === 'function') renderDrawerMenu();
+            return;
+          }
+        }
+      }
+    } catch (_) {}
+    showQuickUnlockIfRemembered();
+  }
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       bindAll();
-      setTimeout(() => showQuickUnlockIfRemembered(), 180);
+      setTimeout(() => hydrateAuthFromIdbAndPrefill(), 180);
     });
   } else {
     bindAll();
-    setTimeout(() => showQuickUnlockIfRemembered(), 180);
+    setTimeout(() => hydrateAuthFromIdbAndPrefill(), 180);
   }
 })();

@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.7.0 — MÓDULO INDEPENDIENTE: CLIENTES DE VENTA
+// CTK COBROS v10.7.2 — MÓDULO INDEPENDIENTE: CLIENTES DE VENTA
 // Separado de Crédito / Fiados (state.clients !== state.creditCustomers)
 // =========================================================================
 (function () {
