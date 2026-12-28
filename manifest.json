@@ -3,7 +3,7 @@
   "name": "CTK Cobros — Punto de Venta",
   "short_name": "CTK Cobros",
   "description": "Sistema de punto de venta multimoneda (USD y Bs.), inventario, clientes y cierre.",
-  "start_url": "/",
+  "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
