@@ -1,6 +1,7 @@
-const CACHE_NAME = 'ctk-cobros-modular-v10.7.9';
+const CACHE_NAME = 'ctk-cobros-modular-v10.8.0';
 const ASSETS = [
   './',
+  './app.html',
   './index.html',
   './css/estilos.css',
   './js/config-menu.js',
@@ -82,7 +83,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+        .catch(() => caches.match(req).then((c) => c || caches.match('./app.html')))
     );
     return;
   }

@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.7.9 ===
+=== VERSION ACTUAL: v10.8.0 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -963,3 +963,18 @@ Archivos a reemplazar en GitHub para v10.1.0:
 === NOVEDADES v10.7.9 ===
 - Nuevo apartado en Administrador "Verificacion por WhatsApp (Meta Cloud API)" igual al de EmailJS.
 - Permite guardar Phone Number ID, Access Token y probar envio directo a /api/whatsapp-otp.
+
+
+=== NOVEDADES v10.8.0 ===
+1. Pagina comercial en la raiz real (index.html) y sistema POS en app.html:
+   - Al entrar a www.ctksistech.com (o desde Google), SIEMPRE abre primero la pagina comercial.
+   - Botones "Iniciar Sesion" y "Probar Gratis" abren app.html / app.html#register.
+   - manifest.json apunta start_url a /app.html para que la App Android (APK) y PWA abran el sistema directo.
+   - vercel.json redirige /login, /app y /admin hacia /app.html.
+   - landing.html queda como redireccion limpia hacia /.
+2. Boton compacto de Ayuda + modal desplegable (estilo Buscar actualizacion) en app.html y index.html.
+3. Numero personal eliminado de todas las pantallas visibles.
+4. Canales oficiales visibles en el modal de Ayuda y en Ajustes:
+   - Propietario: Jose Leando molina seijas
+   - WhatsApp oficial: +58 414-588-4114
+   - Correo oficial: ctkcobros.aplicacion@gmail.com

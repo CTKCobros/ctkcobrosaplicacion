@@ -16,7 +16,7 @@ import threading
 import urllib.request
 import webbrowser
 
-APP_VERSION = "v10.7.9"
+APP_VERSION = "v10.8.0"
 ADMIN_VAULT_HASH = "c790e7a01d8ae4d4a85e64f82ff0908d685bf345c197afb06332fe91c95e24e4"
 
 
@@ -171,12 +171,12 @@ def get_app_dir() -> str:
 def get_web_dir() -> str:
     # 1) Prioriza los archivos físicos junto al ejecutable en el disco duro
     app_web = os.path.join(get_app_dir(), "web")
-    if os.path.isfile(os.path.join(app_web, "index.html")):
+    if os.path.isfile(os.path.join(app_web, "app.html")):
         return app_web
     # 2) Respaldo: archivos empaquetados dentro del EXE (modo portable)
     base_path = getattr(sys, "_MEIPASS", get_app_dir())
     meipass_web = os.path.join(base_path, "web")
-    if os.path.isfile(os.path.join(meipass_web, "index.html")):
+    if os.path.isfile(os.path.join(meipass_web, "app.html")):
         return meipass_web
     return base_path
 
@@ -635,7 +635,7 @@ def main():
     hide_path_windows(os.path.join(get_app_dir(), "config_rutas.json"))
     icon_path = get_icon_path()
     port = find_port(18420)
-    url = f"http://127.0.0.1:{port}/index.html"
+    url = f"http://127.0.0.1:{port}/app.html"
     httpd = start_server(web_dir, port)
 
     # Verifica en segundo plano si existe una versión más nueva en GitHub Releases

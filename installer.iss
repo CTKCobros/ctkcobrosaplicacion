@@ -1,7 +1,7 @@
 [Setup]
 AppId={{8D6E4A21-6C74-4E88-9F3B-4A1E9C202601}}
 AppName=CTK Cobros
-AppVersion=10.7.9
+AppVersion=10.8.0
 AppPublisher=CTK Cobros - ctksistech.com
 AppPublisherURL=https://ctksistech.com
 AppSupportURL=https://ctksistech.com
@@ -40,7 +40,7 @@ Root: HKCU; Subkey: "Software\CTK Cobros"; ValueType: string; ValueName: "DataDi
 Source: "dist\CTK_Cobros.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "ctk_cobros.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENCIA_CTK_COBROS.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "index.html"; DestDir: "{app}\web"; Flags: ignoreversion
+Source: "app.html"; DestDir: "{app}\web"; Flags: ignoreversion
 Source: "manifest.json"; DestDir: "{app}\web"; Flags: ignoreversion
 Source: "sw.js"; DestDir: "{app}\web"; Flags: ignoreversion
 Source: "icon-192.png"; DestDir: "{app}\web"; Flags: ignoreversion
