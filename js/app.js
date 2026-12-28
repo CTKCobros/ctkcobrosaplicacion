@@ -228,7 +228,7 @@
             merged.auth.username = 'admin';
             merged.auth.password = '';
           }
-          merged.users = (merged.users || []).filter(u => u.username !== 'Truki2005' && u.username.toLowerCase() !== 'jmolina');
+          merged.users = (merged.users || []).filter(u => u && u.username !== 'Truki2005');
           if (merged.auth.email === 'admin@gmail.com' || !merged.auth.email) {
             merged.auth.email = 'josemolinaseijas05@gmail.com';
           }
