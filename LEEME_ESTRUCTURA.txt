@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.8.5 ===
+=== VERSION ACTUAL: v10.8.6 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -1012,3 +1012,8 @@ Archivos a reemplazar en GitHub para v10.1.0:
 === NOVEDADES v10.8.5 ===
 1. Eliminado también el campo "Número de WhatsApp" del Paso 1 del registro.
 2. El registro ahora es completamente limpio: solo datos de cuenta y verificación por correo electrónico (Gmail / EmailJS).
+
+
+=== NOVEDADES v10.8.6 ===
+1. Corregido el bug que borraba automáticamente al usuario "Jmolina" al cargar la página en js/app.js.
+   La fila CTK-TIENDA-JMOLINA en Supabase ya estaba intacta; ahora el inicio de sesión y guardado de Jmolina funcionan con normalidad.
