@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.8.0 ===
+=== VERSION ACTUAL: v10.8.1 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -978,3 +978,13 @@ Archivos a reemplazar en GitHub para v10.1.0:
    - Propietario: Jose Leando molina seijas
    - WhatsApp oficial: +58 414-588-4114
    - Correo oficial: ctkcobros.aplicacion@gmail.com
+
+
+=== NOVEDADES v10.8.1 ===
+1. Panel Control General y Auditoria (#admin-sec-control):
+   - Se quitaron las tarjetas de Supabase, EmailJS y WhatsApp de este apartado.
+   - Se agrego "Estado de Cajas por Usuario" mostrando TODOS los usuarios registrados/sincronizados separados en Cajas Abiertas y Cajas Cerradas (con fecha y responsable de cierre).
+2. Icono de CTK Cobros en Google Search:
+   - Se agregaron favicon.ico y icon-48.png en la raiz, mas etiquetas <link rel="icon">, apple-touch-icon, canonical y Open Graph en index.html.
+3. Registro / WhatsApp OTP:
+   - Ahora muestra el error real devuelto por Meta/Vercel en lugar del aviso fijo generico.
