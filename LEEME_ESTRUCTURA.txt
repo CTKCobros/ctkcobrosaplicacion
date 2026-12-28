@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.7.7 ===
+=== VERSION ACTUAL: v10.7.8 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -960,6 +960,6 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - api/whatsapp-otp.js envia el codigo directo al numero ingresado (to: +58XXXXXXXXXX) via Meta Cloud API.
 - El respaldo de verificacion tambien apunta directo al numero ingresado por el usuario.
 
-=== NOVEDADES v10.7.7 ===
+=== NOVEDADES v10.7.8 ===
 - Nuevo apartado en Administrador "Verificacion por WhatsApp (Meta Cloud API)" igual al de EmailJS.
 - Permite guardar Phone Number ID, Access Token y probar envio directo a /api/whatsapp-otp.
