@@ -1,5 +1,5 @@
 // =========================================================================
-// CTK COBROS v10.7.1 — VERIFICACIÓN POR WHATSAPP (META CLOUD API)
+// CTK COBROS v10.7.5 — VERIFICACIÓN POR WHATSAPP (META CLOUD API)
 // =========================================================================
 // Variables requeridas en Vercel -> Environment Variables:
 //   - WHATSAPP_ACCESS_TOKEN    (token permanente de Meta WhatsApp Business API)
@@ -11,8 +11,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: 'Método no permitido. Usa POST.' });
   }
 
-  const accessToken = (process.env.WHATSAPP_ACCESS_TOKEN || '').trim();
-  const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim();
+  const parsedBody = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  const accessToken = (process.env.WHATSAPP_ACCESS_TOKEN || parsedBody.accessToken || '').trim();
+  const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || parsedBody.phoneNumberId || '1478359248700946').trim();
 
   if (!accessToken || !phoneNumberId) {
     return res.status(503).json({
@@ -23,7 +24,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    const body = parsedBody;
     const rawPhone = String(body.phone || '').replace(/\D/g, '');
     const code = String(body.code || '').replace(/\D/g, '').slice(0, 6);
     const name = String(body.name || 'Usuario').trim().slice(0, 60);
