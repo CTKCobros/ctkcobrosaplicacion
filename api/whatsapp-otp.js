@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: 'Método no permitido. Usa POST.' });
   }
 
-  const parsedBody = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  let parsedBody = {}; try { parsedBody = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {}); } catch (_) { parsedBody = {}; }
   const accessToken = (process.env.WHATSAPP_ACCESS_TOKEN || parsedBody.accessToken || '').trim();
   const phoneNumberId = (process.env.WHATSAPP_PHONE_NUMBER_ID || parsedBody.phoneNumberId || '1478359248700946').trim();
 
@@ -65,6 +65,6 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ ok: true, id: data?.messages?.[0]?.id || null });
   } catch (err) {
-    return res.status(500).json({ ok: false, fallback: true, error: 'Error interno enviando código de WhatsApp.' });
+    return res.status(500).json({ ok: false, fallback: true, error: 'Error interno enviando código de WhatsApp: ' + (err && err.message ? err.message : String(err)) });
   }
 }
