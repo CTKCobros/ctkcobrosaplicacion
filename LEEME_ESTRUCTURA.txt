@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.8.1 ===
+=== VERSION ACTUAL: v10.8.3 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -988,3 +988,16 @@ Archivos a reemplazar en GitHub para v10.1.0:
    - Se agregaron favicon.ico y icon-48.png en la raiz, mas etiquetas <link rel="icon">, apple-touch-icon, canonical y Open Graph en index.html.
 3. Registro / WhatsApp OTP:
    - Ahora muestra el error real devuelto por Meta/Vercel en lugar del aviso fijo generico.
+
+
+=== NOVEDADES v10.8.2 (Endurecimiento de Seguridad) ===
+1. Eliminadas todas las contraseñas y códigos especiales por defecto del código fuente (js/app.js).
+2. Supabase RLS endurecido: política ctk_sync_by_key usando cabecera x-ctk-sync-key (en js/nube-supabase.js y SQL en app.html).
+3. Respaldo JSON seguro: excluye automáticamente contraseñas, tokens y claves antes de descargar el archivo.
+4. Agregado .gitignore para evitar subir archivos .env, keystore, .aab o temporales a GitHub.
+
+
+=== NOVEDADES v10.8.3 ===
+1. Correccion de numero duplicado en registro WhatsApp (+584260426036 -> +584260369795):
+   - Si el usuario o autocompletado pega el numero completo (0426..., 58426..., +58426...), el selector detecta y separa la operadora automaticamente sin duplicar el prefijo ni cortar los ultimos digitos.
+2. Diagnostico exacto en api/whatsapp-otp.js si ocurre un error interno en el servidor.
