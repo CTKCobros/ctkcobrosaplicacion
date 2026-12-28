@@ -43,19 +43,21 @@
       },
       adminAuth: {
         username: 'Truki2005',
-        password: '2005%',
-        email: 'josemolinaseijas05@gmail.com',
-        specialCode: '30962853'
+        password: '',
+        passwordHash: '',
+        email: '',
+        specialCode: ''
       },
       supervisorAuth: {
         username: 'Srt01',
-        password: 'Srt1234',
+        password: '',
+        passwordHash: '',
         email: 'ctkcobros.aplicacion@gmail.com',
         name: 'Supervisor / Coordinador',
         role: 'Supervisor'
       },
       users: [
-        { username: 'CTKCobros', password: 'CTK2005%', email: 'ctkcobros.aplicacion@gmail.com', name: 'CTK Cobros', role: 'Cajero', countryCode: 'VE', licenseKey: 'CTK-MASTER-2026' }
+        { username: 'CTKCobros', password: '', passwordHash: '', email: 'ctkcobros.aplicacion@gmail.com', name: 'CTK Cobros', role: 'Cajero', countryCode: 'VE', licenseKey: 'CTK-MASTER-2026' }
       ],
       businesses: [
         { id: 'b1', name: 'CTK Cobros (Principal)', info: 'J-50123456-7', createdAt: '2026-12-06' }
@@ -224,7 +226,7 @@
           }
           if (merged.auth.username === 'Truki2005') {
             merged.auth.username = 'admin';
-            merged.auth.password = '1234';
+            merged.auth.password = '';
           }
           merged.users = (merged.users || []).filter(u => u.username !== 'Truki2005' && u.username.toLowerCase() !== 'jmolina');
           if (merged.auth.email === 'admin@gmail.com' || !merged.auth.email) {
@@ -235,7 +237,7 @@
           }
           merged.users = (merged.users || []).filter(u => !(u && u.username === 'admin' && u.password === '1234'));
           if (!merged.users.some(u => u && u.username === 'CTKCobros')) {
-            merged.users.unshift({ username: 'CTKCobros', password: 'CTK2005%', email: 'ctkcobros.aplicacion@gmail.com', name: 'CTK Cobros', role: 'Cajero', countryCode: 'VE', licenseKey: 'CTK-MASTER-2026' });
+            merged.users.unshift({ username: 'CTKCobros', password: '', passwordHash: '', email: 'ctkcobros.aplicacion@gmail.com', name: 'CTK Cobros', role: 'Cajero', countryCode: 'VE', licenseKey: 'CTK-MASTER-2026' });
           }
           if (merged.auth && merged.auth.username === 'admin' && merged.auth.password === '1234') {
             merged.auth = { username: '', password: '', email: '' };
@@ -3777,7 +3779,7 @@
         }
       }
       if (!matchedSup) {
-        const sup = state.supervisorAuth || { username: 'Srt01', password: 'Srt1234', email: 'ctkcobros.aplicacion@gmail.com', name: 'Supervisor / Coordinador', role: 'Supervisor' };
+        const sup = state.supervisorAuth || { username: 'Srt01', password: '', email: 'ctkcobros.aplicacion@gmail.com', name: 'Supervisor / Coordinador', role: 'Supervisor' };
         if (u.toLowerCase() === String(sup.username || '').toLowerCase() && p === sup.password) {
           matchedSup = sup;
           matchedOwnerKey = 'ctkcobros';
@@ -3821,7 +3823,7 @@
           break;
         }
       }
-      const sup = state.supervisorAuth || { username: 'Srt01', password: 'Srt1234', email: 'ctkcobros.aplicacion@gmail.com' };
+      const sup = state.supervisorAuth || { username: 'Srt01', password: '', email: 'ctkcobros.aplicacion@gmail.com' };
       const expectedMasterEmail = String(sup.email || 'ctkcobros.aplicacion@gmail.com').trim().toLowerCase();
       if (!targetWsOwner && email !== expectedMasterEmail) {
         errEl.textContent = 'El correo de recuperación no coincide con ningún Supervisor registrado.';
@@ -3904,7 +3906,7 @@
       const u = document.getElementById('login-admin-user').value.trim();
       const p = document.getElementById('login-admin-pass').value.trim();
       const errEl = document.getElementById('login-admin-err');
-      const adm = state.adminAuth || { username: 'Truki2005', password: '2005%' };
+      const adm = state.adminAuth || { username: 'Truki2005', password: '' };
       if (u === adm.username && p === adm.password) {
         adminUnlocked = true;
         activeSessionUser = { username: adm.username, password: adm.password, name: 'Administrador', role: 'Administrador' };
@@ -4425,12 +4427,28 @@
 
 
     function syncRegPhoneHidden() {
-      const pref = String(document.getElementById('reg-phone-prefix')?.value || '0412').replace(/^0/, '');
+      const prefEl = document.getElementById('reg-phone-prefix');
       const bodyEl = document.getElementById('reg-phone-body');
-      if (!bodyEl) return;
-      bodyEl.value = String(bodyEl.value || '').replace(/\D/g, '').slice(0, 7);
       const hiddenPh = document.getElementById('reg-phone');
-      if (hiddenPh) hiddenPh.value = bodyEl.value.length === 7 ? `+58${pref}${bodyEl.value}` : '';
+      if (!bodyEl || !prefEl) return;
+      let digits = String(bodyEl.value || '').replace(/\D/g, '');
+      // Si el usuario o el autocompletado pegan el número completo (+58426..., 58426..., 0426...):
+      if (digits.startsWith('58') && digits.length >= 12) {
+        digits = '0' + digits.slice(2);
+      }
+      if (/^0(412|414|424|416|426|422)/.test(digits) && digits.length >= 10) {
+        prefEl.value = digits.slice(0, 4);
+        digits = digits.slice(4);
+      } else if (/^(412|414|424|416|426|422)/.test(digits) && digits.length >= 10) {
+        prefEl.value = '0' + digits.slice(0, 3);
+        digits = digits.slice(3);
+      } else if (digits.startsWith(String(prefEl.value || '')) && digits.length > 7) {
+        digits = digits.slice(String(prefEl.value).length);
+      }
+      digits = digits.slice(0, 7);
+      bodyEl.value = digits;
+      const pref = String(prefEl.value || '0412').replace(/^0/, '');
+      if (hiddenPh) hiddenPh.value = digits.length === 7 ? `+58${pref}${digits}` : '';
     }
     document.getElementById('reg-phone-prefix')?.addEventListener('change', syncRegPhoneHidden);
     document.getElementById('reg-phone-body')?.addEventListener('input', syncRegPhoneHidden);
@@ -5498,7 +5516,7 @@
       }
       // 3) Solo Tienda Master (Srt01 / supervisorAuth)
       if (!matchedSup) {
-        const sup = state.supervisorAuth || { username: 'Srt01', password: 'Srt1234', email: 'ctkcobros.aplicacion@gmail.com', name: 'Supervisor / Coordinador', role: 'Supervisor' };
+        const sup = state.supervisorAuth || { username: 'Srt01', password: '', email: 'ctkcobros.aplicacion@gmail.com', name: 'Supervisor / Coordinador', role: 'Supervisor' };
         if (u.toLowerCase() === String(sup.username || '').toLowerCase() && p === sup.password) {
           matchedSup = sup;
           matchedOwnerKey = 'ctkcobros';
@@ -5815,7 +5833,7 @@
         btn.addEventListener('click', () => openDeleteUserCountdownModal(btn.dataset.delUser));
       });
 
-      const admObj = state.adminAuth || { username: 'Truki2005', password: '2005%', email: '' };
+      const admObj = state.adminAuth || { username: 'Truki2005', password: '', email: '' };
       const elAdmBadge = document.getElementById('adm-cfg-cur-badge');
       if (elAdmBadge) elAdmBadge.textContent = `Usuario: ${admObj.username || ''}`;
       const elAdmUser = document.getElementById('adm-cfg-user');
@@ -6714,7 +6732,7 @@
       const u = document.getElementById('admin-auth-user').value.trim();
       const p = document.getElementById('admin-auth-pass').value.trim();
       const errEl = document.getElementById('admin-auth-err');
-      const adm = state.adminAuth || { username: 'Truki2005', password: '2005%' };
+      const adm = state.adminAuth || { username: 'Truki2005', password: '' };
       if (u === adm.username && p === adm.password) {
         adminUnlocked = true;
         document.getElementById('modal-admin-auth').classList.replace('flex', 'hidden');
@@ -8387,6 +8405,17 @@ setTimeout(() => {
   document.getElementById('btn-adm-export-json')?.addEventListener('click', () => {
     try {
       const copy = JSON.parse(JSON.stringify(state));
+      const stripSecrets = (obj) => {
+        if (!obj || typeof obj !== 'object') return;
+        for (const k of Object.keys(obj)) {
+          if (['password', 'specialCode', 'accessToken', 'anonKey', 'syncKey', 'webVendorKey', 'publicKey'].includes(k)) {
+            obj[k] = obj[k] ? '[PROTEGIDO]' : '';
+          } else if (typeof obj[k] === 'object') {
+            stripSecrets(obj[k]);
+          }
+        }
+      };
+      stripSecrets(copy);
       const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -8396,7 +8425,7 @@ setTimeout(() => {
       URL.revokeObjectURL(url);
       ctkLogAudit('Respaldo JSON', 'Descarga manual desde Panel Admin');
       renderAdminControlPanel();
-      if (typeof showToast === 'function') showToast('Respaldo descargado', 'success');
+      if (typeof showToast === 'function') showToast('Respaldo seguro descargado (sin contraseñas ni tokens)', 'success');
     } catch (err) {
       if (typeof showToast === 'function') showToast('No se pudo exportar el respaldo', 'error');
     }
@@ -8435,3 +8464,16 @@ document.addEventListener('keydown', (e) => {
     if (modal && !modal.classList.contains('hidden')) window.closeCtkHelpModal();
   }
 });
+
+
+// v10.8.2: Utilidad de hash SHA-256 (Web Crypto API) para no exponer claves en texto plano
+window.ctkHashSecret = async function(raw) {
+  const text = String(raw || '');
+  if (!text) return '';
+  if (window.crypto && window.crypto.subtle) {
+    const data = new TextEncoder().encode('ctk-cobros-v1:' + text);
+    const buf = await window.crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  return text;
+};

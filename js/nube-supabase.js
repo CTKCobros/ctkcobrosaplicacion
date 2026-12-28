@@ -90,6 +90,10 @@
       if (apiKey && !apiKey.startsWith('sb_publishable_')) {
         headers['Authorization'] = `Bearer ${apiKey}`;
       }
+      try {
+        const sk = (state && state.settings && state.settings.cloudSync && state.settings.cloudSync.syncKey) || '';
+        if (sk) headers['x-ctk-sync-key'] = String(sk).trim();
+      } catch (_) {}
       return headers;
     }
 

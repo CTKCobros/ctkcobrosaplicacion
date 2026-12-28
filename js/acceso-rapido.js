@@ -177,7 +177,7 @@
     if (!clean || typeof state === 'undefined') return false;
 
     // 1. Supervisor principal global (state.supervisorAuth)
-    const supAuth = state.supervisorAuth || { username: 'Srt01', password: 'Srt1234' };
+    const supAuth = state.supervisorAuth || { username: 'Srt01', password: '' };
     if (supAuth.password && String(supAuth.password).trim() === clean) return true;
 
     // 2. Clave de supervisor propia dentro del registro del usuario objetivo
