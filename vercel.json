@@ -36,11 +36,11 @@
       "destination": "/app.html"
     },
     {
-      "source": "/admin",
+      "source": "/ctk-ad05",
       "destination": "/app.html"
     },
     {
-      "source": "/admin/",
+      "source": "/ctk-ad05/",
       "destination": "/app.html"
     }
   ]
