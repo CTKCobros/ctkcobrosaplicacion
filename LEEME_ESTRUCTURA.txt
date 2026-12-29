@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.8.6 ===
+=== VERSION ACTUAL: v10.8.8 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -1017,3 +1017,17 @@ Archivos a reemplazar en GitHub para v10.1.0:
 === NOVEDADES v10.8.6 ===
 1. Corregido el bug que borraba automáticamente al usuario "Jmolina" al cargar la página en js/app.js.
    La fila CTK-TIENDA-JMOLINA en Supabase ya estaba intacta; ahora el inicio de sesión y guardado de Jmolina funcionan con normalidad.
+
+
+=== NOVEDADES v10.8.7 ===
+1. Corrección de sincronización de usuarios en el Panel Admin (js/nube-supabase.js):
+   - Supabase ahora es la fuente de verdad de deletedUsers (incluso cuando se vacía a []).
+   - Evita que el caché local del PC del Administrador vuelva a subir la lista negra vieja y borre usuarios nuevos.
+   - Se quitó la cabecera personalizada x-ctk-sync-key para evitar bloqueos CORS en navegadores estrictos.
+
+
+=== NOVEDADES v10.8.8 (Auditoría Completa) ===
+1. Corregido js/nube-supabase.js (pushMasterUsersToSupabase): ya NO re-fusiona listas negras viejas del caché local con Supabase.
+2. Sincronizado js/diagnostico-sintaxis.js a v10.8.8 (elimina la advertencia ámbar de sw.js).
+3. Eliminados 15 restos de código muerto de WhatsApp OTP en js/email-verificacion.js y js/app.js.
+4. Eliminados 8 restos de código muerto de reg-phone / syncRegPhoneHidden en js/app.js.
