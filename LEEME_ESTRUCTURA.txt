@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.8.8 ===
+=== VERSION ACTUAL: v10.8.9 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -1031,3 +1031,10 @@ Archivos a reemplazar en GitHub para v10.1.0:
 2. Sincronizado js/diagnostico-sintaxis.js a v10.8.8 (elimina la advertencia ámbar de sw.js).
 3. Eliminados 15 restos de código muerto de WhatsApp OTP en js/email-verificacion.js y js/app.js.
 4. Eliminados 8 restos de código muerto de reg-phone / syncRegPhoneHidden en js/app.js.
+
+
+=== NOVEDADES v10.8.9 ===
+1. Redirección automática APK/PWA en index.html:
+   - Si se abre desde la APK Android (android-app://) o PWA instalada (display-mode: standalone), abre /app.html directamente.
+   - Si se entra desde Google o navegador normal, sigue mostrando la página comercial (index.html).
+   - Funciona incluso con APKs ya instalados sin tener que regenerarlos.

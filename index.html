@@ -18,6 +18,16 @@
   <meta property="og:url" content="https://www.ctksistech.com/" />
   <meta property="og:type" content="website" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    (function() {
+      var ref = document.referrer || '';
+      var isTwa = ref.indexOf('android-app://') === 0;
+      var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || (window.navigator && window.navigator.standalone === true);
+      if ((isTwa || isStandalone) && window.location.search.indexOf('landing=1') === -1) {
+        window.location.replace('/app.html');
+      }
+    })();
+  </script>
 </head>
 <body class="bg-slate-950 text-white antialiased selection:bg-blue-600 selection:text-white">
   <!-- ENCABEZADO -->
