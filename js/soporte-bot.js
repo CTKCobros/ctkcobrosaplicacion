@@ -1,5 +1,5 @@
 /* =========================================================================
- * CTK Cobros — Asistente de Ayuda y Reporte de Errores (v10.9.2)
+ * CTK Cobros — Asistente de Ayuda y Reporte de Errores (v10.9.3)
  * Funciona de forma independiente tanto en index.html (web comercial)
  * como en app.html (login y dentro del sistema POS).
  * Los reportes se envían a ctkcobros.aplicacion@gmail.com vía EmailJS
@@ -9,7 +9,7 @@
   if (window.__ctkSoporteBotLoaded) return;
   window.__ctkSoporteBotLoaded = true;
 
-  const BOT_VERSION = 'v10.9.2';
+  const BOT_VERSION = 'v10.9.3';
   const SUPPORT_EMAIL = 'ctkcobros.aplicacion@gmail.com';
   const SUPPORT_WA = '584145884114';
   const EMAILJS_FALLBACK = {

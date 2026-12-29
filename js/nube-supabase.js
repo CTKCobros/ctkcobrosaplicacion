@@ -94,6 +94,15 @@
     }
 
     async function syncWithSupabaseCloud(silent = false) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        const cfgOff = getCloudCfg();
+        cfgOff.pendingOfflineSync = true;
+        if (!silent && typeof showToast === 'function') {
+          showToast('Sin internet: factura guardada en este equipo. Se sincronizará al volver la conexión.', 'warn');
+        }
+        if (typeof updateOfflineStatusBadge === 'function') updateOfflineStatusBadge(false, cfgOff.pendingCount || 0);
+        return;
+      }
       const cfg = getCloudCfg();
       const baseUrl = cleanSupaUrl(cfg.url);
       const apiKey = cleanAsciiInput(cfg.anonKey);
@@ -519,6 +528,9 @@
 
     function initSupabaseCloudSync() {
       renderSupabaseSettingsUI();
+      if (typeof updateOfflineStatusBadge === 'function') {
+        updateOfflineStatusBadge(typeof navigator === 'undefined' ? true : navigator.onLine !== false, getCloudCfg().pendingCount || 0);
+      }
       if (supaAutoTimer) clearInterval(supaAutoTimer);
       const cfg = getCloudCfg();
       if (cfg.autoSync === true && cfg.url && cfg.anonKey) {
@@ -880,3 +892,67 @@
         }
       });
     }
+
+    // =========================================================================
+    // v10.9.3: MODO OFFLINE (FACTURACIÓN SIN INTERNET + AUTO-SINCRONIZACIÓN)
+    // =========================================================================
+    function updateOfflineStatusBadge(isOnline, pendingCount) {
+      let badge = document.getElementById('ctk-offline-badge');
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.id = 'ctk-offline-badge';
+        badge.style.cssText = 'position:fixed;left:14px;bottom:16px;z-index:9989;display:none;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-family:system-ui,-apple-system,sans-serif;font-size:11px;font-weight:700;box-shadow:0 8px 20px rgba(2,6,23,0.3);backdrop-filter:blur(8px);pointer-events:none;transition:opacity .2s ease;';
+        document.body.appendChild(badge);
+      }
+      if (!isOnline) {
+        badge.style.display = 'inline-flex';
+        badge.style.background = 'rgba(180,83,9,0.94)';
+        badge.style.color = '#fef3c7';
+        badge.style.border = '1px solid rgba(251,191,36,0.5)';
+        const extra = pendingCount > 0 ? ` (${pendingCount} pend.)` : '';
+        badge.textContent = 'Sin internet • Guardando local' + extra;
+      } else if (pendingCount > 0) {
+        badge.style.display = 'inline-flex';
+        badge.style.background = 'rgba(29,78,216,0.94)';
+        badge.style.color = '#dbeafe';
+        badge.style.border = '1px solid rgba(147,197,253,0.5)';
+        badge.textContent = `Sincronizando ${pendingCount} cambio(s)...`;
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    function handleConnectionRestored() {
+      const cfg = getCloudCfg();
+      const hadPending = (cfg.pendingCount || 0) > 0 || cfg.pendingOfflineSync;
+      updateOfflineStatusBadge(true, cfg.pendingCount || 0);
+      if (hadPending && typeof showToast === 'function') {
+        showToast('Internet recuperado — sincronizando ventas pendientes...', 'info');
+      }
+      if (cfg.url && cfg.anonKey && typeof activeSessionUser !== 'undefined' && activeSessionUser && state.activeWorkspaceOwner) {
+        setTimeout(() => {
+          syncWithSupabaseCloud(true).then(() => {
+            cfg.pendingOfflineSync = false;
+            saveState();
+            updateOfflineStatusBadge(navigator.onLine !== false, getCloudCfg().pendingCount || 0);
+            if (hadPending && typeof showToast === 'function') {
+              showToast('Ventas y facturas offline sincronizadas en la nube');
+            }
+          }).catch(() => {});
+        }, 800);
+      }
+    }
+
+    function handleConnectionLost() {
+      const cfg = getCloudCfg();
+      cfg.pendingOfflineSync = true;
+      saveState();
+      updateOfflineStatusBadge(false, cfg.pendingCount || 0);
+      if (typeof showToast === 'function') {
+        showToast('Sin internet: puedes seguir facturando. Se sincronizará al reconectar.', 'warn');
+      }
+    }
+
+    window.addEventListener('online', handleConnectionRestored);
+    window.addEventListener('offline', handleConnectionLost);
+
