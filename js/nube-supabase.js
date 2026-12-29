@@ -90,10 +90,6 @@
       if (apiKey && !apiKey.startsWith('sb_publishable_')) {
         headers['Authorization'] = `Bearer ${apiKey}`;
       }
-      try {
-        const sk = (state && state.settings && state.settings.cloudSync && state.settings.cloudSync.syncKey) || '';
-        if (sk) headers['x-ctk-sync-key'] = String(sk).trim();
-      } catch (_) {}
       return headers;
     }
 
@@ -121,12 +117,9 @@
               if (!silent) showToast('La Sync Key no coincide con la de la nube', 'error');
               return;
             }
-            if (Array.isArray(remote.deletedUsers) && remote.deletedUsers.length) {
-              state.deletedUsers = Array.isArray(state.deletedUsers) ? state.deletedUsers : [];
-              remote.deletedUsers.forEach(du => {
-                const k = String(du || '').toLowerCase();
-                if (k && !state.deletedUsers.includes(k)) state.deletedUsers.push(k);
-              });
+            // v10.8.7: Supabase es la fuente de verdad para deletedUsers (incluso si está vacía [])
+            if (Array.isArray(remote.deletedUsers)) {
+              state.deletedUsers = Array.from(new Set(remote.deletedUsers.map(du => String(du || '').trim().toLowerCase()).filter(Boolean)));
             }
             const deletedSet = new Set((state.deletedUsers || []).map(x => String(x || '').toLowerCase()));
             if (deletedSet.size > 0) {
@@ -422,8 +415,9 @@
             const rows = await getRes.json();
             const remote = Array.isArray(rows) && rows[0] && rows[0].payload ? rows[0].payload : null;
             if (remote) {
-              const delSet = new Set([...(state.deletedUsers || []), ...(remote.deletedUsers || [])].map(x => String(x || '').toLowerCase()));
-              state.deletedUsers = Array.from(delSet).filter(Boolean);
+              // v10.8.8: Supabase manda sobre deletedUsers para no resucitar listas negras viejas
+              const delSet = new Set((Array.isArray(remote.deletedUsers) ? remote.deletedUsers : (state.deletedUsers || [])).map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
+              state.deletedUsers = Array.from(delSet);
               const mergedUsers = new Map();
               (remote.users || []).forEach(ru => {
                 const k = ru && ru.username ? String(ru.username).toLowerCase() : '';

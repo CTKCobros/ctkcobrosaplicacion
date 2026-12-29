@@ -4426,32 +4426,6 @@
     }
 
 
-    function syncRegPhoneHidden() {
-      const prefEl = document.getElementById('reg-phone-prefix');
-      const bodyEl = document.getElementById('reg-phone-body');
-      const hiddenPh = document.getElementById('reg-phone');
-      if (!bodyEl || !prefEl) return;
-      let digits = String(bodyEl.value || '').replace(/\D/g, '');
-      // Si el usuario o el autocompletado pegan el número completo (+58426..., 58426..., 0426...):
-      if (digits.startsWith('58') && digits.length >= 12) {
-        digits = '0' + digits.slice(2);
-      }
-      if (/^0(412|414|424|416|426|422)/.test(digits) && digits.length >= 10) {
-        prefEl.value = digits.slice(0, 4);
-        digits = digits.slice(4);
-      } else if (/^(412|414|424|416|426|422)/.test(digits) && digits.length >= 10) {
-        prefEl.value = '0' + digits.slice(0, 3);
-        digits = digits.slice(3);
-      } else if (digits.startsWith(String(prefEl.value || '')) && digits.length > 7) {
-        digits = digits.slice(String(prefEl.value).length);
-      }
-      digits = digits.slice(0, 7);
-      bodyEl.value = digits;
-      const pref = String(prefEl.value || '0412').replace(/^0/, '');
-      if (hiddenPh) hiddenPh.value = digits.length === 7 ? `+58${pref}${digits}` : '';
-    }
-    document.getElementById('reg-phone-prefix')?.addEventListener('change', syncRegPhoneHidden);
-    document.getElementById('reg-phone-body')?.addEventListener('input', syncRegPhoneHidden);
 
     function validateRegStep(step) {
       const errEl = document.getElementById('reg-error');
@@ -4580,8 +4554,7 @@
         return;
       }
 
-      if (typeof syncRegPhoneHidden === 'function') syncRegPhoneHidden();
-      const regPhoneRaw = (document.getElementById('reg-phone')?.value || '').trim();
+      const regPhoneRaw = '';
       const regPhoneDigits = regPhoneRaw.replace(/\D/g, '');
       if (otpBox.classList.contains('hidden')) {
         errEl.classList.add('hidden');
@@ -6652,7 +6625,6 @@
         document.getElementById('admin-sec-control')?.classList.toggle('hidden', !showAll && sec !== 'control');
         document.getElementById('admin-sec-cloud')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
         document.getElementById('admin-sec-emailjs')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
-        document.getElementById('admin-sec-whatsapp')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
         document.getElementById('admin-sec-page')?.classList.toggle('hidden', !showStyles);
         document.getElementById('admin-sec-layout')?.classList.toggle('hidden', !showStyles);
         document.getElementById('admin-sec-themes')?.classList.toggle('hidden', !showStyles);
