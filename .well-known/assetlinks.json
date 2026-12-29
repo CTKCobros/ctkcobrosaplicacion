@@ -2,7 +2,7 @@
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "com.ctksistech.twa",
-        "sha256_cert_fingerprints": ["9C:09:94:A6:CD:63:11:DC:5D:C4:16:76:49:98:99:FB:5F:BC:18:5E:3E:B2:3B:CF:A3:EF:D3:25:57:6E:CA:B5"]
+        "package_name": "com.ctksistech.www.twa",
+        "sha256_cert_fingerprints": ["2E:9A:69:D5:06:ED:44:B3:4D:42:2C:C3:C0:7C:A3:33:D9:34:43:B8:C7:DE:82:51:F6:95:51:34:75:1D:70:5D"]
       }
     }]
