@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.9.1 ===
+=== VERSION ACTUAL: v10.9.2 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -1048,3 +1048,8 @@ Archivos a reemplazar en GitHub para v10.1.0:
 
 === NOVEDADES v10.9.1 ===
 - Enlace privado de Administrador actualizado a /ctk-ad05 (y respaldo /app.html?acceso=ctk-ad05 y #ctk-ad05).
+
+=== NOVEDADES v10.9.2 ===
+- Nuevo Asistente CTK Cobros (js/soporte-bot.js) integrado en index.html (web comercial) y app.html (login y POS).
+- Permite reportar errores/fallas en privado, enviar sugerencias y consultar preguntas frecuentes.
+- Envía los reportes a ctkcobros.aplicacion@gmail.com vía EmailJS con respaldo directo a WhatsApp y correo (mailto:).
