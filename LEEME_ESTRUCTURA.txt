@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.9.3 ===
+=== VERSION ACTUAL: v10.9.4 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -1057,3 +1057,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 === NOVEDADES v10.9.3 ===
 - Corregido LOCAL_VER en js/app.js (estaba fijo en v10.7.4) para que el modal Actualizaciones y Descargas muestre la versión real.
 - Modo Offline mejorado en js/nube-supabase.js: detección automática sin internet, aviso visual en esquina inferior izquierda y auto-sincronización al recuperar conexión.
+
+=== NOVEDADES v10.9.4 ===
+- Windows .exe (ctk_cobros_app.py): abre siempre maximizado a pantalla completa (pywebview maximized=True + Edge/Chrome --start-maximized).
+- Comprobante de Cierre de Caja / Reporte Z (js/app.js): diseño ejecutivo distinto a factura de venta con total USD/Bs, divisas vs bolívares, porcentaje por método, efectivo esperado en gaveta, IVA/descuentos/utilidad, top productos y doble firma.

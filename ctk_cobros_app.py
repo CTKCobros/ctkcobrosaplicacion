@@ -16,7 +16,7 @@ import threading
 import urllib.request
 import webbrowser
 
-APP_VERSION = "v10.9.3"
+APP_VERSION = "v10.9.4"
 ADMIN_VAULT_HASH = "c790e7a01d8ae4d4a85e64f82ff0908d685bf345c197afb06332fe91c95e24e4"
 
 
@@ -262,7 +262,7 @@ def open_in_app_browser(url: str, storage_dir: str) -> bool:
                 subprocess.Popen([
                     exe,
                     f"--app={url}",
-                    "--window-size=1280,820",
+                    "--start-maximized",
                     f"--user-data-dir={profile_dir}",
                 ])
                 return True
@@ -659,11 +659,21 @@ def main():
         win = webview.create_window(
             f"CTK Cobros ({APP_VERSION})",
             url,
-            width=1280,
-            height=820,
-            min_size=(380, 640),
+            width=1366,
+            height=768,
+            min_size=(800, 600),
+            maximized=True,
             js_api=api,
         )
+        try:
+            def _ensure_maximized():
+                try:
+                    win.maximize()
+                except Exception:
+                    pass
+            win.events.shown += _ensure_maximized
+        except Exception:
+            pass
         global _MAIN_WINDOW
         _MAIN_WINDOW = win
         start_kwargs = {
