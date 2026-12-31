@@ -9,6 +9,7 @@
       annual: 'Ventas del Año',
       transactions: 'Transacciones • Biopago y Cashea',
       credit: 'Crédito',
+      proveedores: 'Proveedores y Contactos',
       sales: 'Cierre de Caja y Factura',
       cashconfig: 'Ajustes de Caja',
       returns: 'Devoluciones',

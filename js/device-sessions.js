@@ -1,17 +1,17 @@
 /* =========================================================================
- * CTK Cobros — Control de Dispositivos y Sesiones Activas (v10.12.0)
+ * CTK Cobros — Control de Dispositivos y Sesiones Activas (v10.13.5)
  * Limita por defecto cada licencia a 1 PC + 1 Teléfono (configurable).
- * Registra cada equipo en u.activeSessions, actualiza heartbeat cada 30s
- * y permite al Administrador ver, desvincular equipos individuales o
- * liberar todos los cupos de un usuario desde Control de Sesiones.
+ * Valida EN VIVO contra Supabase (CTK-TIENDA-MASTER) al iniciar sesión y
+ * cada 10s para expulsar de inmediato una 2da PC / navegador o teléfono.
  * ========================================================================= */
 (function () {
   if (window.__ctkDeviceSessionsLoaded) return;
   window.__ctkDeviceSessionsLoaded = true;
 
   const DEVICE_KEY = 'ctk_device_id_v1';
-  const HEARTBEAT_MS = 30000;
-  const STALE_MS = 7 * 24 * 60 * 60 * 1000; // 7 días de inactividad = cupo vencido
+  const HEARTBEAT_MS = 20000;
+  const LIVE_CHECK_MS = 10000;
+  const STALE_MS = 24 * 60 * 60 * 1000; // 24 horas sin actividad = cupo liberado
   const SUPPORT_WA = '584145884114';
 
   function getStateRef() {
@@ -24,6 +24,10 @@
   function getSessionUserRef() {
     try {
       if (typeof activeSessionUser !== 'undefined' && activeSessionUser) return activeSessionUser;
+    } catch (_) {}
+    try {
+      const saved = JSON.parse(localStorage.getItem('ctk_active_session_v1') || 'null');
+      if (saved && saved.user && saved.user.username) return saved.user;
     } catch (_) {}
     return null;
   }
@@ -88,21 +92,19 @@
     if (!st) return { enabled: true, maxPc: 1, maxMobile: 1 };
     if (!st.settings) st.settings = {};
     if (!st.settings.deviceLimits) {
-      st.settings.deviceLimits = {
-        enabled: true,
-        maxPc: 1,
-        maxMobile: 1
-      };
+      st.settings.deviceLimits = { enabled: true, maxPc: 1, maxMobile: 1 };
     }
     return st.settings.deviceLimits;
   }
 
+  // Solo el verdadero Administrador está exento (nunca un cliente/licenciatario)
   function isAdminSession(usr) {
     if (!usr) return false;
     const role = String(usr.role || '').toLowerCase();
+    const uname = String(usr.username || '').toLowerCase();
     if (role === 'administrador' || role === 'admin') return true;
     try {
-      if (typeof adminUnlocked !== 'undefined' && adminUnlocked) return true;
+      if (typeof adminUnlocked !== 'undefined' && adminUnlocked && uname === 'ctkcobros') return true;
     } catch (_) {}
     return false;
   }
@@ -125,11 +127,14 @@
   }
 
   function showLimitBlockedOverlay(reason, occupied) {
+    // Cerrar sesión local de inmediato para que no pueda seguir operando
+    try { localStorage.removeItem('ctk_active_session_v1'); } catch (_) {}
+
     let ov = document.getElementById('ctk-device-limit-overlay');
     if (!ov) {
       ov = document.createElement('div');
       ov.id = 'ctk-device-limit-overlay';
-      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.96);color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,sans-serif;';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.97);color:#f8fafc;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,sans-serif;';
       document.body.appendChild(ov);
     }
     const items = (occupied || []).map(d =>
@@ -142,20 +147,18 @@
     ov.innerHTML = `
       <div style="max-width:420px;width:100%;background:#1e293b;border:1px solid #475569;border-radius:20px;padding:24px;text-align:center;box-shadow:0 24px 48px rgba(0,0,0,0.45);">
         <div style="width:48px;height:48px;border-radius:14px;background:rgba(244,63,94,0.2);color:#fb7185;display:inline-flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:10px;">🔒</div>
-        <h2 style="font-size:18px;font-weight:800;margin:0 0 6px;">Límite de Dispositivos Alcanzado</h2>
+        <h2 style="font-size:18px;font-weight:800;margin:0 0 6px;">Sesión Bloqueada — Límite de Dispositivos</h2>
         <p style="font-size:12px;color:#cbd5e1;line-height:1.45;margin:0 0 12px;">${esc(reason)}</p>
         ${items ? `<div style="display:flex;flex-direction:column;gap:6px;text-align:left;margin-bottom:14px;">${items}</div>` : ''}
         <div style="display:flex;flex-direction:column;gap:8px;">
           <a href="https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent('Hola, necesito liberar un dispositivo en mi licencia de CTK Cobros.')}" target="_blank" rel="noopener noreferrer" style="display:block;padding:10px 12px;border-radius:12px;background:#059669;color:#ffffff;font-weight:700;font-size:12px;text-decoration:none;">Pedir liberación por WhatsApp</a>
-          <button type="button" id="ctk-dev-limit-logout" style="padding:10px 12px;border-radius:12px;background:#334155;color:#ffffff;border:none;font-weight:700;font-size:12px;cursor:pointer;">Cerrar sesión en este equipo</button>
+          <button type="button" id="ctk-dev-limit-logout" style="padding:10px 12px;border-radius:12px;background:#334155;color:#ffffff;border:none;font-weight:700;font-size:12px;cursor:pointer;">Ir al inicio de sesión</button>
         </div>
       </div>
     `;
     document.getElementById('ctk-dev-limit-logout')?.addEventListener('click', () => {
       ov.remove();
-      try {
-        localStorage.removeItem('ctk_active_session_v1');
-      } catch (_) {}
+      try { localStorage.removeItem('ctk_active_session_v1'); } catch (_) {}
       const btnLogout = document.getElementById('btn-logout');
       if (btnLogout) btnLogout.click();
       else window.location.reload();
@@ -165,6 +168,69 @@
   function removeLimitOverlay() {
     const ov = document.getElementById('ctk-device-limit-overlay');
     if (ov) ov.remove();
+  }
+
+  function getSupaCreds() {
+    const st = getStateRef();
+    const cfg = (st && st.settings && st.settings.cloud) || {};
+    const url = String(cfg.url || '').trim().replace(/\/+$/, '');
+    const key = String(cfg.anonKey || '').replace(/[^\x20-\x7E]/g, '').trim();
+    if (!url || !key) return null;
+    return { url, key };
+  }
+
+  async function pullLiveUserFromSupabase(usernameLower) {
+    const creds = getSupaCreds();
+    if (!creds || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
+    try {
+      const headers = { apikey: creds.key, Authorization: 'Bearer ' + creds.key };
+      const res = await fetch(`${creds.url}/rest/v1/ctk_sync?store_code=eq.CTK-TIENDA-MASTER&select=payload&limit=1`, { headers, cache: 'no-store' });
+      if (!res.ok) return null;
+      const rows = await res.json();
+      const payload = Array.isArray(rows) && rows[0] && rows[0].payload ? rows[0].payload : null;
+      if (!payload) return null;
+
+      // Actualizar límites globales desde la nube
+      if (payload.deviceLimits && typeof payload.deviceLimits === 'object') {
+        const st = getStateRef();
+        if (st && st.settings) st.settings.deviceLimits = { ...payload.deviceLimits };
+      }
+
+      const rUsers = Array.isArray(payload.users) ? payload.users : [];
+      const remoteU = rUsers.find(x => String(x && x.username || '').toLowerCase() === usernameLower) || null;
+      if (remoteU) {
+        const st = getStateRef();
+        const localU = st && Array.isArray(st.users) ? st.users.find(x => String(x && x.username || '').toLowerCase() === usernameLower) : null;
+        if (localU) {
+          const rClr = remoteU.sessionsClearedAt ? new Date(remoteU.sessionsClearedAt).getTime() : 0;
+          const lClr = localU.sessionsClearedAt ? new Date(localU.sessionsClearedAt).getTime() : 0;
+          if (rClr > lClr) {
+            localU.activeSessions = Array.isArray(remoteU.activeSessions) ? [...remoteU.activeSessions] : [];
+            localU.revokedDevices = Array.isArray(remoteU.revokedDevices) ? [...remoteU.revokedDevices] : [];
+            localU.sessionsClearedAt = remoteU.sessionsClearedAt;
+          } else {
+            const byId = new Map();
+            (localU.activeSessions || []).forEach(s => { if (s && s.deviceId) byId.set(s.deviceId, s); });
+            (remoteU.activeSessions || []).forEach(s => {
+              if (!s || !s.deviceId) return;
+              const prev = byId.get(s.deviceId);
+              if (!prev || new Date(s.lastSeen || 0).getTime() >= new Date(prev.lastSeen || 0).getTime()) {
+                byId.set(s.deviceId, s);
+              }
+            });
+            localU.activeSessions = Array.from(byId.values());
+            localU.revokedDevices = Array.from(new Set([...(localU.revokedDevices || []), ...(remoteU.revokedDevices || [])]));
+          }
+          if (remoteU.suspended !== undefined) localU.suspended = remoteU.suspended;
+          if (remoteU.forceLogoutAt) localU.forceLogoutAt = remoteU.forceLogoutAt;
+          if (remoteU.maxPc !== undefined) localU.maxPc = remoteU.maxPc;
+          if (remoteU.maxMobile !== undefined) localU.maxMobile = remoteU.maxMobile;
+        }
+      }
+      return remoteU;
+    } catch (_) {
+      return null;
+    }
   }
 
   function pushIfOnline() {
@@ -177,15 +243,32 @@
   }
 
   let lastPushTs = 0;
+  let lastLiveCheckTs = 0;
+  let liveCheckBusy = false;
+  let lastSeenUserKey = '';
 
-  function validateAndHeartbeatCurrentDevice(forcePush) {
+  async function validateAndHeartbeatCurrentDevice(forceLive) {
     const sessUser = getSessionUserRef();
     if (!sessUser || isAdminSession(sessUser)) {
       removeLimitOverlay();
+      lastSeenUserKey = '';
       return;
     }
+    const uname = String(sessUser.ownerKey || sessUser.username || '').toLowerCase();
+    const isNewLogin = uname && uname !== lastSeenUserKey;
+    if (isNewLogin) lastSeenUserKey = uname;
+
     const u = findManagedUser(sessUser);
     if (!u) return;
+
+    // Consultar Supabase EN VIVO al iniciar sesión o cada 10s
+    const nowMs = Date.now();
+    if (!liveCheckBusy && (forceLive || isNewLogin || (nowMs - lastLiveCheckTs) >= LIVE_CHECK_MS)) {
+      liveCheckBusy = true;
+      lastLiveCheckTs = nowMs;
+      await pullLiveUserFromSupabase(uname);
+      liveCheckBusy = false;
+    }
 
     const limits = ensureLimitsCfg();
     cleanStaleSessions(u);
@@ -193,7 +276,11 @@
     const nowIso = new Date().toISOString();
     const nowTxt = new Date().toLocaleString('es-VE', { hour12: true });
 
-    // Si este dispositivo fue revocado por el Administrador, cerrar sesión inmediatamente
+    // Si fue suspendido o le aplicaron cierre remoto
+    if (u.suspended) {
+      showLimitBlockedOverlay('Tu cuenta está suspendida por el Administrador.', []);
+      return;
+    }
     if (Array.isArray(u.revokedDevices) && u.revokedDevices.includes(meta.deviceId)) {
       showLimitBlockedOverlay('El Administrador desvinculó o cerró la sesión en este dispositivo.', u.activeSessions);
       return;
@@ -208,7 +295,26 @@
       if (otherSameType.length >= maxAllowed) {
         const tipoLbl = meta.type === 'TEL' ? 'teléfono(s)' : 'computadora(s)';
         showLimitBlockedOverlay(
-          `Tu licencia permite máximo ${maxPc} PC y ${maxMob} teléfono(s). Ya tienes el cupo lleno de ${tipoLbl}. Cierra sesión en otro equipo o contacta a soporte.`,
+          `Tu licencia permite máximo ${maxPc} PC y ${maxMob} teléfono(s). Ya tienes una sesión activa en otra ${tipoLbl}. Cierra sesión en el otro equipo o pide liberación al Administrador.`,
+          u.activeSessions
+        );
+        return;
+      }
+    }
+
+    // También expulsar si por carrera simultánea excede el límite (se queda el primero que inició)
+    if (limits.enabled && existing) {
+      const sameType = u.activeSessions
+        .filter(s => s.type === meta.type)
+        .sort((a, b) => new Date(a.startedAt || a.lastSeen || 0).getTime() - new Date(b.startedAt || b.lastSeen || 0).getTime());
+      const maxPc = Math.max(1, Number((u.maxPc ?? limits.maxPc) || 1));
+      const maxMob = Math.max(1, Number((u.maxMobile ?? limits.maxMobile) || 1));
+      const maxAllowed = meta.type === 'TEL' ? maxMob : maxPc;
+      const myIdx = sameType.findIndex(s => s.deviceId === meta.deviceId);
+      if (myIdx >= maxAllowed) {
+        const tipoLbl = meta.type === 'TEL' ? 'teléfono(s)' : 'computadora(s)';
+        showLimitBlockedOverlay(
+          `Se detectó una sesión abierta antes en otro equipo (${maxPc} PC / ${maxMob} teléfono(s) máximo). Esta sesión de ${tipoLbl} ha sido cerrada.`,
           u.activeSessions
         );
         return;
@@ -240,13 +346,12 @@
     }
 
     persist();
-    if (forcePush || (Date.now() - lastPushTs) >= HEARTBEAT_MS) {
+    if ((Date.now() - lastPushTs) >= HEARTBEAT_MS) {
       lastPushTs = Date.now();
       pushIfOnline();
     }
   }
 
-  // Liberar el cupo al cerrar sesión normalmente
   function releaseCurrentDeviceSlot() {
     const sessUser = getSessionUserRef();
     if (!sessUser) return;
@@ -254,13 +359,11 @@
     if (!u || !Array.isArray(u.activeSessions)) return;
     const id = getOrCreateDeviceId();
     u.activeSessions = u.activeSessions.filter(s => s.deviceId !== id);
+    u.sessionsClearedAt = new Date().toISOString();
     persist();
     pushIfOnline();
   }
 
-  // -------------------------------------------------------------------------
-  // Render dentro de Administrador: Límites + Dispositivos conectados
-  // -------------------------------------------------------------------------
   function renderDeviceSessionsAdmin() {
     const box = document.getElementById('adm-devices-list');
     const limits = ensureLimitsCfg();
@@ -321,6 +424,7 @@
         u.activeSessions = (u.activeSessions || []).filter(s => s.deviceId !== devId);
         if (!Array.isArray(u.revokedDevices)) u.revokedDevices = [];
         if (!u.revokedDevices.includes(devId)) u.revokedDevices.push(devId);
+        u.sessionsClearedAt = new Date().toISOString();
         if (typeof window.ctkRecordSecurityEvent === 'function') {
           window.ctkRecordSecurityEvent(un, 'desvincular_equipo', `Dispositivo ${devId} desvinculado por Admin`);
         }
@@ -338,6 +442,7 @@
         if (!u) return;
         u.activeSessions = [];
         u.revokedDevices = [];
+        u.sessionsClearedAt = new Date().toISOString();
         if (typeof window.ctkRecordSecurityEvent === 'function') {
           window.ctkRecordSecurityEvent(un, 'liberar_cupos', 'Todos los dispositivos liberados por Admin');
         }
@@ -364,9 +469,10 @@
     document.getElementById('btn-logout')?.addEventListener('click', releaseCurrentDeviceSlot);
 
     renderDeviceSessionsAdmin();
-    validateAndHeartbeatCurrentDevice(false);
+    validateAndHeartbeatCurrentDevice(true);
     setInterval(() => validateAndHeartbeatCurrentDevice(false), 3000);
     window.ctkRenderDeviceSessions = renderDeviceSessionsAdmin;
+    window.ctkCheckDeviceLimitNow = () => validateAndHeartbeatCurrentDevice(false);
   }
 
   if (document.readyState === 'loading') {

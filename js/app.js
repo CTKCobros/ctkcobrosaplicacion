@@ -533,7 +533,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.13.4',
+        version: 'v10.13.5',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -637,7 +637,9 @@
       activeTab = tab;
       closeDrawer();
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`view-${tab}`).classList.remove('hidden');
+      if (tab === 'proveedores' && typeof window.renderProveedoresView === 'function') window.renderProveedoresView();
+      const _vtEl = document.getElementById(`view-${tab}`);
+      if (_vtEl) _vtEl.classList.remove('hidden');
       document.getElementById('header-active-section').textContent = SECTION_LABELS[tab] || 'CTK Cobros';
 
       document.querySelectorAll('.nav-tab').forEach(btn => {
@@ -662,6 +664,7 @@
       if (activeSessionUser) saveActiveSession(tab);
       if (tab === 'pos') renderPOS();
       if (tab === 'inventory') renderInventory();
+      if (tab === 'proveedores' && typeof window.renderProveedoresView === 'function') window.renderProveedoresView();
       if (tab === 'annual') renderAnnual();
       if (tab === 'transactions') renderTransactions();
       if (tab === 'sales') renderSales();
@@ -1912,7 +1915,7 @@
     }
 
     // =========================================================================
-    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.13.4)
+    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.13.5)
     // =========================================================================
     function openClosingInvoiceModal() {
       const now = new Date();
@@ -3875,7 +3878,7 @@
     document.getElementById('btn-back-login-3').addEventListener('click', () => showAuthView('login'));
     document.getElementById('btn-go-admin-login')?.addEventListener('click', () => showAuthView('admin-login'));
 
-    // v10.13.4: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
+    // v10.13.5: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
     (function checkPrivateAdminRoute() {
       try {
         const path = (window.location.pathname || '').toLowerCase();
@@ -5622,9 +5625,22 @@
           if (iSl !== -1) state.uiConfig.menuItems.splice(iSl + 1, 0, ccItem);
           else state.uiConfig.menuItems.push(ccItem);
         }
+        if (!state.uiConfig.menuItems.some(it => it && it.id === 'proveedores')) {
+          const iCr = state.uiConfig.menuItems.findIndex(it => it && it.id === 'credit');
+          const pItem = { id: 'proveedores', label: 'Proveedores y Contactos', icon: 'truck', type: 'builtin', visibility: 'todos' };
+          if (iCr !== -1) state.uiConfig.menuItems.splice(iCr + 1, 0, pItem);
+          else state.uiConfig.menuItems.push(pItem);
+        }
       }
       const allItems = (state.uiConfig && state.uiConfig.menuItems) || [];
-      const items = isAdminOrSupervisor() ? allItems : allItems.filter(it => !MANAGER_ONLY_TABS.has(it.id));
+      const items = allItems.filter(it => {
+        if (!it) return false;
+        const vis = it.visibility || '';
+        if (vis === 'admin') return !!adminUnlocked;
+        if (vis === 'supervisor_admin') return isAdminOrSupervisor();
+        if (vis === 'todos') return true;
+        return isAdminOrSupervisor() ? true : !MANAGER_ONLY_TABS.has(it.id);
+      });
       const style = (state.uiConfig && state.uiConfig.menuStyle) || 'drawer-dark';
 
       // Apply drawer theme (dark vs light vs cards)
@@ -5674,7 +5690,7 @@
             <span>Entrar como Supervisor</span>
           </button>
           `}
-          <!-- v10.13.4: Acceso Administrador oculto — solo vía enlace privado /ctk-ad05 -->
+          <!-- v10.13.5: Acceso Administrador oculto — solo vía enlace privado /ctk-ad05 -->
           <button id="drawer-tickets-btn-dyn" type="button" onclick="window.openSupTicketsModal && window.openSupTicketsModal(); if(typeof closeDrawer==='function') closeDrawer();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isLight ? 'text-amber-700 hover:bg-amber-50' : 'text-amber-300 hover:bg-amber-500/15 hover:text-amber-200'}">
             <i data-lucide="ticket" class="w-4 h-4 text-amber-500"></i>
             <span>Tickets de Soporte</span>
@@ -6556,6 +6572,7 @@
       const icon = document.getElementById('admin-menu-new-icon').value;
       const customType = document.getElementById('admin-menu-new-type').value;
       const content = document.getElementById('admin-menu-new-content').value.trim();
+      const visibility = (document.getElementById('admin-menu-new-roles') && document.getElementById('admin-menu-new-roles').value) || 'todos';
       if (!label) {
         showToast('Escribe un nombre para el apartado', 'warn');
         return;
@@ -6567,6 +6584,7 @@
         customIconPng: pendingNewMenuPng || '',
         type: 'custom',
         customType,
+        visibility,
         content,
         entries: []
       });
@@ -7820,6 +7838,7 @@
       document.addEventListener('keydown', (e) => {
         const k = (e.key || '').toLowerCase();
         const ctrl = e.ctrlKey || e.metaKey;
+        if (ctrl && e.shiftKey && k === 'r') return;
         if (
           e.key === 'F12' ||
           (ctrl && e.shiftKey && ['i', 'j', 'c'].includes(k)) ||
@@ -8185,10 +8204,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.13.4)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.13.5)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.13.4';
+      const LOCAL_VER = 'v10.13.5';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

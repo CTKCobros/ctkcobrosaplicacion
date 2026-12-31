@@ -12,7 +12,7 @@
   if (window.__ctkAdminSuiteLoaded) return;
   window.__ctkAdminSuiteLoaded = true;
 
-  const SUITE_VERSION = 'v10.13.4';
+  const SUITE_VERSION = 'v10.13.5';
 
   function getStateRef() {
     try {
@@ -88,6 +88,7 @@
     }
     const s = st.settings.adminSuite;
     if (!Array.isArray(s.tickets)) s.tickets = [];
+    if (!Array.isArray(s.deletedTicketIds)) s.deletedTicketIds = [];
     if (!Array.isArray(s.errorLog)) s.errorLog = [];
     if (!Array.isArray(s.securityLog)) s.securityLog = [];
     if (!Array.isArray(s.payments)) s.payments = [];
@@ -111,12 +112,15 @@
       origen: ticket.origen || 'Sistema',
       dispositivo: ticket.dispositivo || 'Navegador',
       fecha: ticket.fecha || nowStr(),
+      createdAt: ticket.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
       estado: 'pendiente',
       nota: ''
     });
     if (s.tickets.length > 200) s.tickets.length = 200;
     persist();
     renderTickets();
+    if (typeof window.ctkSyncTicketsWithSupabase === 'function') window.ctkSyncTicketsWithSupabase();
   };
 
   window.ctkRecordSystemError = function (source, message) {
@@ -221,8 +225,10 @@
         const tk = s.tickets.find(x => x.id === sel.dataset.tkStatus);
         if (!tk) return;
         tk.estado = sel.value;
+        tk.updatedAt = new Date().toISOString();
         persist();
         renderTickets();
+        if (typeof window.ctkSyncTicketsWithSupabase === 'function') window.ctkSyncTicketsWithSupabase();
         toast(`Ticket ${tk.id} marcado como ${tk.estado}`);
       });
     });
@@ -234,8 +240,10 @@
         const n = prompt(`Nota interna para ${tk.id}:`, tk.nota || '');
         if (n === null) return;
         tk.nota = n.trim();
+        tk.updatedAt = new Date().toISOString();
         persist();
         renderTickets();
+        if (typeof window.ctkSyncTicketsWithSupabase === 'function') window.ctkSyncTicketsWithSupabase();
       });
     });
 
@@ -243,9 +251,12 @@
       btn.addEventListener('click', () => {
         const id = btn.dataset.tkDel;
         if (!confirm(`¿Eliminar el ticket ${id}?`)) return;
+        s.deletedTicketIds = s.deletedTicketIds || [];
+        if (!s.deletedTicketIds.includes(id)) s.deletedTicketIds.push(id);
         s.tickets = s.tickets.filter(x => x.id !== id);
         persist();
         renderTickets();
+        if (typeof window.ctkSyncTicketsWithSupabase === 'function') window.ctkSyncTicketsWithSupabase();
         toast(`Ticket ${id} eliminado`);
       });
     });
@@ -556,9 +567,11 @@
           const tk = s.tickets.find(x => x.id === sel.dataset.supTkStatus);
           if (!tk) return;
           tk.estado = sel.value;
+          tk.updatedAt = new Date().toISOString();
           persist();
           renderSupTicketsModal();
           renderTickets();
+          if (typeof window.ctkSyncTicketsWithSupabase === 'function') window.ctkSyncTicketsWithSupabase();
           toast(`Ticket ${tk.id} marcado como ${tk.estado}`);
         });
       });
@@ -569,20 +582,24 @@
           const n = prompt(`Nota / respuesta para ${tk.id}:`, tk.nota || '');
           if (n === null) return;
           tk.nota = n.trim();
+          tk.updatedAt = new Date().toISOString();
           persist();
           renderSupTicketsModal();
           renderTickets();
+          if (typeof window.ctkSyncTicketsWithSupabase === 'function') window.ctkSyncTicketsWithSupabase();
         });
       });
     }
   }
 
+  window.ctkRenderSupTicketsList = renderSupTicketsModal;
   window.openSupTicketsModal = function () {
     const m = document.getElementById('modal-sup-tickets');
     if (!m) return;
     renderSupTicketsModal();
     m.classList.remove('hidden');
     m.classList.add('flex');
+    if (typeof window.ctkSyncTicketsWithSupabase === 'function') window.ctkSyncTicketsWithSupabase();
   };
 
   window.closeSupTicketsModal = function () {
@@ -717,6 +734,15 @@
       toast('Ticket enviado al Supervisor y Administrador');
     });
     window.ctkRenderAdminSuite = renderAllSuite;
+    // Sincronizar tickets en segundo plano cada 20s si está en línea
+    if (typeof window.ctkSyncTicketsWithSupabase === 'function') {
+      setTimeout(() => window.ctkSyncTicketsWithSupabase(), 800);
+      setInterval(() => {
+        if (typeof navigator === 'undefined' || navigator.onLine !== false) {
+          window.ctkSyncTicketsWithSupabase();
+        }
+      }, 20000);
+    }
   }
 
   if (document.readyState === 'loading') {

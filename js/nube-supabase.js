@@ -171,6 +171,13 @@
                     if (ru.role) lu.role = ru.role;
                     if (ru.storeCode) lu.storeCode = ru.storeCode;
                     if (ru.countryCode) lu.countryCode = ru.countryCode;
+                    const _mergedS = mergeUserSessionFields(lu, ru);
+                    lu.activeSessions = _mergedS.activeSessions;
+                    lu.revokedDevices = _mergedS.revokedDevices;
+                    if (_mergedS.sessionsClearedAt) lu.sessionsClearedAt = _mergedS.sessionsClearedAt;
+                    if (ru.suspended !== undefined) lu.suspended = ru.suspended;
+                    if (ru.maxPc !== undefined) lu.maxPc = ru.maxPc;
+                    if (ru.maxMobile !== undefined) lu.maxMobile = ru.maxMobile;
                     lu.syncedToSupabase = true;
                   }
                 }
@@ -206,6 +213,22 @@
             }
             if (remote.adminAuth && remote.adminAuth.username && remote.adminAuth.password) {
               state.adminAuth = { ...(state.adminAuth || {}), ...remote.adminAuth };
+            }
+            if (remote.deviceLimits && typeof remote.deviceLimits === 'object') {
+              state.settings = state.settings || {};
+              state.settings.deviceLimits = { ...remote.deviceLimits };
+            }
+            if (Array.isArray(remote.supportTickets) || Array.isArray(remote.deletedTicketIds)) {
+              state.settings = state.settings || {};
+              state.settings.adminSuite = state.settings.adminSuite || { tickets: [], deletedTicketIds: [] };
+              const _sLocal = state.settings.adminSuite;
+              _sLocal.deletedTicketIds = Array.from(new Set([...(remote.deletedTicketIds || []), ...(_sLocal.deletedTicketIds || [])].filter(Boolean)));
+              _sLocal.tickets = mergeSupportTicketsArrays(remote.supportTickets || [], _sLocal.tickets || [], _sLocal.deletedTicketIds);
+              if (typeof window.ctkRenderAdminSuite === 'function') window.ctkRenderAdminSuite();
+              if (typeof window.ctkRenderSupTicketsList === 'function') window.ctkRenderSupTicketsList();
+            }
+            if (typeof window.ctkCheckDeviceLimitNow === 'function') {
+              setTimeout(() => window.ctkCheckDeviceLimitNow(), 80);
             }
             if (remote.emailJs && remote.emailJs.serviceId && remote.emailJs.templateId && remote.emailJs.publicKey) {
               state.settings.emailJs = { ...remote.emailJs };
@@ -269,6 +292,7 @@
         }
 
         if (typeof adminUnlocked !== 'undefined' && adminUnlocked) {
+          const _suiteS = (state.settings && state.settings.adminSuite) || {};
           const masterPayload = {
             syncKey: cfg.syncKey || '',
             emailJs: state.settings.emailJs || null,
@@ -276,6 +300,9 @@
             deletedUsers: state.deletedUsers || [],
             deletedLicenses: state.deletedLicenses || [],
             licenses: state.licenses || [],
+            deviceLimits: (state.settings && state.settings.deviceLimits) || { enabled: true, maxPc: 1, maxMobile: 1 },
+            supportTickets: Array.isArray(_suiteS.tickets) ? _suiteS.tickets : [],
+            deletedTicketIds: Array.isArray(_suiteS.deletedTicketIds) ? _suiteS.deletedTicketIds : [],
             adminAuth: state.adminAuth || null,
             appIcon: (state.uiConfig && state.uiConfig.appIcon) || 'azul-real',
             globalUiConfig: {
@@ -357,7 +384,7 @@
                   continue;
                 }
                 // Conservar arreglos remotos si el local los tiene vacíos (por ejemplo tras una actualización)
-                ['products', 'sales', 'clients', 'creditCustomers', 'creditMovements', 'returns', 'accounting'].forEach(arrKey => {
+                ['products', 'sales', 'clients', 'creditCustomers', 'creditMovements', 'returns', 'accounting', 'suppliers', 'supplierOrders'].forEach(arrKey => {
                   if (countLen(ws, arrKey) === 0 && countLen(rWs, arrKey) > 0) {
                     ws[arrKey] = rWs[arrKey];
                   }
@@ -410,6 +437,98 @@
       }
     }
 
+    
+    function mergeUserSessionFields(prev, next) {
+      if (!prev) return next;
+      const out = { ...prev, ...next };
+      const pClr = prev.sessionsClearedAt ? new Date(prev.sessionsClearedAt).getTime() : 0;
+      const nClr = next.sessionsClearedAt ? new Date(next.sessionsClearedAt).getTime() : 0;
+      if (pClr > nClr) {
+        out.activeSessions = Array.isArray(prev.activeSessions) ? [...prev.activeSessions] : [];
+        out.revokedDevices = Array.isArray(prev.revokedDevices) ? [...prev.revokedDevices] : [];
+        out.sessionsClearedAt = prev.sessionsClearedAt;
+      } else if (nClr > pClr) {
+        out.activeSessions = Array.isArray(next.activeSessions) ? [...next.activeSessions] : [];
+        out.revokedDevices = Array.isArray(next.revokedDevices) ? [...next.revokedDevices] : [];
+        out.sessionsClearedAt = next.sessionsClearedAt;
+      } else {
+        const byId = new Map();
+        (prev.activeSessions || []).forEach(s => { if (s && s.deviceId) byId.set(s.deviceId, s); });
+        (next.activeSessions || []).forEach(s => {
+          if (!s || !s.deviceId) return;
+          const old = byId.get(s.deviceId);
+          if (!old || new Date(s.lastSeen || 0).getTime() >= new Date(old.lastSeen || 0).getTime()) {
+            byId.set(s.deviceId, s);
+          }
+        });
+        out.activeSessions = Array.from(byId.values());
+        out.revokedDevices = Array.from(new Set([...(prev.revokedDevices || []), ...(next.revokedDevices || [])]));
+      }
+      return out;
+    }
+
+    function mergeSupportTicketsArrays(remoteArr, localArr, deletedArr) {
+      const delSet = new Set((deletedArr || []).map(x => String(x || '').trim()).filter(Boolean));
+      const map = new Map();
+      (remoteArr || []).forEach(t => {
+        if (!t || !t.id || delSet.has(String(t.id))) return;
+        map.set(String(t.id), t);
+      });
+      (localArr || []).forEach(t => {
+        if (!t || !t.id || delSet.has(String(t.id))) return;
+        const k = String(t.id);
+        const prev = map.get(k);
+        if (!prev) {
+          map.set(k, t);
+        } else {
+          const pt = new Date(prev.updatedAt || prev.createdAt || 0).getTime();
+          const lt = new Date(t.updatedAt || t.createdAt || 0).getTime();
+          if (lt >= pt) map.set(k, { ...prev, ...t });
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime()).slice(0, 200);
+    }
+
+    window.ctkSyncTicketsWithSupabase = async function () {
+      const cfg = getCloudCfg();
+      const baseUrl = cleanSupaUrl(cfg.url);
+      const apiKey = cleanAsciiInput(cfg.anonKey);
+      if (!baseUrl || !apiKey || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+      try {
+        const headers = buildSupaHeaders(apiKey);
+        state.settings = state.settings || {};
+        state.settings.adminSuite = state.settings.adminSuite || { tickets: [], deletedTicketIds: [] };
+        const suite = state.settings.adminSuite;
+        const getRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.CTK-TIENDA-MASTER&select=payload&limit=1`, { headers, cache: 'no-store' });
+        if (!getRes.ok) return;
+        const rows = await getRes.json();
+        const remote = (Array.isArray(rows) && rows[0] && rows[0].payload) ? rows[0].payload : {};
+        const mergedDel = Array.from(new Set([...(remote.deletedTicketIds || []), ...(suite.deletedTicketIds || [])].filter(Boolean)));
+        suite.deletedTicketIds = mergedDel;
+        suite.tickets = mergeSupportTicketsArrays(remote.supportTickets || [], suite.tickets || [], mergedDel);
+
+        const nextPayload = {
+          ...remote,
+          supportTickets: suite.tickets,
+          deletedTicketIds: mergedDel,
+          updatedAt: new Date().toISOString()
+        };
+        await fetch(`${baseUrl}/rest/v1/ctk_sync?on_conflict=store_code`, {
+          method: 'POST',
+          headers: { ...headers, 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({
+            store_code: 'CTK-TIENDA-MASTER',
+            sync_key: cfg.syncKey || remote.syncKey || '',
+            payload: nextPayload,
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (typeof saveState === 'function') saveState();
+        if (typeof window.ctkRenderAdminSuite === 'function') window.ctkRenderAdminSuite();
+        if (typeof window.ctkRenderSupTicketsList === 'function') window.ctkRenderSupTicketsList();
+      } catch (_) {}
+    };
+
     async function pushMasterUsersToSupabase() {
       const cfg = getCloudCfg();
       const baseUrl = cleanSupaUrl(cfg.url);
@@ -436,7 +555,7 @@
                 const k = lu && lu.username ? String(lu.username).toLowerCase() : '';
                 if (!k || delSet.has(k)) return;
                 const prev = mergedUsers.get(k);
-                mergedUsers.set(k, prev ? { ...prev, ...lu } : lu);
+                mergedUsers.set(k, prev ? mergeUserSessionFields(prev, lu) : lu);
               });
               state.users = Array.from(mergedUsers.values());
 
@@ -455,6 +574,7 @@
             }
           }
         } catch (mergeErr) {}
+        const _suiteP = (state.settings && state.settings.adminSuite) || {};
         const masterPayload = {
           syncKey: cfg.syncKey || '',
           emailJs: state.settings.emailJs || null,
@@ -462,6 +582,9 @@
           deletedUsers: state.deletedUsers || [],
           deletedLicenses: state.deletedLicenses || [],
           licenses: state.licenses || [],
+          deviceLimits: (state.settings && state.settings.deviceLimits) || { enabled: true, maxPc: 1, maxMobile: 1 },
+          supportTickets: Array.isArray(_suiteP.tickets) ? _suiteP.tickets : [],
+          deletedTicketIds: Array.isArray(_suiteP.deletedTicketIds) ? _suiteP.deletedTicketIds : [],
           adminAuth: state.adminAuth || null,
           updatedAt: new Date().toISOString()
         };
