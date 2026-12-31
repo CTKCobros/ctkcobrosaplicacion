@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/estilos.css?v=10.12.0" />
+  <link rel="stylesheet" href="css/estilos.css?v=10.13.0" />
   <style id="dynamic-theme-style"></style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -383,7 +383,7 @@
 
     </div>
 
-    <!-- v10.12.0: Boton compacto de Ayuda y Soporte (abre modal #modal-ctk-help) -->
+    <!-- v10.13.0: Boton compacto de Ayuda y Soporte (abre modal #modal-ctk-help) -->
     <button id="btn-open-ctk-help" type="button" onclick="window.openCtkHelpModal && window.openCtkHelpModal()" class="fixed bottom-4 right-4 z-[60] px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md text-xs font-bold flex items-center gap-1.5 shadow-lg transition cursor-pointer">
       <i data-lucide="help-circle" class="w-4 h-4 text-emerald-300"></i>
       <span>Ayuda</span>
@@ -508,7 +508,11 @@
         <i data-lucide="settings" class="w-4 h-4 text-slate-300"></i>
         <span>Ajustes del Sistema</span>
       </button>
-      <!-- v10.12.0: Acceso Administrador solo por enlace privado /ctk-ad05 -->
+      <!-- v10.13.0: Acceso Administrador solo por enlace privado /ctk-ad05 -->
+      <button id="drawer-tickets-btn" type="button" onclick="window.openSupTicketsModal && window.openSupTicketsModal(); if(typeof closeDrawer==='function') closeDrawer();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-amber-300 hover:bg-amber-500/15 hover:text-amber-200 cursor-pointer">
+        <i data-lucide="ticket" class="w-4 h-4 text-amber-400"></i>
+        <span>Tickets de Soporte</span>
+      </button>
       <button id="drawer-support-bot-btn" type="button" onclick="window.openCtkSoporteBot && window.openCtkSoporteBot(); if(typeof closeDrawer==='function') closeDrawer();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-sky-300 hover:bg-sky-500/15 hover:text-sky-200 cursor-pointer">
         <i data-lucide="message-circle-question" class="w-4 h-4 text-sky-400"></i>
         <span>Asistente / Reportar Error</span>
@@ -1339,7 +1343,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="font-extrabold text-slate-800 text-sm">Actualizar o Descargar Aplicación</h3>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v10.12.0</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v10.13.0</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">Busca nuevas versiones y descarga el instalador Windows (.exe) o la app Android (.apk)</p>
         </div>
@@ -1582,7 +1586,7 @@
         </div>
       </div>
 
-            <!-- v10.12.0: Asistente CTK / Reporte Privado de Errores -->
+            <!-- v10.13.0: Asistente CTK / Reporte Privado de Errores -->
       <div id="cfg-support-bot-card" class="bg-white p-5 rounded-2xl border border-sky-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="font-extrabold text-slate-800 text-sm">Asistente CTK y Reporte de Errores</h3>
@@ -2096,6 +2100,7 @@
         <button data-admin-sec="control" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100">📊 Control y Auditoría</button>
         <button data-admin-sec="system" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">⚙️ Sistema &amp; Pro</button>
         <button data-admin-sec="suite" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100">🎫 Tickets y Suite Admin</button>
+        <button data-admin-sec="ai" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">🤖 Copiloto IA</button>
         <button data-admin-sec="cloud" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">Nube Supabase</button>
       </div>
 
@@ -2116,9 +2121,31 @@
       </div>
 
       <!-- Sincronización en la Nube (Supabase — Solo Administrador) -->
-            <!-- v10.12.0: Panel de Control General, Integraciones y Auditoría -->
-            <!-- v10.12.0: Herramientas Exclusivas de Administrador -->
-            <!-- v10.12.0: Suite Ejecutiva Exclusiva de Administrador -->
+            <!-- v10.13.0: Panel de Control General, Integraciones y Auditoría -->
+            <!-- v10.13.0: Herramientas Exclusivas de Administrador -->
+            <!-- v10.13.0: Suite Ejecutiva Exclusiva de Administrador -->
+            <!-- v10.13.0: Copiloto IA de Soporte y Administración -->
+      <div id="admin-sec-ai" class="admin-panel-block bg-white p-5 rounded-2xl border border-indigo-200 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">🤖 Copiloto IA de Soporte CTK Cobros</h3>
+            <p class="text-xs text-slate-500">Te ayuda a diagnosticar errores, resumir tickets y redactar respuestas listas para tus clientes.</p>
+          </div>
+          <button id="btn-adm-ai-clear" type="button" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold cursor-pointer">Limpiar chat</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-[11px]">
+          <button type="button" class="adm-ai-quick px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg font-bold cursor-pointer" data-prompt="Resume mis tickets pendientes">Resumen de tickets</button>
+          <button type="button" class="adm-ai-quick px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg font-bold cursor-pointer" data-prompt="Un cliente dice que no le llega el código al correo, ¿qué le respondo?">No llega código Email</button>
+          <button type="button" class="adm-ai-quick px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg font-bold cursor-pointer" data-prompt="Un cliente no puede abrir en una segunda PC por límite de dispositivos">Límite de dispositivos</button>
+          <button type="button" class="adm-ai-quick px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-lg font-bold cursor-pointer" data-prompt="El cliente dice que no sincroniza o se fue el internet">Sincronización / Offline</button>
+        </div>
+        <div id="adm-ai-chat-log" class="h-64 overflow-y-auto bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5"></div>
+        <div class="flex flex-wrap gap-2">
+          <input id="adm-ai-input" type="text" placeholder="Pregúntale al Copiloto IA cómo resolver un ticket o qué responderle al cliente..." class="flex-1 min-w-[200px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs" />
+          <button id="btn-adm-ai-send" type="button" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold cursor-pointer">Consultar IA</button>
+        </div>
+      </div>
+
       <div id="admin-sec-suite" class="admin-panel-block bg-white p-5 rounded-2xl border border-rose-200 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -2196,12 +2223,12 @@
             <div class="bg-white border border-amber-200 rounded-xl p-2.5 max-h-48 overflow-y-auto" id="adm-suite-sessions-list"></div>
             <div class="bg-white border border-amber-200 rounded-xl p-2.5 max-h-48 overflow-y-auto" id="adm-suite-security-log"></div>
           </div>
-          <!-- v10.12.0: Límite de Dispositivos (1 PC + 1 Teléfono) y Sesiones Activas -->
+          <!-- v10.13.0: Límite de Dispositivos (1 PC + 1 Teléfono) y Sesiones Activas -->
           <div class="bg-white border border-amber-200 rounded-xl p-3 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p class="font-bold text-slate-800 text-xs">💻📱 Límite de Dispositivos por Licencia</p>
-                <p class="text-[10px] text-slate-500">Por defecto: máximo 1 computadora y 1 teléfono activos por cuenta.</p>
+                <p class="text-[10px] text-slate-500">Aplica a cuentas en prueba gratis y con licencia pagada (solo Admin está exento).</p>
               </div>
               <label class="flex items-center gap-1.5 text-[11px] font-bold text-amber-900 cursor-pointer">
                 <input id="adm-dev-limit-enabled" type="checkbox" checked class="rounded" />
@@ -2229,7 +2256,7 @@
           <div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200 space-y-2.5">
             <h4 class="font-bold text-indigo-900">📝 Registro de Cambios (Notas de Versión)</h4>
             <div class="grid grid-cols-3 gap-1.5">
-              <input id="adm-suite-chg-ver" type="text" placeholder="v10.12.0" class="px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg font-mono text-[11px]" />
+              <input id="adm-suite-chg-ver" type="text" placeholder="v10.13.0" class="px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg font-mono text-[11px]" />
               <input id="adm-suite-chg-title" type="text" placeholder="Título corto..." class="col-span-2 px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-[11px]" />
             </div>
             <textarea id="adm-suite-chg-notes" rows="2" placeholder="Describe qué se agregó o corrigió..." class="w-full px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-[11px]"></textarea>
@@ -2343,7 +2370,7 @@
           </div>
           <button id="btn-adm-pro-save-rules" type="button" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl cursor-pointer">Guardar Reglas Globales</button>
         </div>
-        <!-- v10.12.0: Código y Estilos Personalizados Globales -->
+        <!-- v10.13.0: Código y Estilos Personalizados Globales -->
         <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2.5 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -2386,7 +2413,7 @@
           <span class="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800">☁️ Sincronización Supabase activa</span>
         </div>
 
-        <!-- v10.12.0: Estado de Cajas por Usuario (Abiertas vs Cerradas) -->
+        <!-- v10.13.0: Estado de Cajas por Usuario (Abiertas vs Cerradas) -->
         <div class="border border-slate-200 rounded-xl p-3.5 space-y-3 bg-slate-50/60">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -2479,7 +2506,7 @@
         <div id="supa-diag-box" class="hidden p-3 rounded-xl border text-xs"></div>
         <div id="supa-sql-box" class="hidden p-3 bg-slate-900 text-emerald-300 rounded-xl text-[11px] font-mono overflow-x-auto space-y-2">
           <p class="text-slate-300 font-sans text-xs">Pega este SQL una sola vez en <strong>Supabase → SQL Editor</strong>:</p>
-          <pre class="whitespace-pre-wrap select-all">-- CTK Cobros v10.12.0: Política RLS endurecida por Sync Key
+          <pre class="whitespace-pre-wrap select-all">-- CTK Cobros v10.13.0: Política RLS endurecida por Sync Key
 CREATE TABLE IF NOT EXISTS ctk_sync (
   store_code TEXT PRIMARY KEY,
   sync_key TEXT DEFAULT '',
@@ -4152,7 +4179,7 @@ CREATE POLICY "ctk_sync_by_key" ON ctk_sync
         <div class="grid grid-cols-2 gap-2 text-center">
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             <p class="text-[10px] font-bold uppercase text-slate-400">Versión actual</p>
-            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v10.12.0</p>
+            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v10.13.0</p>
           </div>
           <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
             <p class="text-[10px] font-bold uppercase text-blue-500">Última en GitHub</p>
@@ -4547,7 +4574,7 @@ CREATE POLICY "ctk_sync_by_key" ON ctk_sync
       </div>
     </div>
   </div>
-  <!-- v10.12.0: Modal de Ayuda y Soporte Oficial -->
+  <!-- v10.13.0: Modal de Ayuda y Soporte Oficial -->
   <div id="modal-ctk-help" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[9996] hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="p-4 bg-blue-950 text-white flex items-center justify-between">
@@ -4595,24 +4622,52 @@ CREATE POLICY "ctk_sync_by_key" ON ctk_sync
 
 
 
-    <script src="js/config-menu.js?v=10.12.0"></script>
-  <script src="js/pago-movil.js?v=10.12.0"></script>
-  <script src="js/regiones-latam.js?v=10.12.0"></script>
-  <script src="js/app.js?v=10.12.0"></script>
-  <script src="js/excel-inventario.js?v=10.12.0"></script>
-  <script src="js/nube-supabase.js?v=10.12.0"></script>
-  <script src="js/email-verificacion.js?v=10.12.0"></script>
-  <script src="js/soporte-admin.js?v=10.12.0"></script>
-  <script src="js/clientes.js?v=10.12.0"></script>
-  <script src="js/credito-clientes.js?v=10.12.0"></script>
-  <script src="js/credito-bascula.js?v=10.12.0"></script>
-  <script src="js/ajustes-caja.js?v=10.12.0"></script>
-  <script src="js/diagnostico-sintaxis.js?v=10.12.0"></script>
-  <script src="js/acceso-rapido.js?v=10.12.0"></script>
-  <script src="js/admin-pro.js?v=10.12.0"></script>
-  <script src="js/admin-suite.js?v=10.12.0"></script>
-  <script src="js/device-sessions.js?v=10.12.0"></script>
-  <script src="js/soporte-bot.js?v=10.12.0"></script>
+    
+  <!-- v10.13.0: Modal de Tickets de Soporte (Vendedor crea / Supervisor gestiona) -->
+  <div id="modal-sup-tickets" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[9995] hidden items-center justify-center p-4" onclick="if(event.target===this) window.closeSupTicketsModal && window.closeSupTicketsModal()">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="font-extrabold text-sm">Tickets de Soporte</h3>
+          <p id="sup-tk-role-subtitle" class="text-[11px] text-slate-300">Reporta un error o revisa los tickets de tu tienda</p>
+        </div>
+        <button type="button" onclick="window.closeSupTicketsModal && window.closeSupTicketsModal()" class="text-slate-300 hover:text-white text-xl font-bold leading-none px-1 cursor-pointer">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto flex-1 text-xs">
+        <div class="p-3 bg-sky-50 border border-sky-200 rounded-xl space-y-2">
+          <p class="font-bold text-sky-900">Crear nuevo ticket de soporte</p>
+          <input id="sup-tk-contact" type="text" placeholder="Tu WhatsApp o correo para responderte (opcional)" class="w-full px-3 py-1.5 bg-white border border-sky-200 rounded-lg" />
+          <textarea id="sup-tk-msg" rows="2" placeholder="Describe el error, falla o solicitud..." class="w-full px-3 py-1.5 bg-white border border-sky-200 rounded-lg"></textarea>
+          <button id="btn-sup-tk-create" type="button" class="w-full py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl cursor-pointer">Enviar Ticket</button>
+        </div>
+        <div class="flex items-center justify-between">
+          <p class="font-bold text-slate-800">Historial de tickets</p>
+          <span id="sup-tk-count" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0 tickets</span>
+        </div>
+        <div id="sup-tk-list" class="space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config-menu.js?v=10.13.0"></script>
+  <script src="js/pago-movil.js?v=10.13.0"></script>
+  <script src="js/regiones-latam.js?v=10.13.0"></script>
+  <script src="js/app.js?v=10.13.0"></script>
+  <script src="js/excel-inventario.js?v=10.13.0"></script>
+  <script src="js/nube-supabase.js?v=10.13.0"></script>
+  <script src="js/email-verificacion.js?v=10.13.0"></script>
+  <script src="js/soporte-admin.js?v=10.13.0"></script>
+  <script src="js/clientes.js?v=10.13.0"></script>
+  <script src="js/credito-clientes.js?v=10.13.0"></script>
+  <script src="js/credito-bascula.js?v=10.13.0"></script>
+  <script src="js/ajustes-caja.js?v=10.13.0"></script>
+  <script src="js/diagnostico-sintaxis.js?v=10.13.0"></script>
+  <script src="js/acceso-rapido.js?v=10.13.0"></script>
+  <script src="js/admin-pro.js?v=10.13.0"></script>
+  <script src="js/admin-suite.js?v=10.13.0"></script>
+  <script src="js/device-sessions.js?v=10.13.0"></script>
+  <script src="js/ai-copilot.js?v=10.13.0"></script>
+  <script src="js/soporte-bot.js?v=10.13.0"></script>
 
 </body>
 </html>

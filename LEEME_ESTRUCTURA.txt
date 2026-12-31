@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.12.0 ===
+=== VERSION ACTUAL: v10.13.0 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -1092,3 +1092,12 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - Límite por defecto: 1 PC + 1 Teléfono por cuenta (configurable por Admin en Control de Sesiones y Seguridad).
 - Lista en vivo de equipos conectados por usuario con botones 'Desvincular' individual y 'Liberar todos'.
 - Auto-expulsión si el Administrador desvincula un equipo y liberación automática del cupo al cerrar sesión.
+
+=== NOVEDADES v10.12.1 ===
+- Nuevo botón y modal 'Tickets de Soporte' en el menú lateral para Vendedor (crear tickets) y Supervisor/Admin (ver, cambiar estado y responder/agregar nota).
+- Límite de dispositivos por licencia (1 PC + 1 Teléfono) aclarado y sincronizado en la nube al guardar (aplica en prueba gratis y licencia pagada; solo Admin está exento).
+
+=== NOVEDADES v10.13.0 ===
+- Nuevo Copiloto IA de Soporte y Administración (js/ai-copilot.js + api/ai.js).
+- Botón 'Analizar con IA' en cada ticket para diagnosticar causas y redactar respuestas listas para el cliente.
+- Funciona de inmediato en modo asistente local inteligente y activa Gemini IA real al configurar GEMINI_API_KEY en Vercel.
