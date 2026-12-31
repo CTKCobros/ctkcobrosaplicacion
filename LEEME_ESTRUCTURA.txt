@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.9.4 ===
+=== VERSION ACTUAL: v10.10.0 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -1061,3 +1061,11 @@ Archivos a reemplazar en GitHub para v10.1.0:
 === NOVEDADES v10.9.4 ===
 - Windows .exe (ctk_cobros_app.py): abre siempre maximizado a pantalla completa (pywebview maximized=True + Edge/Chrome --start-maximized).
 - Comprobante de Cierre de Caja / Reporte Z (js/app.js): diseño ejecutivo distinto a factura de venta con total USD/Bs, divisas vs bolívares, porcentaje por método, efectivo esperado en gaveta, IVA/descuentos/utilidad, top productos y doble firma.
+
+=== NOVEDADES v10.10.0 ===
+- Nuevo Centro Exclusivo de Administrador (js/admin-pro.js + #admin-sec-system).
+- Diagnóstico en vivo del sistema (versión, red, caché SW, almacenamiento local, Supabase, usuarios/facturas/productos).
+- Aviso/Anuncio global visible para todos los usuarios, Modo Mantenimiento (Admin sigue activo) y Reglas Globales.
+- Buscador en vivo de usuarios + Exportar listado (.csv) + Importar respaldo (.json) + Limpiar caché Service Worker.
+- Corrección de conflictos entre temas globales y paletas de color + botón Restablecer diseño por defecto.
+- Eliminado badge desactualizado x-ctk-sync-key en Control y Auditoría.
