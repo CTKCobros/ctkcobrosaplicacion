@@ -24,7 +24,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
   const body = req.body || {};
   const prompt = String(body.prompt || '').trim();
   const context = String(body.context || '').trim().slice(0, 4000);
