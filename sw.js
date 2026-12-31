@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ctk-cobros-modular-v10.13.4';
+const CACHE_NAME = 'ctk-cobros-modular-v10.13.5';
 const ASSETS = [
   './',
   './app.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   './js/clientes.js',
   './js/credito-clientes.js',
   './js/credito-bascula.js',
+  './js/proveedores.js',
   './js/ajustes-caja.js',
   './js/excel-inventario.js',
   './js/nube-supabase.js',
@@ -69,7 +70,7 @@ self.addEventListener('fetch', (event) => {
   }
   if (reqUrl.origin !== self.location.origin) return;
   // Nunca interceptar verificacion Android (.well-known) ni descargas de APK
-  if (reqUrl.pathname.startsWith('/.well-known/') || reqUrl.pathname.endsWith('.apk')) return;
+  if (reqUrl.pathname.startsWith('/.well-known/') || reqUrl.pathname.startsWith('/api/') || reqUrl.pathname.endsWith('.apk')) return;
 
   // Network-first para HTML, JS, CSS y manifest.json (siempre toma los cambios nuevos de GitHub/Vercel)
   const isNavOrManifest =

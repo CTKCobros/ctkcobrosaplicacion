@@ -2248,8 +2248,8 @@
 
         </div>
 
-        <!-- 5. Changelog + 6. Pagos de Licencias -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+        <!-- 5. Changelog -->
+        <div class="grid grid-cols-1 gap-3 text-xs">
           <div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200 space-y-2.5">
             <h4 class="font-bold text-indigo-900">📝 Registro de Cambios (Notas de Versión)</h4>
             <div class="grid grid-cols-3 gap-1.5">
@@ -2259,34 +2259,6 @@
             <textarea id="adm-suite-chg-notes" rows="2" placeholder="Describe qué se agregó o corrigió..." class="w-full px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-[11px]"></textarea>
             <button id="btn-adm-suite-add-chg" type="button" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold cursor-pointer">Publicar Nota</button>
             <div id="adm-suite-changelog-list" class="max-h-48 overflow-y-auto space-y-1.5"></div>
-          </div>
-
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h4 class="font-bold text-slate-800">💳 Pagos de Licencias</h4>
-              <span id="adm-suite-payments-kpi" class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Mes: $0.00</span>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5">
-              <input id="adm-suite-pay-biz" type="text" placeholder="Negocio / usuario" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]" />
-              <input id="adm-suite-pay-amt" type="number" step="0.01" min="0" placeholder="Monto USD" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]" />
-              <select id="adm-suite-pay-plan" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]">
-                <option value="Mensual">Mensual</option>
-                <option value="Trimestral">Trimestral</option>
-                <option value="Anual">Anual</option>
-              </select>
-              <select id="adm-suite-pay-method" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]">
-                <option value="Pago Móvil">Pago Móvil</option>
-                <option value="Zelle">Zelle</option>
-                <option value="Efectivo USD">Efectivo USD</option>
-                <option value="Binance">Binance</option>
-                <option value="Transferencia">Transferencia</option>
-              </select>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <input id="adm-suite-pay-due" type="date" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]" title="Próximo vencimiento" />
-              <button id="btn-adm-suite-add-pay" type="button" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold cursor-pointer">Registrar Pago</button>
-            </div>
-            <div id="adm-suite-payments-list" class="max-h-48 overflow-y-auto"></div>
           </div>
         </div>
       </div>
@@ -2366,28 +2338,6 @@
             </div>
           </div>
           <button id="btn-adm-pro-save-rules" type="button" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl cursor-pointer">Guardar Reglas Globales</button>
-        </div>
-        <!-- v10.13.4: Código y Estilos Personalizados Globales -->
-        <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2.5 text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 class="font-bold text-indigo-900">🧩 Código y Estilos Globales (.css / .json)</h4>
-              <p class="text-[11px] text-indigo-800">Pega CSS o importa un archivo <strong>.css</strong> / <strong>.json</strong> y se aplicará a todo el sistema al instante. Puedes desactivarlo con un clic.</p>
-            </div>
-            <label class="flex items-center gap-1.5 font-semibold text-indigo-900 cursor-pointer">
-              <input id="adm-pro-custom-css-enabled" type="checkbox" class="rounded" />
-              <span>Activo</span>
-            </label>
-          </div>
-          <textarea id="adm-pro-custom-css" rows="4" placeholder="/* Ejemplo: .bg-blue-600 { border-radius: 14px; } */" class="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl font-mono text-[11px]"></textarea>
-          <div class="flex flex-wrap gap-2">
-            <button id="btn-adm-pro-pick-code" type="button" class="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl cursor-pointer">Importar archivo (.css / .json)</button>
-            <input id="adm-pro-code-file" type="file" accept=".css,.json,text/css,application/json" class="hidden" />
-            <button id="btn-adm-pro-apply-code" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl cursor-pointer">Aplicar a todo el sistema</button>
-            <button id="btn-adm-pro-clear-code" type="button" class="px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold rounded-xl cursor-pointer">Quitar código personalizado</button>
-            <button id="btn-adm-pro-force-sync" type="button" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl cursor-pointer">Forzar Sync Nube</button>
-          </div>
-          <div id="adm-pro-users-stats" class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]"></div>
         </div>
       </div>
 
@@ -2541,7 +2491,8 @@ CREATE POLICY "ctk_sync_by_key" ON ctk_sync
       </div>
 
       <!-- Gestión de Licencias de Usuario -->
-      <div id="admin-sec-licenses" class="admin-panel-block bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <div id="admin-sec-licenses" class="admin-panel-block grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="font-bold text-slate-800 text-sm">Gestión de Licencias de Usuario</h3>
@@ -2570,6 +2521,37 @@ CREATE POLICY "ctk_sync_by_key" ON ctk_sync
           </button>
         </div>
         <div id="admin-licenses-list" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
+      </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+
+          <div class="space-y-2.5 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-bold text-slate-800">💳 Pagos de Licencias</h4>
+              <span id="adm-suite-payments-kpi" class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Mes: $0.00</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <input id="adm-suite-pay-biz" type="text" placeholder="Negocio / usuario" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]" />
+              <input id="adm-suite-pay-amt" type="number" step="0.01" min="0" placeholder="Monto USD" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]" />
+              <select id="adm-suite-pay-plan" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]">
+                <option value="Mensual">Mensual</option>
+                <option value="Trimestral">Trimestral</option>
+                <option value="Anual">Anual</option>
+              </select>
+              <select id="adm-suite-pay-method" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]">
+                <option value="Pago Móvil">Pago Móvil</option>
+                <option value="Zelle">Zelle</option>
+                <option value="Efectivo USD">Efectivo USD</option>
+                <option value="Binance">Binance</option>
+                <option value="Transferencia">Transferencia</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="adm-suite-pay-due" type="date" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]" title="Próximo vencimiento" />
+              <button id="btn-adm-suite-add-pay" type="button" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold cursor-pointer">Registrar Pago</button>
+            </div>
+            <div id="adm-suite-payments-list" class="max-h-48 overflow-y-auto"></div>
+          </div>
+        </div>
       </div>
 
       <div id="admin-sec-biz" class="admin-panel-block grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -2898,13 +2880,18 @@ CREATE POLICY "ctk_sync_by_key" ON ctk_sync
 
           <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
             <p class="text-xs font-bold text-slate-700">Agregar Nuevo Apartado al Menú (con Ícono PNG opcional y Tipo)</p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
               <input id="admin-menu-new-label" type="text" placeholder="Nombre (Ej. Proveedores)" class="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl" />
               <select id="admin-menu-new-type" class="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl">
                 <option value="notes">Tipo: Notas / Información</option>
                 <option value="checklist">Tipo: Lista de Tareas / Checklist</option>
                 <option value="contacts">Tipo: Proveedores / Contactos</option>
                 <option value="expenses">Tipo: Control de Gastos ($)</option>
+              </select>
+              <select id="admin-menu-new-roles" class="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl font-semibold text-slate-700" title="¿Quién verá este apartado en el menú?">
+                <option value="todos">Ver: Vendedor, Supervisor y Admin</option>
+                <option value="supervisor_admin">Ver: Supervisor y Administrador</option>
+                <option value="admin">Ver: Solo Administrador</option>
               </select>
               <select id="admin-menu-new-icon" class="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl">
                 <option value="star">Ícono: Estrella</option>
@@ -2979,6 +2966,32 @@ CREATE POLICY "ctk_sync_by_key" ON ctk_sync
             </button>
           </div>
           <iframe id="import-preview-iframe" class="w-full h-80 rounded-xl border border-slate-300 bg-white" sandbox="allow-scripts allow-forms"></iframe>
+        </div>
+      </div>
+
+      <!-- v10.13.5: Código y Estilos Globales (.css / .json) debajo de Importar Código por Apartado -->
+      <div class="bg-white p-4 rounded-2xl border border-indigo-200 shadow-sm">
+        <!-- v10.13.4: Código y Estilos Personalizados Globales -->
+        <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-indigo-900">🧩 Código y Estilos Globales (.css / .json)</h4>
+              <p class="text-[11px] text-indigo-800">Pega CSS o importa un archivo <strong>.css</strong> / <strong>.json</strong> y se aplicará a todo el sistema al instante. Puedes desactivarlo con un clic.</p>
+            </div>
+            <label class="flex items-center gap-1.5 font-semibold text-indigo-900 cursor-pointer">
+              <input id="adm-pro-custom-css-enabled" type="checkbox" class="rounded" />
+              <span>Activo</span>
+            </label>
+          </div>
+          <textarea id="adm-pro-custom-css" rows="4" placeholder="/* Ejemplo: .bg-blue-600 { border-radius: 14px; } */" class="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl font-mono text-[11px]"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-adm-pro-pick-code" type="button" class="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl cursor-pointer">Importar archivo (.css / .json)</button>
+            <input id="adm-pro-code-file" type="file" accept=".css,.json,text/css,application/json" class="hidden" />
+            <button id="btn-adm-pro-apply-code" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl cursor-pointer">Aplicar a todo el sistema</button>
+            <button id="btn-adm-pro-clear-code" type="button" class="px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold rounded-xl cursor-pointer">Quitar código personalizado</button>
+            <button id="btn-adm-pro-force-sync" type="button" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl cursor-pointer">Forzar Sync Nube</button>
+          </div>
+          <div id="adm-pro-users-stats" class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]"></div>
         </div>
       </div>
 
