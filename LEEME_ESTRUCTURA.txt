@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.10.0 ===
+=== VERSION ACTUAL: v10.12.0 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -1069,3 +1069,26 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - Buscador en vivo de usuarios + Exportar listado (.csv) + Importar respaldo (.json) + Limpiar caché Service Worker.
 - Corrección de conflictos entre temas globales y paletas de color + botón Restablecer diseño por defecto.
 - Eliminado badge desactualizado x-ctk-sync-key en Control y Auditoría.
+
+=== NOVEDADES v10.10.1 ===
+- Fix crítico en js/admin-pro.js: reemplazado window.state (undefined porque state usa let) por getStateRef() para que todas las funciones del Centro Exclusivo de Administrador funcionen correctamente.
+- Fix en js/soporte-bot.js para leer también el estado global con typeof state.
+
+=== NOVEDADES v10.10.2 ===
+- Bot de Soporte (js/soporte-bot.js): se oculta el botón flotante al iniciar sesión en el POS; ahora se abre desde el Menú lateral y desde Ajustes del Sistema.
+- Panel Administrador (js/admin-pro.js): agregado importador/editor de código CSS y configuración JSON aplicable a todo el sistema en vivo, botón de restaurar, forzar sync nube y conteo rápido de estados de usuarios.
+
+=== NOVEDADES v10.11.0 ===
+- Nueva Suite Ejecutiva de Administrador (js/admin-suite.js + #admin-sec-suite):
+  * Historial de Reportes y Tickets de Soporte (conectado automáticamente al bot Asistente CTK) con filtros, estados, notas internas, respuesta directa por WhatsApp/Correo y exportación CSV.
+  * Monitor de Sincronización y Errores (captura errores JS en vivo + estado Supabase + cola pendiente).
+  * Control de Sesiones y Seguridad (cierre de sesión remoto, suspender/reactivar usuarios y registro de eventos).
+  * Registro de Cambios / Notas de Versión (Changelog).
+  * Pagos de Licencias (control mensual USD y vencimientos).
+  * Tasa BCV y reglas fiscales globales de referencia.
+
+=== NOVEDADES v10.12.0 ===
+- Nuevo control de dispositivos y sesiones activas (js/device-sessions.js).
+- Límite por defecto: 1 PC + 1 Teléfono por cuenta (configurable por Admin en Control de Sesiones y Seguridad).
+- Lista en vivo de equipos conectados por usuario con botones 'Desvincular' individual y 'Liberar todos'.
+- Auto-expulsión si el Administrador desvincula un equipo y liberación automática del cupo al cerrar sesión.

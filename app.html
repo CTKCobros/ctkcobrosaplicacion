@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/estilos.css?v=10.10.0" />
+  <link rel="stylesheet" href="css/estilos.css?v=10.12.0" />
   <style id="dynamic-theme-style"></style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -383,7 +383,7 @@
 
     </div>
 
-    <!-- v10.10.0: Boton compacto de Ayuda y Soporte (abre modal #modal-ctk-help) -->
+    <!-- v10.12.0: Boton compacto de Ayuda y Soporte (abre modal #modal-ctk-help) -->
     <button id="btn-open-ctk-help" type="button" onclick="window.openCtkHelpModal && window.openCtkHelpModal()" class="fixed bottom-4 right-4 z-[60] px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md text-xs font-bold flex items-center gap-1.5 shadow-lg transition cursor-pointer">
       <i data-lucide="help-circle" class="w-4 h-4 text-emerald-300"></i>
       <span>Ayuda</span>
@@ -508,7 +508,11 @@
         <i data-lucide="settings" class="w-4 h-4 text-slate-300"></i>
         <span>Ajustes del Sistema</span>
       </button>
-      <!-- v10.10.0: Acceso Administrador solo por enlace privado /ctk-ad05 -->
+      <!-- v10.12.0: Acceso Administrador solo por enlace privado /ctk-ad05 -->
+      <button id="drawer-support-bot-btn" type="button" onclick="window.openCtkSoporteBot && window.openCtkSoporteBot(); if(typeof closeDrawer==='function') closeDrawer();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-sky-300 hover:bg-sky-500/15 hover:text-sky-200 cursor-pointer">
+        <i data-lucide="message-circle-question" class="w-4 h-4 text-sky-400"></i>
+        <span>Asistente / Reportar Error</span>
+      </button>
       <a id="drawer-whatsapp-link" href="https://wa.me/584145884114" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-emerald-300 hover:bg-emerald-500/15 hover:text-emerald-200">
         <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.3-1.65a11.88 11.88 0 0 0 5.76 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
         <span>WhatsApp</span>
@@ -1335,7 +1339,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="font-extrabold text-slate-800 text-sm">Actualizar o Descargar Aplicación</h3>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v10.10.0</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v10.12.0</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">Busca nuevas versiones y descarga el instalador Windows (.exe) o la app Android (.apk)</p>
         </div>
@@ -1576,6 +1580,18 @@
           <h2 class="font-extrabold text-xl tracking-tight">Ajustes del Sistema</h2>
           <p class="text-xs text-slate-300">Configura región, moneda, tasa de cambio, descuento en efectivo USD y acceso directo de la app.</p>
         </div>
+      </div>
+
+            <!-- v10.12.0: Asistente CTK / Reporte Privado de Errores -->
+      <div id="cfg-support-bot-card" class="bg-white p-5 rounded-2xl border border-sky-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-extrabold text-slate-800 text-sm">Asistente CTK y Reporte de Errores</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Envía fallas, dudas o sugerencias en privado directo a soporte oficial.</p>
+        </div>
+        <button id="btn-settings-open-bot" type="button" onclick="window.openCtkSoporteBot && window.openCtkSoporteBot()" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs transition cursor-pointer">
+          <i data-lucide="message-circle" class="w-4 h-4"></i>
+          <span>Abrir Asistente</span>
+        </button>
       </div>
 
       <!-- Contador de Prueba Gratis (5 días) / Estado de Licencia -->
@@ -2079,6 +2095,7 @@
         <button data-admin-sec="excel" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Importar Excel</button>
         <button data-admin-sec="control" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100">📊 Control y Auditoría</button>
         <button data-admin-sec="system" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">⚙️ Sistema &amp; Pro</button>
+        <button data-admin-sec="suite" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100">🎫 Tickets y Suite Admin</button>
         <button data-admin-sec="cloud" class="admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100">Nube Supabase</button>
       </div>
 
@@ -2099,8 +2116,157 @@
       </div>
 
       <!-- Sincronización en la Nube (Supabase — Solo Administrador) -->
-            <!-- v10.10.0: Panel de Control General, Integraciones y Auditoría -->
-            <!-- v10.10.0: Herramientas Exclusivas de Administrador -->
+            <!-- v10.12.0: Panel de Control General, Integraciones y Auditoría -->
+            <!-- v10.12.0: Herramientas Exclusivas de Administrador -->
+            <!-- v10.12.0: Suite Ejecutiva Exclusiva de Administrador -->
+      <div id="admin-sec-suite" class="admin-panel-block bg-white p-5 rounded-2xl border border-rose-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-800 text-sm">🎫 Suite Ejecutiva: Soporte, Monitor, Seguridad, Changelog y Cobros</h3>
+            <p class="text-xs text-slate-500">Gestiona tickets de errores con respuesta directa, errores de la nube, sesiones, notas de versión, pagos y tasa BCV global.</p>
+          </div>
+          <span id="adm-suite-tickets-badge" class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 text-[11px] font-extrabold">0 pend. / 0 total</span>
+        </div>
+
+        <!-- 1. Bandeja de Tickets de Soporte -->
+        <div class="p-3.5 rounded-xl bg-rose-50/40 border border-rose-200 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="font-bold text-rose-900">🎫 Historial de Reportes y Tickets de Soporte</h4>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select id="adm-suite-ticket-filter" class="px-2.5 py-1 bg-white border border-rose-200 rounded-lg text-[11px] font-bold">
+                <option value="todos">Todos</option>
+                <option value="pendiente">Pendientes</option>
+                <option value="revision">En revisión</option>
+                <option value="resuelto">Resueltos</option>
+              </select>
+              <button id="btn-adm-suite-export-tickets" type="button" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-[11px] font-bold cursor-pointer">Exportar CSV</button>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <input id="adm-suite-new-ticket-who" type="text" placeholder="Cliente / WhatsApp" class="w-40 px-2.5 py-1.5 bg-white border border-rose-200 rounded-lg text-[11px]" />
+            <input id="adm-suite-new-ticket-msg" type="text" placeholder="Registrar manualmente un reporte o error..." class="flex-1 min-w-[180px] px-2.5 py-1.5 bg-white border border-rose-200 rounded-lg text-[11px]" />
+            <button id="btn-adm-suite-add-ticket" type="button" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold cursor-pointer">Agregar Ticket</button>
+          </div>
+          <div id="adm-suite-tickets-list" class="max-h-72 overflow-y-auto space-y-2"></div>
+        </div>
+
+        <!-- 2. Monitor de Sincronización y Errores + 3. Tasa BCV / Fiscal Global -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-bold text-slate-800">☁️ Monitor de Sincronización y Errores</h4>
+              <div class="flex gap-1.5">
+                <button id="btn-adm-suite-refresh-monitor" type="button" class="px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[10px] font-bold cursor-pointer">Actualizar</button>
+                <button id="btn-adm-suite-sync-now" type="button" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-bold cursor-pointer">Sync Nube</button>
+                <button id="btn-adm-suite-clear-errors" type="button" class="px-2 py-1 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[10px] font-bold cursor-pointer">Limpiar</button>
+              </div>
+            </div>
+            <div id="adm-suite-sync-status" class="grid grid-cols-2 gap-2"></div>
+            <div id="adm-suite-errors-list" class="max-h-40 overflow-y-auto bg-white border border-slate-200 rounded-xl p-2"></div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200 space-y-2.5">
+            <h4 class="font-bold text-emerald-900">💱 Tasa BCV y Reglas Fiscales Globales</h4>
+            <p class="text-[11px] text-emerald-800">Actualiza la tasa de referencia y porcentajes fiscales para la caja activa.</p>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Tasa Bs./USD</label>
+                <input id="adm-suite-rate-bs" type="number" step="0.01" min="0" placeholder="Ej: 45.50" class="w-full px-2.5 py-1.5 bg-white border border-emerald-200 rounded-lg font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">IVA %</label>
+                <input id="adm-suite-iva-pct" type="number" step="0.1" min="0" max="50" value="16" class="w-full px-2.5 py-1.5 bg-white border border-emerald-200 rounded-lg font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">IGTF %</label>
+                <input id="adm-suite-igtf-pct" type="number" step="0.1" min="0" max="20" value="3" class="w-full px-2.5 py-1.5 bg-white border border-emerald-200 rounded-lg font-bold" />
+              </div>
+            </div>
+            <button id="btn-adm-suite-save-fiscal" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold cursor-pointer">Aplicar Tasa y Reglas Fiscales</button>
+          </div>
+        </div>
+
+        <!-- 4. Control de Sesiones y Seguridad -->
+        <div class="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="font-bold text-amber-900">🔒 Control de Sesiones y Seguridad</h4>
+            <button id="btn-adm-suite-clear-sec" type="button" class="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[10px] font-bold cursor-pointer">Limpiar eventos</button>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div class="bg-white border border-amber-200 rounded-xl p-2.5 max-h-48 overflow-y-auto" id="adm-suite-sessions-list"></div>
+            <div class="bg-white border border-amber-200 rounded-xl p-2.5 max-h-48 overflow-y-auto" id="adm-suite-security-log"></div>
+          </div>
+          <!-- v10.12.0: Límite de Dispositivos (1 PC + 1 Teléfono) y Sesiones Activas -->
+          <div class="bg-white border border-amber-200 rounded-xl p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="font-bold text-slate-800 text-xs">💻📱 Límite de Dispositivos por Licencia</p>
+                <p class="text-[10px] text-slate-500">Por defecto: máximo 1 computadora y 1 teléfono activos por cuenta.</p>
+              </div>
+              <label class="flex items-center gap-1.5 text-[11px] font-bold text-amber-900 cursor-pointer">
+                <input id="adm-dev-limit-enabled" type="checkbox" checked class="rounded" />
+                <span>Activar límite</span>
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+              <label class="flex items-center gap-1.5 font-semibold text-slate-700">
+                <span>Máx. PC:</span>
+                <input id="adm-dev-max-pc" type="number" min="1" max="20" value="1" class="w-16 px-2 py-1 border border-slate-200 rounded-lg font-bold text-center" />
+              </label>
+              <label class="flex items-center gap-1.5 font-semibold text-slate-700">
+                <span>Máx. Teléfonos:</span>
+                <input id="adm-dev-max-mob" type="number" min="1" max="20" value="1" class="w-16 px-2 py-1 border border-slate-200 rounded-lg font-bold text-center" />
+              </label>
+              <button id="btn-adm-dev-save-limits" type="button" class="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white rounded-lg font-bold cursor-pointer">Guardar límite</button>
+            </div>
+            <div id="adm-devices-list" class="max-h-60 overflow-y-auto space-y-2"></div>
+          </div>
+
+        </div>
+
+        <!-- 5. Changelog + 6. Pagos de Licencias -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200 space-y-2.5">
+            <h4 class="font-bold text-indigo-900">📝 Registro de Cambios (Notas de Versión)</h4>
+            <div class="grid grid-cols-3 gap-1.5">
+              <input id="adm-suite-chg-ver" type="text" placeholder="v10.12.0" class="px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg font-mono text-[11px]" />
+              <input id="adm-suite-chg-title" type="text" placeholder="Título corto..." class="col-span-2 px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-[11px]" />
+            </div>
+            <textarea id="adm-suite-chg-notes" rows="2" placeholder="Describe qué se agregó o corrigió..." class="w-full px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-[11px]"></textarea>
+            <button id="btn-adm-suite-add-chg" type="button" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold cursor-pointer">Publicar Nota</button>
+            <div id="adm-suite-changelog-list" class="max-h-48 overflow-y-auto space-y-1.5"></div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-bold text-slate-800">💳 Pagos de Licencias</h4>
+              <span id="adm-suite-payments-kpi" class="text-[10px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">Mes: $0.00</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <input id="adm-suite-pay-biz" type="text" placeholder="Negocio / usuario" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]" />
+              <input id="adm-suite-pay-amt" type="number" step="0.01" min="0" placeholder="Monto USD" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]" />
+              <select id="adm-suite-pay-plan" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]">
+                <option value="Mensual">Mensual</option>
+                <option value="Trimestral">Trimestral</option>
+                <option value="Anual">Anual</option>
+              </select>
+              <select id="adm-suite-pay-method" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]">
+                <option value="Pago Móvil">Pago Móvil</option>
+                <option value="Zelle">Zelle</option>
+                <option value="Efectivo USD">Efectivo USD</option>
+                <option value="Binance">Binance</option>
+                <option value="Transferencia">Transferencia</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="adm-suite-pay-due" type="date" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-[11px]" title="Próximo vencimiento" />
+              <button id="btn-adm-suite-add-pay" type="button" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold cursor-pointer">Registrar Pago</button>
+            </div>
+            <div id="adm-suite-payments-list" class="max-h-48 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+
       <div id="admin-sec-system" class="admin-panel-block bg-white p-5 rounded-2xl border border-slate-300 shadow-sm space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -2177,6 +2343,28 @@
           </div>
           <button id="btn-adm-pro-save-rules" type="button" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl cursor-pointer">Guardar Reglas Globales</button>
         </div>
+        <!-- v10.12.0: Código y Estilos Personalizados Globales -->
+        <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-indigo-900">🧩 Código y Estilos Globales (.css / .json)</h4>
+              <p class="text-[11px] text-indigo-800">Pega CSS o importa un archivo <strong>.css</strong> / <strong>.json</strong> y se aplicará a todo el sistema al instante. Puedes desactivarlo con un clic.</p>
+            </div>
+            <label class="flex items-center gap-1.5 font-semibold text-indigo-900 cursor-pointer">
+              <input id="adm-pro-custom-css-enabled" type="checkbox" class="rounded" />
+              <span>Activo</span>
+            </label>
+          </div>
+          <textarea id="adm-pro-custom-css" rows="4" placeholder="/* Ejemplo: .bg-blue-600 { border-radius: 14px; } */" class="w-full px-3 py-2 bg-white border border-indigo-200 rounded-xl font-mono text-[11px]"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-adm-pro-pick-code" type="button" class="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl cursor-pointer">Importar archivo (.css / .json)</button>
+            <input id="adm-pro-code-file" type="file" accept=".css,.json,text/css,application/json" class="hidden" />
+            <button id="btn-adm-pro-apply-code" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl cursor-pointer">Aplicar a todo el sistema</button>
+            <button id="btn-adm-pro-clear-code" type="button" class="px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold rounded-xl cursor-pointer">Quitar código personalizado</button>
+            <button id="btn-adm-pro-force-sync" type="button" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl cursor-pointer">Forzar Sync Nube</button>
+          </div>
+          <div id="adm-pro-users-stats" class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]"></div>
+        </div>
       </div>
 
       <div id="admin-sec-control" class="admin-panel-block bg-white p-5 rounded-2xl border border-amber-200 shadow-sm space-y-4">
@@ -2198,7 +2386,7 @@
           <span class="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800">☁️ Sincronización Supabase activa</span>
         </div>
 
-        <!-- v10.10.0: Estado de Cajas por Usuario (Abiertas vs Cerradas) -->
+        <!-- v10.12.0: Estado de Cajas por Usuario (Abiertas vs Cerradas) -->
         <div class="border border-slate-200 rounded-xl p-3.5 space-y-3 bg-slate-50/60">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -2291,7 +2479,7 @@
         <div id="supa-diag-box" class="hidden p-3 rounded-xl border text-xs"></div>
         <div id="supa-sql-box" class="hidden p-3 bg-slate-900 text-emerald-300 rounded-xl text-[11px] font-mono overflow-x-auto space-y-2">
           <p class="text-slate-300 font-sans text-xs">Pega este SQL una sola vez en <strong>Supabase → SQL Editor</strong>:</p>
-          <pre class="whitespace-pre-wrap select-all">-- CTK Cobros v10.10.0: Política RLS endurecida por Sync Key
+          <pre class="whitespace-pre-wrap select-all">-- CTK Cobros v10.12.0: Política RLS endurecida por Sync Key
 CREATE TABLE IF NOT EXISTS ctk_sync (
   store_code TEXT PRIMARY KEY,
   sync_key TEXT DEFAULT '',
@@ -3964,7 +4152,7 @@ CREATE POLICY "ctk_sync_by_key" ON ctk_sync
         <div class="grid grid-cols-2 gap-2 text-center">
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             <p class="text-[10px] font-bold uppercase text-slate-400">Versión actual</p>
-            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v10.10.0</p>
+            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v10.12.0</p>
           </div>
           <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
             <p class="text-[10px] font-bold uppercase text-blue-500">Última en GitHub</p>
@@ -4359,7 +4547,7 @@ CREATE POLICY "ctk_sync_by_key" ON ctk_sync
       </div>
     </div>
   </div>
-  <!-- v10.10.0: Modal de Ayuda y Soporte Oficial -->
+  <!-- v10.12.0: Modal de Ayuda y Soporte Oficial -->
   <div id="modal-ctk-help" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[9996] hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="p-4 bg-blue-950 text-white flex items-center justify-between">
@@ -4407,22 +4595,24 @@ CREATE POLICY "ctk_sync_by_key" ON ctk_sync
 
 
 
-    <script src="js/config-menu.js?v=10.10.0"></script>
-  <script src="js/pago-movil.js?v=10.10.0"></script>
-  <script src="js/regiones-latam.js?v=10.10.0"></script>
-  <script src="js/app.js?v=10.10.0"></script>
-  <script src="js/excel-inventario.js?v=10.10.0"></script>
-  <script src="js/nube-supabase.js?v=10.10.0"></script>
-  <script src="js/email-verificacion.js?v=10.10.0"></script>
-  <script src="js/soporte-admin.js?v=10.10.0"></script>
-  <script src="js/clientes.js?v=10.10.0"></script>
-  <script src="js/credito-clientes.js?v=10.10.0"></script>
-  <script src="js/credito-bascula.js?v=10.10.0"></script>
-  <script src="js/ajustes-caja.js?v=10.10.0"></script>
-  <script src="js/diagnostico-sintaxis.js?v=10.10.0"></script>
-  <script src="js/acceso-rapido.js?v=10.10.0"></script>
-  <script src="js/admin-pro.js?v=10.10.0"></script>
-  <script src="js/soporte-bot.js?v=10.10.0"></script>
+    <script src="js/config-menu.js?v=10.12.0"></script>
+  <script src="js/pago-movil.js?v=10.12.0"></script>
+  <script src="js/regiones-latam.js?v=10.12.0"></script>
+  <script src="js/app.js?v=10.12.0"></script>
+  <script src="js/excel-inventario.js?v=10.12.0"></script>
+  <script src="js/nube-supabase.js?v=10.12.0"></script>
+  <script src="js/email-verificacion.js?v=10.12.0"></script>
+  <script src="js/soporte-admin.js?v=10.12.0"></script>
+  <script src="js/clientes.js?v=10.12.0"></script>
+  <script src="js/credito-clientes.js?v=10.12.0"></script>
+  <script src="js/credito-bascula.js?v=10.12.0"></script>
+  <script src="js/ajustes-caja.js?v=10.12.0"></script>
+  <script src="js/diagnostico-sintaxis.js?v=10.12.0"></script>
+  <script src="js/acceso-rapido.js?v=10.12.0"></script>
+  <script src="js/admin-pro.js?v=10.12.0"></script>
+  <script src="js/admin-suite.js?v=10.12.0"></script>
+  <script src="js/device-sessions.js?v=10.12.0"></script>
+  <script src="js/soporte-bot.js?v=10.12.0"></script>
 
 </body>
 </html>

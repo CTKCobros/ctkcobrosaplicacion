@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ctk-cobros-modular-v10.10.0';
+const CACHE_NAME = 'ctk-cobros-modular-v10.12.0';
 const ASSETS = [
   './',
   './app.html',
@@ -17,6 +17,8 @@ const ASSETS = [
   './js/regiones-latam.js',
   './js/soporte-admin.js',
   './js/admin-pro.js',
+  './js/admin-suite.js',
+  './js/device-sessions.js',
   './js/soporte-bot.js',
   './js/diagnostico-sintaxis.js',
   './icons/blanco-azul-real.png',
