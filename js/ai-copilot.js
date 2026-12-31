@@ -1,5 +1,5 @@
 /* =========================================================================
- * CTK Cobros — Copiloto IA de Soporte y Administración (v10.13.2)
+ * CTK Cobros — Copiloto IA de Soporte y Administración (v10.13.4)
  * Se conecta de forma segura a /api/ai (Gemini API en Vercel).
  * Si GEMINI_API_KEY aún no está configurada o no hay internet, usa el
  * motor local inteligente de CTK Cobros para diagnosticar errores,
@@ -36,7 +36,7 @@
     const errs = Array.isArray(suite.errorLog) ? suite.errorLog : [];
     const users = Array.isArray(st.users) ? st.users : [];
     const lines = [
-      `Versión: v10.13.2`,
+      `Versión: v10.13.4`,
       `Usuarios registrados (local): ${users.length}`,
       `Tickets totales: ${tickets.length} (Pendientes: ${pend.length})`,
       `Errores registrados en monitor: ${errs.length}`,
@@ -162,9 +162,12 @@
         if (data && data.ok && data.reply) {
           return { mode: 'gemini', reply: data.reply };
         }
+        const reason = (data && data.error) ? `\n[Detalle /api/ai: ${data.error}]` : '';
+        return { mode: 'local', reply: localSmartReply(prompt + ' ' + (extraContext || '')) + reason };
       }
+      return { mode: 'local', reply: localSmartReply(prompt + ' ' + (extraContext || '')) + `\n[Detalle /api/ai: HTTP ${res.status} — confirma que api/ai.js esté subido en la carpeta api/ de GitHub]` };
     } catch (_) {}
-    return { mode: 'local', reply: localSmartReply(prompt + ' ' + (extraContext || '')) };
+    return { mode: 'local', reply: localSmartReply(prompt + ' ' + (extraContext || '')) + '\n[Detalle: sin respuesta de /api/ai]' };
   }
 
   function appendChat(role, text, mode) {
