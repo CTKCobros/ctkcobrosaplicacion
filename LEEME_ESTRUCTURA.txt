@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.13.0 ===
+=== VERSION ACTUAL: v10.13.2 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -1101,3 +1101,12 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - Nuevo Copiloto IA de Soporte y Administración (js/ai-copilot.js + api/ai.js).
 - Botón 'Analizar con IA' en cada ticket para diagnosticar causas y redactar respuestas listas para el cliente.
 - Funciona de inmediato en modo asistente local inteligente y activa Gemini IA real al configurar GEMINI_API_KEY en Vercel.
+
+=== NOVEDADES v10.13.1 ===
+- Quitado el botón 'Mi Equipo Independiente (Supervisor y Vendedor)' de Perfil de Usuario.
+- Modal 'Vendedor / Cajero a Cargo': ahora carga todos los cajeros/vendedores agregados por el Supervisor e incluye selector de turno (Turno Completo / Mañana / Tarde) que se guarda en perfil y Reporte Z.
+- Agregado ctk_cobros_admin_app.py: lanzador Windows (.exe) independiente exclusivo para Administrador que abre directo /ctk-ad05 en pantalla completa.
+
+=== NOVEDADES v10.13.2 ===
+- Agregado installer_admin.iss para generar el instalador Windows oficial CTK_Cobros_Admin_Instalador.exe (Solo Administrador).
+- GitHub Actions (.github/workflows/build-exe.yml) ahora compila automáticamente ambos instaladores: CTK_Cobros_Instalador.exe (público en Releases) y CTK_Cobros_Admin_Instalador.exe (privado en Artefactos del Actions).
