@@ -13,7 +13,7 @@
   if (window.__ctkAdminProLoaded) return;
   window.__ctkAdminProLoaded = true;
 
-  const SYS_VERSION = 'v10.10.0';
+  const SYS_VERSION = 'v10.12.0';
 
   function esc(str) {
     return String(str || '')
@@ -23,9 +23,17 @@
       .replace(/"/g, '&quot;');
   }
 
+  function getStateRef() {
+    try {
+      if (typeof state !== 'undefined' && state) return state;
+    } catch (_) {}
+    return window.state || null;
+  }
+
   function ensureAdminCfg() {
-    if (!window.state) return null;
-    if (!state.settings) state.settings = {};
+    const st = getStateRef();
+    if (!st) return null;
+    if (!st.settings) st.settings = {};
     if (!state.settings.adminPro) {
       state.settings.adminPro = {
         bannerEnabled: false,
@@ -176,11 +184,11 @@
         swStatus = reg && reg.active ? 'Activo (Offline listo)' : 'Sin registrar';
       }
     } catch (_) {}
-    const cloudCfg = (state.settings && state.settings.cloud) || {};
+    const _stH = getStateRef() || {}; const cloudCfg = (_stH.settings && _stH.settings.cloud) || {};
     const supaOk = !!(cloudCfg.url && cloudCfg.anonKey);
-    const usersCount = (state.users || []).length;
-    const salesCount = (state.sales || []).length;
-    const prodCount = (state.products || []).length;
+    const usersCount = (_stH.users || []).length;
+    const salesCount = (_stH.sales || []).length;
+    const prodCount = (_stH.products || []).length;
     const pending = cloudCfg.pendingCount || 0;
 
     const card = (label, val, sub, cls) => `
@@ -218,6 +226,10 @@
     setVal('adm-pro-trial-days', String(cfg.defaultTrialDays || 5));
     setVal('adm-pro-inv-prefix', cfg.globalInvoicePrefix || '');
     setVal('adm-pro-footer-note', cfg.globalFooterNote || '');
+    setChk('adm-pro-custom-css-enabled', !!cfg.customCssEnabled);
+    setVal('adm-pro-custom-css', cfg.customCss || '');
+    applyCustomGlobalCss();
+    renderAdminUsersStats();
 
     renderSystemHealth();
     renderGlobalBanner();
@@ -282,7 +294,7 @@
   // 6. Restablecer diseño por defecto (soluciona conflictos entre temas)
   // -------------------------------------------------------------------------
   function resetDefaultThemeDesign() {
-    if (!window.state) return;
+    const _st = getStateRef(); if (!_st) return;
     state.uiConfig = state.uiConfig || {};
     state.uiConfig.designTheme = 'modern';
     state.uiConfig.themeColor = 'blue';
@@ -368,6 +380,139 @@
     }
   }
 
+
+  // -------------------------------------------------------------------------
+  // 9. Código y Estilos Personalizados Globales (CSS en vivo + Config JSON)
+  // -------------------------------------------------------------------------
+  function applyCustomGlobalCss() {
+    const cfg = ensureAdminCfg();
+    let stEl = document.getElementById('ctk-custom-admin-css');
+    const css = (cfg && cfg.customCssEnabled && cfg.customCss) ? String(cfg.customCss) : '';
+    if (!css.trim()) {
+      if (stEl) stEl.remove();
+      return;
+    }
+    if (!stEl) {
+      stEl = document.createElement('style');
+      stEl.id = 'ctk-custom-admin-css';
+      document.head.appendChild(stEl);
+    }
+    stEl.textContent = css;
+  }
+
+  function renderAdminUsersStats() {
+    const box = document.getElementById('adm-pro-users-stats');
+    if (!box) return;
+    const st = getStateRef() || {};
+    const users = Array.isArray(st.users) ? st.users : [];
+    const active = users.filter(u => !u.suspended).length;
+    const suspended = users.filter(u => !!u.suspended).length;
+    const trial = users.filter(u => (u.plan || u.licenseType || 'prueba').toLowerCase().includes('prueba')).length;
+    box.innerHTML = [
+      `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 font-bold">Total: ${users.length}</span>`,
+      `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">Activos: ${active}</span>`,
+      `<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold">En prueba: ${trial}</span>`,
+      `<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 font-bold">Suspendidos: ${suspended}</span>`
+    ].join('');
+  }
+
+  function bindCustomCodePanel() {
+    const fileInp = document.getElementById('adm-pro-code-file');
+    const btnPick = document.getElementById('btn-adm-pro-pick-code');
+    const btnApply = document.getElementById('btn-adm-pro-apply-code');
+    const btnClear = document.getElementById('btn-adm-pro-clear-code');
+    const area = document.getElementById('adm-pro-custom-css');
+    const chk = document.getElementById('adm-pro-custom-css-enabled');
+
+    if (btnPick && fileInp) {
+      btnPick.addEventListener('click', () => fileInp.click());
+      fileInp.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const name = (f.name || '').toLowerCase();
+        const reader = new FileReader();
+        reader.onload = () => {
+          const content = String(reader.result || '');
+          if (name.endsWith('.js') || name.endsWith('.html') || name.endsWith('.htm')) {
+            toast('Por seguridad no se ejecutan scripts JS/HTML arbitrarios desde la web. Usa archivos .css para estilos o .json para configuración.', 'warn');
+            fileInp.value = '';
+            return;
+          }
+          if (name.endsWith('.json')) {
+            try {
+              const data = JSON.parse(content);
+              const st = getStateRef();
+              if (!st) return;
+              if (data.uiConfig && typeof data.uiConfig === 'object') {
+                st.uiConfig = { ...(st.uiConfig || {}), ...data.uiConfig };
+              }
+              if (data.adminPro && typeof data.adminPro === 'object') {
+                st.settings.adminPro = { ...ensureAdminCfg(), ...data.adminPro };
+              }
+              if (typeof data.customCss === 'string') {
+                const cfg = ensureAdminCfg();
+                cfg.customCss = data.customCss;
+                cfg.customCssEnabled = true;
+                if (area) area.value = data.customCss;
+                if (chk) chk.checked = true;
+              }
+              persist();
+              if (typeof applyAllSystemDesign === 'function') applyAllSystemDesign(true);
+              applyCustomGlobalCss();
+              fillAdminProUI();
+              toast('Configuración JSON aplicada a todo el sistema');
+            } catch (_) {
+              toast('El archivo JSON no es válido.', 'error');
+            }
+          } else {
+            if (area) area.value = content;
+            if (chk) chk.checked = true;
+            const cfg = ensureAdminCfg();
+            if (cfg) {
+              cfg.customCss = content;
+              cfg.customCssEnabled = true;
+              persist();
+              applyCustomGlobalCss();
+              toast(`CSS "${f.name}" aplicado a todo el sistema`);
+            }
+          }
+          fileInp.value = '';
+        };
+        reader.readAsText(f);
+      });
+    }
+
+    btnApply?.addEventListener('click', () => {
+      const cfg = ensureAdminCfg();
+      if (!cfg) { toast('Estado no disponible, recarga la página.', 'error'); return; }
+      cfg.customCss = (area && area.value) || '';
+      cfg.customCssEnabled = !!(chk && chk.checked);
+      persist();
+      applyCustomGlobalCss();
+      toast(cfg.customCssEnabled ? 'Estilos CSS aplicados a todo el sistema' : 'Estilos CSS desactivados');
+    });
+
+    btnClear?.addEventListener('click', () => {
+      const cfg = ensureAdminCfg();
+      if (!cfg) return;
+      cfg.customCss = '';
+      cfg.customCssEnabled = false;
+      if (area) area.value = '';
+      if (chk) chk.checked = false;
+      persist();
+      applyCustomGlobalCss();
+      toast('Código personalizado eliminado — diseño restaurado');
+    });
+
+    document.getElementById('btn-adm-pro-force-sync')?.addEventListener('click', () => {
+      if (typeof syncWithSupabaseCloud === 'function') {
+        syncWithSupabaseCloud(false);
+      } else {
+        toast('Módulo de Supabase no disponible en esta vista.', 'warn');
+      }
+    });
+  }
+
   // -------------------------------------------------------------------------
   // 8. Inicializar listeners
   // -------------------------------------------------------------------------
@@ -375,7 +520,7 @@
     fillAdminProUI();
 
     document.getElementById('btn-adm-pro-save-banner')?.addEventListener('click', () => {
-      const cfg = ensureAdminCfg();
+      const cfg = ensureAdminCfg(); if (!cfg) { toast('Estado no disponible, recarga la página.', 'error'); return; }
       cfg.bannerEnabled = !!document.getElementById('adm-pro-banner-enabled')?.checked;
       cfg.bannerType = document.getElementById('adm-pro-banner-type')?.value || 'info';
       cfg.bannerText = (document.getElementById('adm-pro-banner-text')?.value || '').trim();
@@ -385,7 +530,7 @@
     });
 
     document.getElementById('btn-adm-pro-save-maint')?.addEventListener('click', () => {
-      const cfg = ensureAdminCfg();
+      const cfg = ensureAdminCfg(); if (!cfg) { toast('Estado no disponible, recarga la página.', 'error'); return; }
       cfg.maintenanceEnabled = !!document.getElementById('adm-pro-maint-enabled')?.checked;
       cfg.maintenanceMsg = (document.getElementById('adm-pro-maint-msg')?.value || '').trim() || 'El sistema está en mantenimiento programado.';
       persist();
@@ -394,7 +539,7 @@
     });
 
     document.getElementById('btn-adm-pro-save-rules')?.addEventListener('click', () => {
-      const cfg = ensureAdminCfg();
+      const cfg = ensureAdminCfg(); if (!cfg) { toast('Estado no disponible, recarga la página.', 'error'); return; }
       cfg.allowSelfRegister = !!document.getElementById('adm-pro-allow-reg')?.checked;
       const days = Number(document.getElementById('adm-pro-trial-days')?.value) || 5;
       cfg.defaultTrialDays = Math.max(1, Math.min(90, days));
@@ -415,6 +560,7 @@
     document.getElementById('adm-users-search')?.addEventListener('input', applyUsersSearchFilter);
 
     bindImportBackup();
+    bindCustomCodePanel();
 
     // Exponer helpers globales
     window.ctkRenderGlobalBanner = renderGlobalBanner;

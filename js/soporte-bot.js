@@ -1,5 +1,5 @@
 /* =========================================================================
- * CTK Cobros — Asistente de Ayuda y Reporte de Errores (v10.10.0)
+ * CTK Cobros — Asistente de Ayuda y Reporte de Errores (v10.10.1)
  * Funciona de forma independiente tanto en index.html (web comercial)
  * como en app.html (login y dentro del sistema POS).
  * Los reportes se envían a ctkcobros.aplicacion@gmail.com vía EmailJS
@@ -9,7 +9,7 @@
   if (window.__ctkSoporteBotLoaded) return;
   window.__ctkSoporteBotLoaded = true;
 
-  const BOT_VERSION = 'v10.10.0';
+  const BOT_VERSION = 'v10.12.0';
   const SUPPORT_EMAIL = 'ctkcobros.aplicacion@gmail.com';
   const SUPPORT_WA = '584145884114';
   const EMAILJS_FALLBACK = {
@@ -35,14 +35,35 @@
     return p.includes('app.html') || p.includes('ctk-ad05') || p.includes('login') || !!document.getElementById('main-header');
   }
 
+  function isPosLoggedIn() {
+    if (!isPosApp()) return false;
+    try {
+      if (typeof activeSessionUser !== 'undefined' && activeSessionUser) return true;
+    } catch (_) {}
+    // Fallback: check if login screen (#auth-screen or #login-screen) is hidden
+    const auth = document.getElementById('auth-screen') || document.getElementById('login-screen');
+    if (auth && (auth.classList.contains('hidden') || getComputedStyle(auth).display === 'none')) return true;
+    return false;
+  }
+
+  function syncFabVisibility() {
+    const fab = document.getElementById('ctk-bot-fab');
+    if (!fab) return;
+    if (isPosLoggedIn()) {
+      fab.style.display = 'none';
+    } else {
+      fab.style.display = 'inline-flex';
+    }
+  }
+
   function getContextInfo() {
     const origen = isPosApp() ? 'Aplicación POS' : 'Página web';
     let usuario = '';
     try {
       if (typeof activeSessionUser !== 'undefined' && activeSessionUser) {
         usuario = activeSessionUser.name || activeSessionUser.username || '';
-      } else if (window.state && window.state.activeUser) {
-        usuario = window.state.activeUser.name || window.state.activeUser.username || '';
+      } else if (typeof state !== 'undefined' && state && state.activeUser) {
+        usuario = state.activeUser.name || state.activeUser.username || '';
       }
     } catch (_) {}
     const ua = navigator.userAgent || '';
@@ -58,8 +79,9 @@
 
   function getEmailJsConfig() {
     try {
-      if (window.state && window.state.settings && window.state.settings.emailJs) {
-        const cfg = window.state.settings.emailJs;
+      const _stRef = (typeof state !== 'undefined' && state) ? state : window.state;
+      if (_stRef && _stRef.settings && _stRef.settings.emailJs) {
+        const cfg = _stRef.settings.emailJs;
         return {
           serviceId: (cfg.serviceId || EMAILJS_FALLBACK.serviceId).trim(),
           templateId: (cfg.templateId || EMAILJS_FALLBACK.templateId).trim(),
@@ -558,6 +580,21 @@
       const tipo = currentMode === 'sugerencia' ? 'SUGERENCIA' : 'REPORTE DE ERROR';
       const ticketId = genTicketId();
       const bodyPreview = buildReportBody(tipo, mensaje, contacto, nombre, ticketId);
+      try {
+        if (typeof window.ctkRecordSupportTicket === 'function') {
+          const ctxTk = getContextInfo();
+          window.ctkRecordSupportTicket({
+            id: ticketId,
+            tipo,
+            nombre: nombre || ctxTk.usuario || 'Usuario',
+            contacto,
+            mensaje,
+            origen: ctxTk.origen,
+            dispositivo: ctxTk.dispositivo,
+            fecha: ctxTk.fecha
+          });
+        }
+      } catch (_) {}
 
       sendBtn.disabled = true;
       sendBtn.textContent = 'Enviando...';
@@ -627,6 +664,9 @@
     window.closeCtkSoporteBot = closeBot;
     window.openCtkHelpModal = openBot;
     window.openLandHelpModal = openBot;
+    window.ctkSyncBotVisibility = syncFabVisibility;
+    syncFabVisibility();
+    setInterval(syncFabVisibility, 1000);
   }
 
   if (document.readyState === 'loading') {
