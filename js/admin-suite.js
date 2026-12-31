@@ -12,7 +12,7 @@
   if (window.__ctkAdminSuiteLoaded) return;
   window.__ctkAdminSuiteLoaded = true;
 
-  const SUITE_VERSION = 'v10.13.0';
+  const SUITE_VERSION = 'v10.13.2';
 
   function getStateRef() {
     try {

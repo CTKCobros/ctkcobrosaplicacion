@@ -1,5 +1,5 @@
 /* =========================================================================
- * CTK Cobros — Copiloto IA de Soporte y Administración (v10.13.0)
+ * CTK Cobros — Copiloto IA de Soporte y Administración (v10.13.2)
  * Se conecta de forma segura a /api/ai (Gemini API en Vercel).
  * Si GEMINI_API_KEY aún no está configurada o no hay internet, usa el
  * motor local inteligente de CTK Cobros para diagnosticar errores,
@@ -36,7 +36,7 @@
     const errs = Array.isArray(suite.errorLog) ? suite.errorLog : [];
     const users = Array.isArray(st.users) ? st.users : [];
     const lines = [
-      `Versión: v10.13.0`,
+      `Versión: v10.13.2`,
       `Usuarios registrados (local): ${users.length}`,
       `Tickets totales: ${tickets.length} (Pendientes: ${pend.length})`,
       `Errores registrados en monitor: ${errs.length}`,
