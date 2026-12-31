@@ -730,7 +730,7 @@ Archivos a reemplazar en GitHub para v10.1.0:
 - sw.js mantiene v10.2.0 e incluye ./js/ajustes-caja.js.
 
 
-=== VERSION ACTUAL: v10.13.2 ===
+=== VERSION ACTUAL: v10.13.4 ===
 - Correccion de Diagnostico (0 errores, 0 avisos):
   * Se movieron los 5 modales de Credito y Bascula (modal-credit-customer, modal-credit-payment,
     modal-credit-history, modal-pos-credit, modal-bascula) ANTES de <script src="js/config-menu.js">
@@ -1110,3 +1110,12 @@ Archivos a reemplazar en GitHub para v10.1.0:
 === NOVEDADES v10.13.2 ===
 - Agregado installer_admin.iss para generar el instalador Windows oficial CTK_Cobros_Admin_Instalador.exe (Solo Administrador).
 - GitHub Actions (.github/workflows/build-exe.yml) ahora compila automáticamente ambos instaladores: CTK_Cobros_Instalador.exe (público en Releases) y CTK_Cobros_Admin_Instalador.exe (privado en Artefactos del Actions).
+
+=== NOVEDADES v10.13.3 ===
+- Modal 'Vendedor / Cajero a Cargo': ahora muestra EXCLUSIVAMENTE los vendedores/cajeros registrados por el Supervisor en esta tienda (no mezcla otros usuarios del sistema).
+- Eliminado el campo 'O escribir otro nombre (opcional)'.
+- GitHub Actions separa el instalador de Admin en su propio artefacto privado: CTK_Cobros_ADMIN_PRIVADO.
+
+=== NOVEDADES v10.13.4 ===
+- Fix crítico: agregados 'Tickets de Soporte' y 'Asistente / Reportar Error' directamente en el renderizador dinámico del menú lateral en js/app.js (antes se borraban al redibujar el menú).
+- Copiloto IA (js/ai-copilot.js) ahora muestra el detalle exacto si /api/ai devuelve error o no está configurado en Vercel.
