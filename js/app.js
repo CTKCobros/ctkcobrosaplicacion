@@ -533,7 +533,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.13.5',
+        version: 'v10.13.6',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -1915,7 +1915,7 @@
     }
 
     // =========================================================================
-    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.13.5)
+    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.13.6)
     // =========================================================================
     function openClosingInvoiceModal() {
       const now = new Date();
@@ -2497,7 +2497,7 @@
           const isMaster = ownerKey === 'ctkcobros';
           const wsSup = (state.userWorkspaces && state.userWorkspaces[ownerKey] && state.userWorkspaces[ownerKey].supervisor) || null;
           const sup = isMaster ? (state.supervisorAuth || wsSup || {}) : (wsSup || {});
-          document.getElementById('sup-det-name').value = sup.name || (isMaster ? 'Supervisor / Coordinador' : '');
+          if (document.getElementById('sup-det-name')) document.getElementById('sup-det-name').value = sup.name || (isMaster ? 'Supervisor / Coordinador' : '');
           document.getElementById('sup-det-user').value = sup.username || (isMaster ? 'Srt01' : '');
           document.getElementById('sup-det-email').value = sup.email || (isMaster ? 'ctkcobros.aplicacion@gmail.com' : '');
           document.getElementById('sup-det-pass').value = '';
@@ -3878,7 +3878,7 @@
     document.getElementById('btn-back-login-3').addEventListener('click', () => showAuthView('login'));
     document.getElementById('btn-go-admin-login')?.addEventListener('click', () => showAuthView('admin-login'));
 
-    // v10.13.5: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
+    // v10.13.6: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
     (function checkPrivateAdminRoute() {
       try {
         const path = (window.location.pathname || '').toLowerCase();
@@ -4009,7 +4009,7 @@
       showToast('Contraseña de Supervisor actualizada con éxito');
     });
 
-    document.getElementById('btn-save-supervisor-details').addEventListener('click', () => {
+    document.getElementById('btn-save-supervisor-details')?.addEventListener('click', () => {
       if (!supervisorUnlocked && !adminUnlocked) return;
       const name = document.getElementById('sup-det-name').value.trim() || 'Supervisor / Coordinador';
       const username = document.getElementById('sup-det-user').value.trim() || 'Srt01';
@@ -4138,7 +4138,7 @@
       state.settings.bizRif = document.getElementById('admin-biz-rif').value.trim() || 'J-00000000-0';
       state.settings.ivaRate = Math.max(0, Number(document.getElementById('admin-iva-rate').value) || 0);
       saveState();
-      applyPageVisuals();
+      applyPageVisuals(); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
       renderHeader();
       showToast('Datos fiscales e IVA actualizados');
     });
@@ -5299,7 +5299,7 @@
       }
       document.title = (state.settings.bizName || 'CTK Cobros') + ' — Punto de Venta Multimoneda';
       renderHeader();
-      applyDesignAndLayout();
+      applyDesignAndLayout(); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
       applyMenuPaletteCss();
       applyAppIcon();
     }
@@ -5323,8 +5323,20 @@
       return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
     }
 
+    
+    let _uiPushTimer = null;
+    function scheduleGlobalUiPush() {
+      if (typeof adminUnlocked === 'undefined' || !adminUnlocked) return;
+      state.uiConfig = state.uiConfig || {};
+      state.uiConfig._globalUiUpdatedAt = new Date().toISOString();
+      clearTimeout(_uiPushTimer);
+      _uiPushTimer = setTimeout(() => {
+        if (typeof syncWithSupabaseCloud === 'function') syncWithSupabaseCloud(true);
+      }, 600);
+    }
+
     function applyThemeColor(colorKey) {
-      applyPageVisuals();
+      applyPageVisuals(); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
       let styleEl = document.getElementById('dynamic-theme-style');
       if (!styleEl) {
         styleEl = document.createElement('style');
@@ -5690,7 +5702,12 @@
             <span>Entrar como Supervisor</span>
           </button>
           `}
-          <!-- v10.13.5: Acceso Administrador oculto — solo vía enlace privado /ctk-ad05 -->
+          ${adminUnlocked ? `
+          <button id="drawer-open-admin-dyn" type="button" onclick="switchTab('admin'); if(typeof closeDrawer==='function') closeDrawer();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition ${isLight ? 'text-rose-700 bg-rose-50 hover:bg-rose-100' : 'text-rose-200 bg-rose-500/15 hover:bg-rose-500/25'}">
+            <i data-lucide="shield-check" class="w-4 h-4 text-rose-500"></i>
+            <span>Panel Administrador</span>
+          </button>
+          ` : ''}
           <button id="drawer-tickets-btn-dyn" type="button" onclick="window.openSupTicketsModal && window.openSupTicketsModal(); if(typeof closeDrawer==='function') closeDrawer();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isLight ? 'text-amber-700 hover:bg-amber-50' : 'text-amber-300 hover:bg-amber-500/15 hover:text-amber-200'}">
             <i data-lucide="ticket" class="w-4 h-4 text-amber-500"></i>
             <span>Tickets de Soporte</span>
@@ -6233,7 +6250,7 @@
         btn.addEventListener('click', () => {
           state.uiConfig.menuStyle = btn.dataset.menuTheme;
           saveState();
-          applyAllSystemDesign(true);
+          applyAllSystemDesign(true); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
           renderAdmin();
           showToast('Tema de menú aplicado a todo el sistema');
         });
@@ -6255,7 +6272,7 @@
           const p = MENU_PALETTES_LIST[Number(btn.dataset.mpIdx)];
           state.uiConfig.menuPalette = { bg: p.bg, accent: p.accent, text: p.text };
           saveState();
-          applyAllSystemDesign(true);
+          applyAllSystemDesign(true); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
           renderAdmin();
           showToast(`Paleta de menú: ${p.name}`);
         });
@@ -6277,7 +6294,7 @@
         btn.addEventListener('click', () => {
           state.uiConfig.themeColor = btn.dataset.themeColor;
           saveState();
-          applyAllSystemDesign(true);
+          applyAllSystemDesign(true); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
           renderAdmin();
           showToast('Color del sistema actualizado');
         });
@@ -6372,7 +6389,7 @@
           state.uiConfig.pageBg = '';
           state.uiConfig.menuPalette = null;
           saveState();
-          applyAllSystemDesign(true);
+          applyAllSystemDesign(true); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
           renderAdmin();
           showToast('Tema de diseño aplicado a todo el sistema');
         });
@@ -6388,7 +6405,7 @@
         btn.addEventListener('click', () => {
           state.uiConfig.barStyle = btn.dataset.barStyle;
           saveState();
-          applyAllSystemDesign(true);
+          applyAllSystemDesign(true); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
           renderAdmin();
           showToast('Diseño de barra aplicado a todo el sistema');
         });
@@ -6413,7 +6430,7 @@
           if (i + d < 0 || i + d >= arr.length) return;
           [arr[i], arr[i + d]] = [arr[i + d], arr[i]];
           saveState();
-          applyDesignAndLayout();
+          applyDesignAndLayout(); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
           renderAdmin();
         });
       });
@@ -6535,14 +6552,14 @@
       state.uiConfig.receiptFooter = document.getElementById('admin-page-receipt-foot').value.trim() || '¡Gracias por su compra!';
       state.uiConfig.pageBg = document.getElementById('admin-page-bg').value || '#f1f5f9';
       saveState();
-      applyPageVisuals();
+      applyPageVisuals(); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
       showToast('Cambios aplicados a toda la página');
     });
 
     document.getElementById('admin-pos-layout').addEventListener('change', (e) => {
       state.uiConfig.posLayout = e.target.value;
       saveState();
-      applyDesignAndLayout();
+      applyDesignAndLayout(); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
       showToast('Posición de Caja actualizada');
     });
 
@@ -6606,13 +6623,13 @@
           text: document.getElementById('pick-menu-text').value
         };
         saveState();
-        applyAllSystemDesign(true);
+        applyAllSystemDesign(true); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
       });
     });
 
     document.getElementById('btn-apply-full-style-now')?.addEventListener('click', () => {
       saveState();
-      applyAllSystemDesign(true);
+      applyAllSystemDesign(true); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
       renderAdmin();
       showToast('Todos los estilos, colores, barra e íconos aplicados al sistema', 'success');
     });
@@ -6620,7 +6637,7 @@
     document.getElementById('btn-reset-menu-palette').addEventListener('click', () => {
       state.uiConfig.menuPalette = null;
       saveState();
-      applyAllSystemDesign(true);
+      applyAllSystemDesign(true); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
       renderAdmin();
       showToast('Paleta global restaurada');
     });
@@ -6629,7 +6646,7 @@
       state.uiConfig.themeColor = 'custom';
       state.uiConfig.customColorHex = e.target.value;
       saveState();
-      applyAllSystemDesign(true);
+      applyAllSystemDesign(true); if (typeof scheduleGlobalUiPush==='function') scheduleGlobalUiPush();
     });
 
     async function sendSaleToFiscalApi(sale) {
@@ -6771,6 +6788,24 @@
         active: true,
         createdAt: new Date().toISOString().slice(0, 10)
       });
+      // Sincronizar automáticamente con Negocios / Licencias Activas
+      state.businesses = Array.isArray(state.businesses) ? state.businesses : [];
+      const _bizIdx = state.businesses.findIndex(b => String(b.name || '').toLowerCase() === assignedTo.toLowerCase());
+      if (_bizIdx !== -1) {
+        state.businesses[_bizIdx].rif = key;
+        state.businesses[_bizIdx].plan = plan;
+        state.businesses[_bizIdx].licenseKey = key;
+        state.businesses[_bizIdx].status = 'Activa';
+      } else {
+        state.businesses.unshift({
+          id: 'BIZ-' + Date.now(),
+          name: assignedTo,
+          rif: key,
+          plan,
+          licenseKey: key,
+          status: 'Activa'
+        });
+      }
       document.getElementById('lic-assign-to').value = '';
       const genBox = document.getElementById('lic-generated-box');
       const genKeyEl = document.getElementById('lic-generated-key');
@@ -8204,10 +8239,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.13.5)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.13.6)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.13.5';
+      const LOCAL_VER = 'v10.13.6';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

@@ -238,7 +238,7 @@
               state.uiConfig = state.uiConfig || {};
               const remoteUiTs = String(remote.globalUiUpdatedAt || '');
               const localUiTs = String(state.uiConfig._globalUiUpdatedAt || '');
-              const shouldApplyGlobalUi = !(typeof adminUnlocked !== 'undefined' && adminUnlocked) || (remoteUiTs && remoteUiTs > localUiTs);
+              const shouldApplyGlobalUi = !(typeof adminUnlocked !== 'undefined' && adminUnlocked) && (!localUiTs || (remoteUiTs && remoteUiTs >= localUiTs));
               if (shouldApplyGlobalUi) {
                 const g = remote.globalUiConfig;
                 const prevJson = JSON.stringify({
@@ -463,6 +463,17 @@
         });
         out.activeSessions = Array.from(byId.values());
         out.revokedDevices = Array.from(new Set([...(prev.revokedDevices || []), ...(next.revokedDevices || [])]));
+        const supById = new Map();
+        (prev.supervisorSessions || []).forEach(s => { if (s && s.deviceId) supById.set(s.deviceId, s); });
+        (next.supervisorSessions || []).forEach(s => {
+          if (!s || !s.deviceId) return;
+          const oldS = supById.get(s.deviceId);
+          if (!oldS || new Date(s.lastSeen || 0).getTime() >= new Date(oldS.lastSeen || 0).getTime()) {
+            supById.set(s.deviceId, s);
+          }
+        });
+        out.supervisorSessions = Array.from(supById.values());
+        out.supRevokedDevices = Array.from(new Set([...(prev.supRevokedDevices || []), ...(next.supRevokedDevices || [])]));
       }
       return out;
     }

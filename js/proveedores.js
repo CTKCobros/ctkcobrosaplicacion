@@ -1,5 +1,5 @@
 /* =========================================================================
- * CTK Cobros — Módulo de Proveedores, Distribuidores y Pedidos (v10.13.5)
+ * CTK Cobros — Módulo de Proveedores, Distribuidores y Pedidos (v10.13.6)
  * Visible para Vendedor, Supervisor y Administrador.
  * Guarda los datos aislados por tienda en state.suppliers / state.supplierOrders.
  * ========================================================================= */
@@ -7,8 +7,19 @@
   if (window.__ctkProveedoresLoaded) return;
   window.__ctkProveedoresLoaded = true;
 
-  let currentSubTab = 'list'; // 'list' | 'orders'
+  let currentSubTab = 'list';
   let editingId = null;
+
+  const DEFAULT_SUP_CATS = [
+    'Alimentos / Víveres',
+    'Bebidas',
+    'Limpieza',
+    'Electrónica',
+    'Repuestos',
+    'Farmacia',
+    'Ropa / Calzado',
+    'Otro'
+  ];
 
   function getStateRef() {
     try {
@@ -37,10 +48,13 @@
 
   function ensureData() {
     const st = getStateRef();
-    if (!st) return { suppliers: [], orders: [] };
+    if (!st) return { suppliers: [], orders: [], cats: [...DEFAULT_SUP_CATS] };
     if (!Array.isArray(st.suppliers)) st.suppliers = [];
     if (!Array.isArray(st.supplierOrders)) st.supplierOrders = [];
-    return { suppliers: st.suppliers, orders: st.supplierOrders };
+    if (!Array.isArray(st.supplierCategories) || !st.supplierCategories.length) {
+      st.supplierCategories = [...DEFAULT_SUP_CATS];
+    }
+    return { suppliers: st.suppliers, orders: st.supplierOrders, cats: st.supplierCategories };
   }
 
   function cleanWaNumber(phone) {
@@ -63,6 +77,19 @@
     return view;
   }
 
+  function buildCategoryOptions(selected, includeTodos) {
+    const { cats } = ensureData();
+    const list = includeTodos ? ['Todos', ...cats] : cats;
+    return list.map(c => `<option value="${esc(c)}" ${c === selected ? 'selected' : ''}>${esc(c === 'Todos' ? 'Todas las categorías' : c)}</option>`).join('');
+  }
+
+  function refreshCategorySelects(selectVal) {
+    const fCat = document.getElementById('prov-f-cat');
+    const filter = document.getElementById('prov-cat-filter');
+    if (fCat) fCat.innerHTML = buildCategoryOptions(selectVal || fCat.value || 'Alimentos / Víveres', false);
+    if (filter) filter.innerHTML = buildCategoryOptions(filter.value || 'Todos', true);
+  }
+
   function buildShell(view) {
     if (view.dataset.built === '1') return;
     view.dataset.built = '1';
@@ -70,7 +97,7 @@
       <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">🚚 Proveedores y Contactos</h2>
-          <p class="text-xs text-blue-100/90 mt-0.5">Directorio de distribuidores, días de despacho y solicitudes de mercancía con envío por WhatsApp.</p>
+          <p class="text-xs text-blue-100/90 mt-0.5">Registra proveedores y distribuidores con dirección, categorías personalizadas y solicitudes de mercancía por WhatsApp.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button id="btn-prov-export-csv" type="button" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-xl cursor-pointer">Exportar CSV</button>
@@ -87,30 +114,38 @@
 
       <!-- TAB 1: Proveedores -->
       <div id="prov-panel-list" class="space-y-3">
-        <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-2">
-          <input id="prov-search" type="text" placeholder="Buscar por empresa, contacto, RIF o ciudad..." class="flex-1 min-w-[200px] px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
-          <select id="prov-cat-filter" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold">
-            <option value="Todos">Todas las categorías</option>
-            <option value="Alimentos / Víveres">Alimentos / Víveres</option>
-            <option value="Bebidas">Bebidas</option>
-            <option value="Limpieza">Limpieza</option>
-            <option value="Electrónica">Electrónica</option>
-            <option value="Repuestos">Repuestos</option>
-            <option value="Farmacia">Farmacia</option>
-            <option value="Ropa / Calzado">Ropa / Calzado</option>
-            <option value="Otro">Otro</option>
-          </select>
+        <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap gap-2 items-center">
+          <input id="prov-search" type="text" placeholder="Buscar por nombre, tipo, contacto, RIF, dirección..." class="flex-1 min-w-[200px] px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+          <select id="prov-cat-filter" class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl font-semibold">${buildCategoryOptions('Todos', true)}</select>
+          <button id="btn-prov-add-cat" type="button" class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold rounded-xl cursor-pointer">+ Categoría</button>
         </div>
 
-        <div id="prov-form-wrap" class="hidden bg-white p-4 rounded-2xl border border-blue-200 shadow-sm space-y-3">
+        <div id="prov-form-wrap" class="bg-white p-4 rounded-2xl border border-blue-200 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
-            <h3 id="prov-form-title" class="text-sm font-extrabold text-slate-800">Nuevo Proveedor / Distribuidor</h3>
-            <button id="btn-prov-form-cancel" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">Cerrar ✕</button>
+            <h3 id="prov-form-title" class="text-sm font-extrabold text-slate-800">Registrar Proveedor / Distribuidor</h3>
+            <button id="btn-prov-form-cancel" type="button" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">Limpiar</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
             <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Empresa / Proveedor *</label>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Nombre / Empresa *</label>
               <input id="prov-f-name" type="text" placeholder="Ej. Distribuidora Central C.A." class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Tipo de Proveedor</label>
+              <select id="prov-f-type" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white">
+                <option value="Distribuidor">Distribuidor</option>
+                <option value="Mayorista">Mayorista</option>
+                <option value="Fabricante">Fabricante</option>
+                <option value="Importador">Importador</option>
+                <option value="Proveedor Local">Proveedor Local</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Categoría de Proveedor</label>
+              <div class="flex gap-1">
+                <select id="prov-f-cat" class="flex-1 px-3 py-2 border border-slate-200 rounded-xl bg-white">${buildCategoryOptions('Alimentos / Víveres', false)}</select>
+                <button id="btn-prov-add-cat-inline" type="button" title="Agregar categoría" class="px-2.5 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-extrabold rounded-xl cursor-pointer">+</button>
+              </div>
             </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-0.5">RIF / Cédula</label>
@@ -121,29 +156,12 @@
               <input id="prov-f-contact" type="text" placeholder="Ej. Carlos Pérez" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
             </div>
             <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Teléfono / WhatsApp *</label>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Número de Teléfono / WhatsApp *</label>
               <input id="prov-f-phone" type="text" placeholder="Ej. 0414-1234567" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
             </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Correo electrónico</label>
               <input id="prov-f-email" type="email" placeholder="ventas@proveedor.com" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Categoría</label>
-              <select id="prov-f-cat" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white">
-                <option value="Alimentos / Víveres">Alimentos / Víveres</option>
-                <option value="Bebidas">Bebidas</option>
-                <option value="Limpieza">Limpieza</option>
-                <option value="Electrónica">Electrónica</option>
-                <option value="Repuestos">Repuestos</option>
-                <option value="Farmacia">Farmacia</option>
-                <option value="Ropa / Calzado">Ropa / Calzado</option>
-                <option value="Otro">Otro</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Ciudad / Zona</label>
-              <input id="prov-f-city" type="text" placeholder="Ej. Acarigua / Barquisimeto" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
             </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Días de despacho / visita</label>
@@ -159,13 +177,17 @@
                 <option value="Consignación">Consignación</option>
               </select>
             </div>
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Dirección / Ciudad / Ubicación</label>
+              <input id="prov-f-address" type="text" placeholder="Ej. Av. Principal, Galpón 4, Acarigua, Portuguesa" class="w-full px-3 py-2 border border-slate-200 rounded-xl" />
+            </div>
           </div>
           <div class="text-xs">
             <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Datos de pago / Productos que surte / Notas</label>
             <textarea id="prov-f-notes" rows="2" placeholder="Ej. Pago Móvil Banesco 0414-..., surte harinas, aceite y granos." class="w-full px-3 py-2 border border-slate-200 rounded-xl"></textarea>
           </div>
           <div class="flex justify-end gap-2">
-            <button id="btn-prov-form-save" type="button" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl cursor-pointer">Guardar Proveedor</button>
+            <button id="btn-prov-form-save" type="button" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl cursor-pointer">Registrar / Guardar Proveedor</button>
           </div>
         </div>
 
@@ -204,16 +226,27 @@
       </div>
     `;
 
+    const promptAddCategory = () => {
+      const name = prompt('Nombre de la nueva categoría de proveedor (Ej. Ferretería, Cosméticos, Juguetes):');
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      const { cats } = ensureData();
+      if (!cats.some(c => c.toLowerCase() === clean.toLowerCase())) {
+        cats.push(clean);
+        persist();
+      }
+      refreshCategorySelects(clean);
+      toast(`Categoría "${clean}" agregada`);
+    };
+
     document.getElementById('prov-tab-list').addEventListener('click', () => switchSubTab('list'));
     document.getElementById('prov-tab-orders').addEventListener('click', () => switchSubTab('orders'));
     document.getElementById('prov-search').addEventListener('input', renderList);
     document.getElementById('prov-cat-filter').addEventListener('change', renderList);
-
+    document.getElementById('btn-prov-add-cat').addEventListener('click', promptAddCategory);
+    document.getElementById('btn-prov-add-cat-inline').addEventListener('click', promptAddCategory);
     document.getElementById('btn-prov-new-supplier').addEventListener('click', () => openSupplierForm(null));
-    document.getElementById('btn-prov-form-cancel').addEventListener('click', () => {
-      document.getElementById('prov-form-wrap').classList.add('hidden');
-      editingId = null;
-    });
+    document.getElementById('btn-prov-form-cancel').addEventListener('click', () => openSupplierForm(null));
     document.getElementById('btn-prov-form-save').addEventListener('click', saveSupplierFromForm);
     document.getElementById('btn-prov-ord-create').addEventListener('click', createOrder);
     document.getElementById('btn-prov-export-csv').addEventListener('click', exportSuppliersCsv);
@@ -235,20 +268,19 @@
   function openSupplierForm(sup) {
     switchSubTab('list');
     editingId = sup ? sup.id : null;
-    const wrap = document.getElementById('prov-form-wrap');
-    document.getElementById('prov-form-title').textContent = sup ? 'Editar Proveedor' : 'Nuevo Proveedor / Distribuidor';
+    document.getElementById('prov-form-title').textContent = sup ? 'Editar Proveedor' : 'Registrar Proveedor / Distribuidor';
     document.getElementById('prov-f-name').value = sup ? (sup.name || '') : '';
+    document.getElementById('prov-f-type').value = sup ? (sup.supplierType || 'Distribuidor') : 'Distribuidor';
+    refreshCategorySelects(sup ? (sup.category || 'Alimentos / Víveres') : 'Alimentos / Víveres');
     document.getElementById('prov-f-rif').value = sup ? (sup.rif || '') : '';
     document.getElementById('prov-f-contact').value = sup ? (sup.contact || '') : '';
     document.getElementById('prov-f-phone').value = sup ? (sup.phone || '') : '';
     document.getElementById('prov-f-email').value = sup ? (sup.email || '') : '';
-    document.getElementById('prov-f-cat').value = sup ? (sup.category || 'Alimentos / Víveres') : 'Alimentos / Víveres';
-    document.getElementById('prov-f-city').value = sup ? (sup.city || '') : '';
+    document.getElementById('prov-f-address').value = sup ? (sup.address || sup.city || '') : '';
     document.getElementById('prov-f-days').value = sup ? (sup.days || '') : '';
     document.getElementById('prov-f-terms').value = sup ? (sup.terms || 'Contado') : 'Contado';
     document.getElementById('prov-f-notes').value = sup ? (sup.notes || '') : '';
-    wrap.classList.remove('hidden');
-    wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    document.getElementById('prov-form-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   function saveSupplierFromForm() {
@@ -262,12 +294,13 @@
     const obj = {
       id: editingId || ('SUP-' + Date.now()),
       name,
+      supplierType: document.getElementById('prov-f-type').value,
       rif: document.getElementById('prov-f-rif').value.trim().toUpperCase(),
       contact: document.getElementById('prov-f-contact').value.trim(),
       phone,
       email: document.getElementById('prov-f-email').value.trim(),
       category: document.getElementById('prov-f-cat').value,
-      city: document.getElementById('prov-f-city').value.trim(),
+      address: document.getElementById('prov-f-address').value.trim(),
       days: document.getElementById('prov-f-days').value.trim(),
       terms: document.getElementById('prov-f-terms').value,
       notes: document.getElementById('prov-f-notes').value.trim(),
@@ -279,8 +312,7 @@
     } else {
       suppliers.unshift(obj);
     }
-    editingId = null;
-    document.getElementById('prov-form-wrap').classList.add('hidden');
+    openSupplierForm(null);
     persist();
     renderKpis();
     renderList();
@@ -324,25 +356,26 @@
     const rows = suppliers.filter(s => {
       if (cat !== 'Todos' && s.category !== cat) return false;
       if (!q) return true;
-      const hay = `${s.name} ${s.rif} ${s.contact} ${s.phone} ${s.city} ${s.notes}`.toLowerCase();
+      const hay = `${s.name} ${s.supplierType} ${s.rif} ${s.contact} ${s.phone} ${s.email} ${s.address || s.city || ''} ${s.notes}`.toLowerCase();
       return hay.includes(q);
     });
 
     if (!rows.length) {
       grid.innerHTML = `<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-2xl p-8 text-center text-xs text-slate-500">
-        No hay proveedores registrados todavía. Toca <strong>"+ Nuevo Proveedor"</strong> arriba para agregar tus distribuidores.
+        No hay proveedores registrados todavía. Llena el formulario de arriba y toca <strong>"Registrar / Guardar Proveedor"</strong>.
       </div>`;
       return;
     }
 
     grid.innerHTML = rows.map(s => {
       const wa = cleanWaNumber(s.phone);
+      const addr = s.address || s.city || '';
       return `
         <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col gap-2.5 text-xs">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <h4 class="font-extrabold text-slate-900 text-sm truncate">${esc(s.name)}</h4>
-              <p class="text-[11px] text-slate-500">${esc(s.category || 'Otro')}${s.rif ? ' • ' + esc(s.rif) : ''}${s.city ? ' • ' + esc(s.city) : ''}</p>
+              <p class="text-[11px] text-slate-500">${esc(s.supplierType || 'Distribuidor')} • ${esc(s.category || 'Otro')}${s.rif ? ' • ' + esc(s.rif) : ''}</p>
             </div>
             <span class="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-[10px] font-bold shrink-0">${esc(s.terms || 'Contado')}</span>
           </div>
@@ -350,6 +383,7 @@
             ${s.contact ? `<p>👤 <strong>Asesor:</strong> ${esc(s.contact)}</p>` : ''}
             <p>📞 <strong>Teléfono / WA:</strong> ${esc(s.phone)}</p>
             ${s.email ? `<p>✉️ ${esc(s.email)}</p>` : ''}
+            ${addr ? `<p>📍 <strong>Dirección:</strong> ${esc(addr)}</p>` : ''}
             ${s.days ? `<p>🚚 <strong>Despacho:</strong> ${esc(s.days)}</p>` : ''}
             ${s.notes ? `<p class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-[10px] text-slate-600 mt-1">${esc(s.notes)}</p>` : ''}
           </div>
@@ -506,8 +540,8 @@
     const { suppliers } = ensureData();
     if (!suppliers.length) { toast('No hay proveedores para exportar.', 'warn'); return; }
     const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = ['Empresa,RIF,Contacto,Telefono,Correo,Categoria,Ciudad,Despacho,CondicionPago,Notas'];
-    suppliers.forEach(s => rows.push([s.name, s.rif, s.contact, s.phone, s.email, s.category, s.city, s.days, s.terms, s.notes].map(cell).join(',')));
+    const rows = ['Nombre,Tipo,Categoria,RIF,Contacto,Telefono,Correo,Direccion,Despacho,CondicionPago,Notas'];
+    suppliers.forEach(s => rows.push([s.name, s.supplierType, s.category, s.rif, s.contact, s.phone, s.email, s.address || s.city, s.days, s.terms, s.notes].map(cell).join(',')));
     const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -523,6 +557,7 @@
     const view = ensureViewContainer();
     if (!view) return;
     buildShell(view);
+    refreshCategorySelects();
     renderKpis();
     renderSupplierSelect();
     if (currentSubTab === 'orders') renderOrders();

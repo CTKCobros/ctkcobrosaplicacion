@@ -1,5 +1,5 @@
 /* =========================================================================
- * CTK Cobros — Control de Dispositivos y Sesiones Activas (v10.13.5)
+ * CTK Cobros — Control de Dispositivos y Sesiones Activas (v10.13.6)
  * Limita por defecto cada licencia a 1 PC + 1 Teléfono (configurable).
  * Valida EN VIVO contra Supabase (CTK-TIENDA-MASTER) al iniciar sesión y
  * cada 10s para expulsar de inmediato una 2da PC / navegador o teléfono.
@@ -286,9 +286,15 @@
       return;
     }
 
-    const existing = u.activeSessions.find(s => s.deviceId === meta.deviceId);
+    const isSupSession = (typeof supervisorUnlocked !== 'undefined' && supervisorUnlocked) || /supervisor|coordinador/i.test(String(sessUser.role || ''));
+    const sessKey = isSupSession ? 'supervisorSessions' : 'activeSessions';
+    const revKey = isSupSession ? 'supRevokedDevices' : 'revokedDevices';
+    if (!Array.isArray(u[sessKey])) u[sessKey] = [];
+    if (!Array.isArray(u[revKey])) u[revKey] = [];
+    const curArr = u[sessKey];
+    const existing = curArr.find(s => s.deviceId === meta.deviceId);
     if (limits.enabled && !existing) {
-      const otherSameType = u.activeSessions.filter(s => s.type === meta.type && s.deviceId !== meta.deviceId);
+      const otherSameType = curArr.filter(s => s.type === meta.type && s.deviceId !== meta.deviceId);
       const maxPc = Math.max(1, Number((u.maxPc ?? limits.maxPc) || 1));
       const maxMob = Math.max(1, Number((u.maxMobile ?? limits.maxMobile) || 1));
       const maxAllowed = meta.type === 'TEL' ? maxMob : maxPc;
@@ -304,7 +310,7 @@
 
     // También expulsar si por carrera simultánea excede el límite (se queda el primero que inició)
     if (limits.enabled && existing) {
-      const sameType = u.activeSessions
+      const sameType = curArr
         .filter(s => s.type === meta.type)
         .sort((a, b) => new Date(a.startedAt || a.lastSeen || 0).getTime() - new Date(b.startedAt || b.lastSeen || 0).getTime());
       const maxPc = Math.max(1, Number((u.maxPc ?? limits.maxPc) || 1));
@@ -328,7 +334,7 @@
       existing.label = meta.label;
       existing.type = meta.type;
     } else {
-      u.activeSessions.push({
+      curArr.push({
         deviceId: meta.deviceId,
         type: meta.type,
         label: meta.label,
@@ -359,6 +365,7 @@
     if (!u || !Array.isArray(u.activeSessions)) return;
     const id = getOrCreateDeviceId();
     u.activeSessions = u.activeSessions.filter(s => s.deviceId !== id);
+    if (Array.isArray(u.supervisorSessions)) u.supervisorSessions = u.supervisorSessions.filter(s => s.deviceId !== id);
     u.sessionsClearedAt = new Date().toISOString();
     persist();
     pushIfOnline();
@@ -391,27 +398,44 @@
       const maxPc = Number((u.maxPc ?? limits.maxPc) || 1);
       const maxMob = Number((u.maxMobile ?? limits.maxMobile) || 1);
 
+      const supSessions = Array.isArray(u.supervisorSessions) ? u.supervisorSessions : [];
+      const supPc = supSessions.filter(s => s.type === 'PC').length;
+      const supMob = supSessions.filter(s => s.type === 'TEL').length;
+
       const devRows = sessions.length === 0
-        ? '<p class="text-[10px] text-slate-400 italic">Sin dispositivos activos registrados.</p>'
+        ? '<p class="text-[10px] text-slate-400 italic">Licencia: sin dispositivos activos.</p>'
         : sessions.map(s => `
             <div class="flex flex-wrap items-center justify-between gap-2 py-1 px-2 rounded-lg bg-slate-50 border border-slate-200 text-[10px]">
               <div>
                 <span class="font-bold text-slate-800">${s.type === 'TEL' ? '📱' : '💻'} ${esc(s.label || s.type)}</span>
                 <span class="text-slate-500"> • ${esc(s.lastSeenText || s.lastSeen || '')}</span>
               </div>
-              <button type="button" data-dev-user="${esc(uname)}" data-dev-id="${esc(s.deviceId)}" class="adm-dev-kick px-2 py-0.5 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded font-bold cursor-pointer">Desvincular</button>
+              <button type="button" data-dev-user="${esc(uname)}" data-dev-id="${esc(s.deviceId)}" data-dev-scope="user" class="adm-dev-kick px-2 py-0.5 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded font-bold cursor-pointer">Desvincular</button>
+            </div>`).join('');
+
+      const supRows = supSessions.length === 0
+        ? '<p class="text-[10px] text-indigo-400 italic">Supervisor: sin dispositivos activos.</p>'
+        : supSessions.map(s => `
+            <div class="flex flex-wrap items-center justify-between gap-2 py-1 px-2 rounded-lg bg-indigo-50/70 border border-indigo-200 text-[10px]">
+              <div>
+                <span class="font-bold text-indigo-900">🛡️ ${s.type === 'TEL' ? '📱' : '💻'} ${esc(s.label || s.type)}</span>
+                <span class="text-indigo-500"> • ${esc(s.lastSeenText || s.lastSeen || '')}</span>
+              </div>
+              <button type="button" data-dev-user="${esc(uname)}" data-dev-id="${esc(s.deviceId)}" data-dev-scope="sup" class="adm-dev-kick px-2 py-0.5 bg-rose-100 hover:bg-rose-200 text-rose-800 rounded font-bold cursor-pointer">Desvincular</button>
             </div>`).join('');
 
       return `
-        <div class="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1.5 text-xs">
+        <div class="p-2.5 bg-white border border-slate-200 rounded-xl space-y-2 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
+            <div class="flex flex-wrap items-center gap-1.5">
               <strong class="text-slate-900">${esc(uname)}</strong>
-              <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${(pcCount > maxPc || mobCount > maxMob) ? 'bg-rose-100 text-rose-800' : 'bg-blue-50 text-blue-800'}">💻 ${pcCount}/${maxPc} PC • 📱 ${mobCount}/${maxMob} Tel.</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${(pcCount > maxPc || mobCount > maxMob) ? 'bg-rose-100 text-rose-800' : 'bg-blue-50 text-blue-800'}">💻 ${pcCount}/${maxPc} PC • 📱 ${mobCount}/${maxMob} Tel.</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${(supPc > maxPc || supMob > maxMob) ? 'bg-rose-100 text-rose-800' : 'bg-indigo-50 text-indigo-800'}">🛡️ Sup: ${supPc}/${maxPc} PC • ${supMob}/${maxMob} Tel.</span>
             </div>
             <button type="button" data-dev-clear-user="${esc(uname)}" class="adm-dev-clear-all px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[10px] font-bold cursor-pointer">Liberar todos</button>
           </div>
           <div class="space-y-1">${devRows}</div>
+          <div class="space-y-1 pt-1 border-t border-indigo-100">${supRows}</div>
         </div>`;
     }).join('');
 
@@ -421,9 +445,12 @@
         const devId = btn.dataset.devId;
         const u = (st.users || []).find(x => (x.username || x.name) === un);
         if (!u) return;
-        u.activeSessions = (u.activeSessions || []).filter(s => s.deviceId !== devId);
-        if (!Array.isArray(u.revokedDevices)) u.revokedDevices = [];
-        if (!u.revokedDevices.includes(devId)) u.revokedDevices.push(devId);
+        const isSupK = btn.dataset.devScope === 'sup';
+        const sKeyK = isSupK ? 'supervisorSessions' : 'activeSessions';
+        const rKeyK = isSupK ? 'supRevokedDevices' : 'revokedDevices';
+        u[sKeyK] = (u[sKeyK] || []).filter(s => s.deviceId !== devId);
+        if (!Array.isArray(u[rKeyK])) u[rKeyK] = [];
+        if (!u[rKeyK].includes(devId)) u[rKeyK].push(devId);
         u.sessionsClearedAt = new Date().toISOString();
         if (typeof window.ctkRecordSecurityEvent === 'function') {
           window.ctkRecordSecurityEvent(un, 'desvincular_equipo', `Dispositivo ${devId} desvinculado por Admin`);
@@ -442,6 +469,8 @@
         if (!u) return;
         u.activeSessions = [];
         u.revokedDevices = [];
+        u.supervisorSessions = [];
+        u.supRevokedDevices = [];
         u.sessionsClearedAt = new Date().toISOString();
         if (typeof window.ctkRecordSecurityEvent === 'function') {
           window.ctkRecordSecurityEvent(un, 'liberar_cupos', 'Todos los dispositivos liberados por Admin');

@@ -13,7 +13,7 @@
   if (window.__ctkAdminProLoaded) return;
   window.__ctkAdminProLoaded = true;
 
-  const SYS_VERSION = 'v10.13.5';
+  const SYS_VERSION = 'v10.13.6';
 
   function esc(str) {
     return String(str || '')
@@ -34,8 +34,8 @@
     const st = getStateRef();
     if (!st) return null;
     if (!st.settings) st.settings = {};
-    if (!state.settings.adminPro) {
-      state.settings.adminPro = {
+    if (!st.settings.adminPro) {
+      st.settings.adminPro = {
         bannerEnabled: false,
         bannerType: 'info',
         bannerText: '',
@@ -47,7 +47,7 @@
         globalFooterNote: ''
       };
     }
-    return state.settings.adminPro;
+    return st.settings.adminPro;
   }
 
   function persist() {
@@ -175,7 +175,7 @@
     if (!grid) return;
     const kb = calcLocalStorageKB();
     const mbText = kb >= 1024 ? (kb / 1024).toFixed(2) + ' MB' : kb.toFixed(1) + ' KB';
-    const pct = Math.min(100, Math.round((kb / 5120) * 100));
+    const pct = Math.min(100, Math.round((kb / 51200) * 100));
     const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
     let swStatus = 'No activo';
     try {
@@ -201,7 +201,7 @@
     grid.innerHTML = [
       card('Versión del Sistema', SYS_VERSION, online ? 'En línea' : 'Sin internet', online ? 'bg-emerald-50/60 border-emerald-200' : 'bg-amber-50 border-amber-200'),
       card('Caché Offline (SW)', swStatus, 'Service Worker PWA', swStatus.includes('Activo') ? 'bg-blue-50/60 border-blue-200' : 'bg-slate-50 border-slate-200'),
-      card('Almacenamiento Local', `${mbText} / ~5 MB`, `${pct}% ocupado`, pct > 80 ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'),
+      card('Almacenamiento Local', `${mbText} / 50 MB`, `${pct}% ocupado`, pct > 80 ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'),
       card('Nube Supabase', supaOk ? 'Configurada' : 'Sin configurar', `${pending} pend. en cola`, supaOk ? 'bg-emerald-50/60 border-emerald-200' : 'bg-amber-50 border-amber-200'),
       card('Usuarios Registrados', String(usersCount), 'Base de datos local', 'bg-indigo-50/60 border-indigo-200'),
       card('Facturas / Productos', `${salesCount} / ${prodCount}`, 'Negocio activo', 'bg-slate-50 border-slate-200')
@@ -257,7 +257,7 @@
   }
 
   function exportUsersCsv() {
-    const users = Array.isArray(state.users) ? state.users : [];
+    const _stU = getStateRef() || {}; const users = Array.isArray(_stU.users) ? _stU.users : [];
     if (!users.length) {
       toast('No hay usuarios para exportar', 'warn');
       return;
@@ -295,14 +295,14 @@
   // -------------------------------------------------------------------------
   function resetDefaultThemeDesign() {
     const _st = getStateRef(); if (!_st) return;
-    state.uiConfig = state.uiConfig || {};
-    state.uiConfig.designTheme = 'modern';
-    state.uiConfig.themeColor = 'blue';
-    state.uiConfig.customColorHex = '#2563eb';
-    state.uiConfig.barStyle = 'solid-dark';
-    state.uiConfig.menuStyle = 'classic';
-    state.uiConfig.pageBg = '';
-    state.uiConfig.menuPalette = null;
+    _st.uiConfig = _st.uiConfig || {};
+    _st.uiConfig.designTheme = 'modern';
+    _st.uiConfig.themeColor = 'blue';
+    _st.uiConfig.customColorHex = '#2563eb';
+    _st.uiConfig.barStyle = 'solid-dark';
+    _st.uiConfig.menuStyle = 'classic';
+    _st.uiConfig.pageBg = '';
+    _st.uiConfig.menuPalette = null;
     document.body.classList.remove(
       'theme-dark', 'theme-wink', 'theme-telegram-dark', 'theme-telegram',
       'theme-emerald', 'theme-amber', 'theme-rose', 'theme-ocean'
@@ -338,15 +338,15 @@
           if (!confirm('¿Deseas restaurar este respaldo? Los datos actuales locales serán reemplazados por los del archivo (sin sobrescribir contraseñas protegidas).')) {
             return;
           }
-          if (Array.isArray(data.products)) state.products = data.products;
-          if (Array.isArray(data.sales)) state.sales = data.sales;
-          if (Array.isArray(data.categories)) state.categories = data.categories;
-          if (Array.isArray(data.clients)) state.clients = data.clients;
+          const _stImp = getStateRef(); if (_stImp) { if (Array.isArray(data.products)) _stImp.products = data.products;
+          if (Array.isArray(data.sales)) _stImp.sales = data.sales;
+          if (Array.isArray(data.categories)) _stImp.categories = data.categories;
+          if (Array.isArray(data.clients)) _stImp.clients = data.clients;
           if (data.settings && typeof data.settings === 'object') {
-            state.settings = { ...state.settings, ...data.settings };
+            _stImp.settings = { ...(_stImp.settings || {}), ...data.settings };
           }
           if (data.uiConfig && typeof data.uiConfig === 'object') {
-            state.uiConfig = { ...state.uiConfig, ...data.uiConfig };
+            _stImp.uiConfig = { ...(_stImp.uiConfig || {}), ...data.uiConfig }; }
           }
           persist();
           if (typeof applyAllSystemDesign === 'function') applyAllSystemDesign(true);
@@ -564,7 +564,7 @@
 
     // Exponer helpers globales
     window.ctkRenderGlobalBanner = renderGlobalBanner;
-    window.ctkRenderAdminPro = fillAdminProUI;
+    window.ctkRenderAdminPro = () => { fillAdminProUI(); };
     window.ctkResetDefaultTheme = resetDefaultThemeDesign;
   }
 
