@@ -533,7 +533,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.9.3',
+        version: 'v10.9.4',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -1890,102 +1890,230 @@
     }
 
     // =========================================================================
-    // FACTURA DE CIERRE DE CAJA
+    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.9.4)
     // =========================================================================
     function openClosingInvoiceModal() {
       const now = new Date();
       const dateStr = now.toLocaleDateString('es-VE') + ' ' + now.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
-      const totalUsd = state.sales.reduce((a, s) => a + s.totalUsd, 0);
-      const totalBs = state.sales.reduce((a, s) => a + s.totalBs, 0);
-      const totalIvaUsd = state.sales.reduce((a, s) => a + (s.ivaUsd || 0), 0);
-      const totalSubUsd = state.sales.reduce((a, s) => a + (s.subtotalUsd || 0), 0);
-      const totalCost = state.sales.reduce((a, s) => a + (s.totalCostUsd || 0), 0);
+      const sales = Array.isArray(state.sales) ? state.sales : [];
+      const totalUsd = sales.reduce((a, s) => a + (Number(s.totalUsd) || 0), 0);
+      const totalBs = sales.reduce((a, s) => a + (Number(s.totalBs) || 0), 0);
+      const totalIvaUsd = sales.reduce((a, s) => a + (Number(s.ivaUsd) || 0), 0);
+      const totalSubUsd = sales.reduce((a, s) => a + (Number(s.subtotalUsd) || 0), 0);
+      const totalDiscUsd = sales.reduce((a, s) => a + (Number(s.discountUsd) || 0), 0);
+      const totalCost = sales.reduce((a, s) => a + (Number(s.totalCostUsd) || 0), 0);
+      const totalChangeUsd = sales.reduce((a, s) => a + (Number(s.changeUsd) || 0), 0);
       const profitUsd = Math.max(0, totalUsd - totalCost);
+      const marginPct = totalUsd > 0 ? ((profitUsd / totalUsd) * 100).toFixed(1) : '0.0';
+      const avgTicketUsd = sales.length > 0 ? totalUsd / sales.length : 0;
+      const rateBs = Number(state.settings && state.settings.rateBs) || 1;
 
-      const byMethod = {};
-      for (const s of state.sales) {
-        for (const p of s.payments) {
-          if (!byMethod[p.method]) byMethod[p.method] = { usd: 0, orig: 0, currency: p.currency };
-          byMethod[p.method].usd += p.amountUsd;
-          byMethod[p.method].orig += p.amountOriginal;
+      // Rango horario de ventas del cierre
+      let firstTime = '—';
+      let lastTime = '—';
+      if (sales.length > 0) {
+        const sortedDates = sales.map(s => new Date(s.date).getTime()).filter(t => !isNaN(t)).sort((a, b) => a - b);
+        if (sortedDates.length > 0) {
+          firstTime = new Date(sortedDates[0]).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+          lastTime = new Date(sortedDates[sortedDates.length - 1]).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
         }
       }
-      const methodRows = Object.keys(byMethod).length === 0
-        ? '<p class="text-[11px] text-slate-400">Sin movimientos</p>'
-        : Object.keys(byMethod).map(k => {
-            const info = byMethod[k];
-            return `
-              <div class="flex justify-between text-[11px] py-0.5 border-b border-dashed border-slate-100">
-                <span class="text-slate-700">${k}</span>
-                <span class="font-bold text-slate-900">${info.currency === 'BS' ? fmtBs(info.orig) : fmtUsd(info.usd)}</span>
-              </div>`;
-          }).join('');
 
-      const cierreNum = 'Z-' + now.toISOString().slice(0, 10).replace(/-/g, '');
+      // Desglose por método de pago + Divisas (USD) vs Bolívares (Bs)
+      const byMethod = {};
+      let usdTotalPaid = 0, usdCount = 0;
+      let bsTotalPaidOrig = 0, bsTotalPaidUsdEq = 0, bsCount = 0;
+      let cashUsdDrawer = 0, cashBsDrawer = 0;
+      let creditUsd = 0, creditCount = 0;
+      let totalUnits = 0;
+      const prodMap = {};
+
+      for (const s of sales) {
+        for (const it of (s.items || [])) {
+          const q = Number(it.qty) || 0;
+          totalUnits += q;
+          const pName = (it.name || 'Producto').trim();
+          if (!prodMap[pName]) prodMap[pName] = { qty: 0, usd: 0 };
+          prodMap[pName].qty += q;
+          prodMap[pName].usd += q * (Number(it.priceUsd) || 0);
+        }
+        for (const p of (s.payments || [])) {
+          const m = (p.method || 'Otro').trim();
+          const cur = (p.currency || 'USD').toUpperCase();
+          const aUsd = Number(p.amountUsd) || 0;
+          const aOrig = Number(p.amountOriginal) || (cur === 'BS' ? aUsd * rateBs : aUsd);
+          if (!byMethod[m]) byMethod[m] = { usd: 0, orig: 0, count: 0, currency: cur };
+          byMethod[m].usd += aUsd;
+          byMethod[m].orig += aOrig;
+          byMethod[m].count += 1;
+
+          const ml = m.toLowerCase();
+          if (ml.includes('crédito') || ml.includes('credito') || ml.includes('fiado')) {
+            creditUsd += aUsd;
+            creditCount += 1;
+          } else if (cur === 'BS') {
+            bsTotalPaidOrig += aOrig;
+            bsTotalPaidUsdEq += aUsd;
+            bsCount += 1;
+            if (ml.includes('efectivo')) cashBsDrawer += aOrig;
+          } else {
+            usdTotalPaid += aUsd;
+            usdCount += 1;
+            if (ml.includes('efectivo')) cashUsdDrawer += aOrig;
+          }
+        }
+      }
+
+      const grandPaidUsd = usdTotalPaid + bsTotalPaidUsdEq + creditUsd;
+      const usdPct = grandPaidUsd > 0 ? ((usdTotalPaid / grandPaidUsd) * 100).toFixed(1) : '0.0';
+      const bsPct = grandPaidUsd > 0 ? ((bsTotalPaidUsdEq / grandPaidUsd) * 100).toFixed(1) : '0.0';
+
+      const methodRows = Object.keys(byMethod).length === 0
+        ? '<p class="text-[11px] text-slate-400 text-center py-2">Sin movimientos registrados</p>'
+        : Object.keys(byMethod)
+            .sort((a, b) => byMethod[b].usd - byMethod[a].usd)
+            .map(k => {
+              const info = byMethod[k];
+              const pct = grandPaidUsd > 0 ? ((info.usd / grandPaidUsd) * 100).toFixed(1) : '0.0';
+              const mainVal = info.currency === 'BS' ? fmtBs(info.orig) : fmtUsd(info.usd);
+              const subVal = info.currency === 'BS' ? `(${fmtUsd(info.usd)})` : '';
+              return `
+                <div class="flex items-center justify-between gap-2 text-[11px] py-1.5 border-b border-dashed border-slate-200">
+                  <div class="min-w-0">
+                    <p class="font-bold text-slate-800 truncate">${k}</p>
+                    <p class="text-[10px] text-slate-500">${info.count} mov. • ${pct}% del total</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="font-extrabold text-slate-900">${mainVal}</p>
+                    ${subVal ? `<p class="text-[10px] text-slate-500">${subVal}</p>` : ''}
+                  </div>
+                </div>`;
+            }).join('');
+
+      const topProds = Object.entries(prodMap)
+        .sort((a, b) => b[1].usd - a[1].usd)
+        .slice(0, 5);
+      const topProdRows = topProds.length === 0
+        ? '<p class="text-[10px] text-slate-400 text-center py-1">Sin productos vendidos</p>'
+        : topProds.map(([name, info], i) => `
+            <div class="flex justify-between text-[10px] py-0.5">
+              <span class="text-slate-700 truncate pr-2">${i + 1}. ${name} (${Number(info.qty).toFixed(info.qty % 1 ? 2 : 0)})</span>
+              <span class="font-bold text-slate-900 shrink-0">${fmtUsd(info.usd)}</span>
+            </div>`).join('');
+
+      const cierreNum = 'Z-' + now.toISOString().slice(0, 10).replace(/-/g, '') + '-' + String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
       const titleEl = document.getElementById('receipt-modal-title');
-      if (titleEl) titleEl.textContent = 'Cierre de Caja Procesado';
+      if (titleEl) titleEl.textContent = 'Reporte Z — Cierre de Caja Detallado';
 
       document.getElementById('receipt-print-area').innerHTML = `
-        <div class="text-center space-y-1 pb-2 border-b border-slate-100">
-          <div class="inline-flex items-center gap-2">
-            <span class="w-8 h-8 rounded-xl bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center">CTK</span>
-            <div class="text-left">
-              <p class="font-extrabold text-sm text-slate-900 leading-tight">${state.settings.bizName}</p>
-              <p class="text-[10px] text-slate-500">RIF: ${state.settings.bizRif}</p>
+        <div class="space-y-3">
+          <div class="bg-slate-900 text-white rounded-xl p-3 text-center space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black tracking-wider uppercase">Reporte Z • Cierre de Caja</span>
+            <p class="font-extrabold text-sm tracking-tight leading-tight">${state.settings.bizName}</p>
+            <p class="text-[10px] text-slate-300">RIF: ${state.settings.bizRif} • ${cierreNum}</p>
+            <p class="text-[10px] text-slate-400">Cerrado: ${dateStr}</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center">
+              <p class="text-[9px] font-extrabold uppercase text-emerald-700">Total Cierre USD</p>
+              <p class="text-lg font-black text-emerald-700 leading-tight">${fmtUsd(totalUsd)}</p>
+            </div>
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 text-center">
+              <p class="text-[9px] font-extrabold uppercase text-blue-700">Total Cierre Bs.</p>
+              <p class="text-sm font-black text-blue-800 leading-tight mt-0.5">${fmtBs(totalBs)}</p>
+              <p class="text-[9px] text-blue-600">Tasa: Bs. ${rateBs.toFixed(2)}</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1 text-[11px]">
+            <p class="text-[10px] font-black uppercase text-slate-700 tracking-wide mb-1">Resumen del Turno</p>
+            <div class="flex justify-between"><span class="text-slate-600">Responsable / Turno:</span><span class="font-bold text-slate-900">${state.profile.name} (${state.profile.shift})</span></div>
+            <div class="flex justify-between"><span class="text-slate-600">Facturas emitidas:</span><span class="font-bold text-slate-900">${sales.length} (${totalUnits.toFixed(totalUnits % 1 ? 2 : 0)} uds.)</span></div>
+            <div class="flex justify-between"><span class="text-slate-600">Ticket promedio:</span><span class="font-bold text-slate-900">${fmtUsd(avgTicketUsd)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-600">Horario de ventas:</span><span class="font-bold text-slate-900">${firstTime} – ${lastTime}</span></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2 text-center">
+              <p class="text-[9px] font-black uppercase text-emerald-800">Divisas (USD)</p>
+              <p class="text-sm font-black text-emerald-700">${fmtUsd(usdTotalPaid)}</p>
+              <p class="text-[9px] text-emerald-700">${usdCount} pago(s) • ${usdPct}%</p>
+            </div>
+            <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-2 text-center">
+              <p class="text-[9px] font-black uppercase text-indigo-800">Bolívares (Bs.)</p>
+              <p class="text-xs font-black text-indigo-700 leading-tight mt-0.5">${fmtBs(bsTotalPaidOrig)}</p>
+              <p class="text-[9px] text-indigo-700">${fmtUsd(bsTotalPaidUsdEq)} • ${bsPct}%</p>
+            </div>
+          </div>
+
+          ${creditUsd > 0 ? `
+          <div class="bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 flex justify-between text-[11px]">
+            <span class="font-bold text-amber-800">Crédito / Fiado (${creditCount} mov.):</span>
+            <span class="font-black text-amber-900">${fmtUsd(creditUsd)}</span>
+          </div>` : ''}
+
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5">
+            <p class="text-[10px] font-black uppercase text-slate-700 tracking-wide mb-1">Desglose por Método de Pago</p>
+            ${methodRows}
+          </div>
+
+          <div class="bg-slate-900 text-white rounded-xl p-2.5 space-y-1 text-[11px]">
+            <p class="text-[10px] font-black uppercase text-amber-300 tracking-wide">Efectivo Esperado en Gaveta</p>
+            <div class="flex justify-between"><span class="text-slate-300">Efectivo Divisas (USD):</span><span class="font-black text-emerald-300">${fmtUsd(cashUsdDrawer)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-300">Efectivo Bolívares (Bs.):</span><span class="font-black text-blue-300">${fmtBs(cashBsDrawer)}</span></div>
+            ${totalChangeUsd > 0 ? `<div class="flex justify-between text-[10px] border-t border-slate-700 pt-1"><span class="text-slate-400">Vueltos entregados (ref.):</span><span class="font-bold text-slate-200">${fmtUsd(totalChangeUsd)}</span></div>` : ''}
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1 text-[11px]">
+            <p class="text-[10px] font-black uppercase text-slate-700 tracking-wide mb-1">Totales Fiscales y Utilidad</p>
+            <div class="flex justify-between"><span class="text-slate-600">Subtotal:</span><span class="font-bold text-slate-900">${fmtUsd(totalSubUsd)}</span></div>
+            ${totalDiscUsd > 0 ? `<div class="flex justify-between"><span class="text-slate-600">Descuentos:</span><span class="font-bold text-rose-600">-${fmtUsd(totalDiscUsd)}</span></div>` : ''}
+            <div class="flex justify-between"><span class="text-slate-600">IVA cobrado:</span><span class="font-bold text-slate-900">${fmtUsd(totalIvaUsd)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-600">Costo estimado:</span><span class="font-bold text-slate-900">${fmtUsd(totalCost)}</span></div>
+            <div class="flex justify-between border-t border-slate-200 pt-1"><span class="font-extrabold text-emerald-700">Utilidad estimada (${marginPct}%):</span><span class="font-black text-emerald-700">${fmtUsd(profitUsd)}</span></div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-2.5">
+            <p class="text-[10px] font-black uppercase text-slate-700 tracking-wide mb-1">Top Productos Vendidos</p>
+            ${topProdRows}
+          </div>
+
+          <div class="pt-2 border-t border-slate-200 flex flex-col items-center gap-2">
+            <div id="closing-qr-box" class="p-2.5 bg-white border-2 border-slate-300 rounded-2xl shadow-xs"></div>
+            <p class="text-[9px] text-slate-500 text-center">QR de respaldo del Reporte Z • Documento interno de control</p>
+            <div class="grid grid-cols-2 gap-4 w-full pt-3 text-[9px] text-slate-500 text-center">
+              <div class="border-t border-slate-400 pt-1">Firma Cajero</div>
+              <div class="border-t border-slate-400 pt-1">Firma Supervisor</div>
             </div>
           </div>
         </div>
-
-        <div class="text-center py-2 border-b border-slate-100 space-y-0.5">
-          <p class="text-[10px] font-bold uppercase text-blue-700 tracking-wide">CIERRE DE CAJA NRO:</p>
-          <p class="text-xl font-extrabold text-blue-900 font-mono">${cierreNum}</p>
-        </div>
-
-        <div class="text-center py-2 border-b border-slate-100 space-y-0.5">
-          <p class="text-[10px] font-bold uppercase text-blue-700 tracking-wide">TOTAL CAJA ACUMULADO:</p>
-          <p class="text-2xl font-extrabold text-emerald-600">${fmtUsd(totalUsd)}</p>
-          <p class="text-sm font-bold text-emerald-700">${fmtBs(totalBs)}</p>
-        </div>
-
-        <div class="space-y-1.5 text-xs pt-1">
-          <div>
-            <p class="text-[10px] font-bold uppercase text-blue-700">FECHA Y HORA DE CIERRE:</p>
-            <p class="font-bold text-emerald-700">${dateStr}</p>
-          </div>
-          <div>
-            <p class="text-[10px] font-bold uppercase text-blue-700">TASA BCV DEL DÍA:</p>
-            <p class="font-bold text-emerald-700">Bs. ${state.settings.rateBs.toFixed(2)} / 1 USD</p>
-          </div>
-          <div>
-            <p class="text-[10px] font-bold uppercase text-blue-700">RESPONSABLE / TURNO:</p>
-            <p class="font-bold text-emerald-700">${state.profile.name} (${state.profile.role}) • ${state.profile.shift}</p>
-          </div>
-          <div>
-            <p class="text-[10px] font-bold uppercase text-blue-700">FACTURAS EMITIDAS / IVA / UTILIDAD EST.:</p>
-            <p class="font-bold text-emerald-700">${state.sales.length} facturas • Sub: ${fmtUsd(totalSubUsd)} • IVA: ${fmtUsd(totalIvaUsd)} • Util: ${fmtUsd(profitUsd)}</p>
-          </div>
-        </div>
-
-        <div class="pt-2 border-t border-slate-100 space-y-1">
-          <p class="text-[10px] font-bold uppercase text-blue-700">DESGLOSE POR MÉTODO:</p>
-          ${methodRows}
-        </div>
-
-        <div class="pt-3 border-t border-slate-100 flex flex-col items-center gap-1.5">
-          <div id="closing-qr-box" class="p-3 bg-white border-2 border-slate-200 rounded-2xl shadow-xs"></div>
-          <p class="text-[10px] text-slate-500 text-center">Escanea el QR para guardar el resumen de cierre digital</p>
-          <p class="text-[10px] text-slate-400 text-center">Firma Responsable: ___________________</p>
-        </div>
       `;
 
+      const methodSummaryLines = Object.keys(byMethod)
+        .sort((a, b) => byMethod[b].usd - byMethod[a].usd)
+        .map(k => {
+          const info = byMethod[k];
+          return `• ${k}: ${info.currency === 'BS' ? fmtBs(info.orig) + ' (' + fmtUsd(info.usd) + ')' : fmtUsd(info.usd)} [${info.count}]`;
+        });
+
       lastReceiptShareText = [
-        `CIERRE DE CAJA ${cierreNum}`,
+        `REPORTE Z - CIERRE DE CAJA ${cierreNum}`,
         `${state.settings.bizName} (${state.settings.bizRif})`,
-        `Fecha: ${dateStr}`,
-        `Tasa BCV: Bs. ${state.settings.rateBs.toFixed(2)}`,
+        `Cerrado: ${dateStr} | Tasa BCV: Bs. ${rateBs.toFixed(2)}`,
         `Responsable: ${state.profile.name} (${state.profile.shift})`,
-        `Facturas: ${state.sales.length} | IVA: ${fmtUsd(totalIvaUsd)}`,
-        `Total: ${fmtUsd(totalUsd)} / ${fmtBs(totalBs)}`
+        `Facturas: ${sales.length} | Promedio: ${fmtUsd(avgTicketUsd)}`,
+        `--------------------------------`,
+        `TOTAL CAJA: ${fmtUsd(totalUsd)} / ${fmtBs(totalBs)}`,
+        `DIVISAS (USD): ${fmtUsd(usdTotalPaid)} (${usdPct}%)`,
+        `BOLÍVARES (Bs.): ${fmtBs(bsTotalPaidOrig)} [${fmtUsd(bsTotalPaidUsdEq)} | ${bsPct}%]`,
+        ...(creditUsd > 0 ? [`CRÉDITO/FIADO: ${fmtUsd(creditUsd)}`] : []),
+        `EFECTIVO GAVETA USD: ${fmtUsd(cashUsdDrawer)}`,
+        `EFECTIVO GAVETA BS: ${fmtBs(cashBsDrawer)}`,
+        `IVA: ${fmtUsd(totalIvaUsd)} | UTILIDAD EST.: ${fmtUsd(profitUsd)} (${marginPct}%)`,
+        `--------------------------------`,
+        `DESGLOSE POR MÉTODO:`,
+        ...methodSummaryLines
       ].join('\n');
 
       document.getElementById('modal-receipt').classList.replace('hidden', 'flex');
@@ -3725,7 +3853,7 @@
     document.getElementById('btn-back-login-3').addEventListener('click', () => showAuthView('login'));
     document.getElementById('btn-go-admin-login')?.addEventListener('click', () => showAuthView('admin-login'));
 
-    // v10.9.3: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
+    // v10.9.4: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
     (function checkPrivateAdminRoute() {
       try {
         const path = (window.location.pathname || '').toLowerCase();
@@ -5524,7 +5652,7 @@
             <span>Entrar como Supervisor</span>
           </button>
           `}
-          <!-- v10.9.3: Acceso Administrador oculto — solo vía enlace privado /ctk-ad05 -->
+          <!-- v10.9.4: Acceso Administrador oculto — solo vía enlace privado /ctk-ad05 -->
           <a id="drawer-whatsapp-link" href="https://wa.me/584145884114" target="_blank" rel="noopener noreferrer" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${isLight ? 'text-emerald-700 hover:bg-emerald-50' : 'text-emerald-300 hover:bg-emerald-500/15 hover:text-emerald-200'}">
             <svg class="w-4 h-4 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.35.14 11.92c0 2.1.55 4.15 1.59 5.96L0 24l6.3-1.65a11.88 11.88 0 0 0 5.76 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.47-8.42zM12.07 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.25c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/></svg>
             <span>WhatsApp</span>
@@ -8020,10 +8148,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.9.3)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.9.4)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.9.3';
+      const LOCAL_VER = 'v10.9.4';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
