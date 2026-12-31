@@ -47,7 +47,7 @@ jobs:
       - name: Compilar CTK_Cobros.exe con todos los archivos incluidos
         shell: cmd
         run: |
-          pyinstaller --noconfirm --onefile --windowed --name "CTK_Cobros" --icon="ctk_cobros.ico" --add-data "ctk_cobros.ico;." --add-data "index.html;web" --add-data "manifest.json;web" --add-data "sw.js;web" --add-data "icon-192.png;web" --add-data "icon-512.png;web" --add-data "logo-ctk.png;web" --add-data "logo-ctk-blanco.png;web" --add-data "css;web/css" --add-data "js;web/js" --add-data "icons;web/icons" ctk_cobros_app.py
+          pyinstaller --noconfirm --onefile --windowed --name "CTK_Cobros" --icon="ctk_cobros.ico" --add-data "ctk_cobros.ico;." --add-data "app.html;web" --add-data "index.html;web" --add-data "manifest.json;web" --add-data "sw.js;web" --add-data "icon-192.png;web" --add-data "icon-512.png;web" --add-data "logo-ctk.png;web" --add-data "logo-ctk-blanco.png;web" --add-data "css;web/css" --add-data "js;web/js" --add-data "icons;web/icons" ctk_cobros_app.py
 
       - name: Compilar instalador CTK_Cobros_Instalador.exe (Inno Setup)
         shell: pwsh
@@ -65,7 +65,23 @@ jobs:
           }
           & $isccPath installer.iss
 
-      - name: Subir artefactos EXE
+      - name: Compilar CTK_Cobros_Admin.exe (Solo Administrador)
+        shell: cmd
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name "CTK_Cobros_Admin" --icon="ctk_cobros.ico" --add-data "ctk_cobros.ico;." ctk_cobros_admin_app.py
+
+      - name: Compilar instalador CTK_Cobros_Admin_Instalador.exe (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $isccPath = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          } else {
+            $isccPath = $iscc.Source
+          }
+          & $isccPath installer_admin.iss
+
+      - name: Subir artefactos EXE (Cliente)
         uses: actions/upload-artifact@v4
         with:
           name: CTK_Cobros_EXE
@@ -73,6 +89,14 @@ jobs:
             dist/CTK_Cobros_Instalador.exe
             dist/CTK_Cobros.exe
             CTK.Cobros.apk
+
+      - name: Subir artefacto PRIVADO Solo Administrador
+        uses: actions/upload-artifact@v4
+        with:
+          name: CTK_Cobros_ADMIN_PRIVADO
+          path: |
+            dist/CTK_Cobros_Admin_Instalador.exe
+            dist/CTK_Cobros_Admin.exe
 
       - name: Publicar Release automatico para auto-actualizador Windows
         uses: softprops/action-gh-release@v2
