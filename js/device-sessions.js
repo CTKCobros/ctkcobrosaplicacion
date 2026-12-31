@@ -356,6 +356,7 @@
       limits.maxPc = Math.max(1, Math.min(20, Number(document.getElementById('adm-dev-max-pc')?.value) || 1));
       limits.maxMobile = Math.max(1, Math.min(20, Number(document.getElementById('adm-dev-max-mob')?.value) || 1));
       persist();
+      pushIfOnline();
       renderDeviceSessionsAdmin();
       toast(`Límite guardado: ${limits.maxPc} PC + ${limits.maxMobile} Teléfono(s)`);
     });

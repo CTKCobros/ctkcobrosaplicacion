@@ -12,7 +12,7 @@
   if (window.__ctkAdminSuiteLoaded) return;
   window.__ctkAdminSuiteLoaded = true;
 
-  const SUITE_VERSION = 'v10.12.0';
+  const SUITE_VERSION = 'v10.13.0';
 
   function getStateRef() {
     try {
@@ -209,6 +209,7 @@
           ${t.contacto && !t.contacto.includes('@') && t.contacto.replace(/\D/g, '').length >= 7
             ? `<a href="https://wa.me/${encodeURIComponent(t.contacto.replace(/\D/g, ''))}?text=${encodeURIComponent('Hola ' + (t.nombre || '') + ', te escribimos de soporte CTK Cobros sobre tu ticket ' + t.id + '.')}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-bold">Responder WhatsApp</a>`
             : ''}
+          <button type="button" onclick="window.ctkAnalyzeTicketWithAI && window.ctkAnalyzeTicketWithAI('${esc(t.id)}')" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[10px] font-bold cursor-pointer">🤖 Analizar con IA</button>
           <button type="button" data-tk-note="${esc(t.id)}" class="adm-tk-note-btn px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-bold cursor-pointer">Nota</button>
           <button type="button" data-tk-del="${esc(t.id)}" class="adm-tk-del-btn px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[10px] font-bold cursor-pointer">Eliminar</button>
         </div>
@@ -482,6 +483,115 @@
     fillFiscalUI();
   }
 
+
+  // -------------------------------------------------------------------------
+  // 7) Modal de Tickets de Soporte para Vendedor (crear) y Supervisor (gestionar)
+  // -------------------------------------------------------------------------
+  function isSupOrAdmSession() {
+    try {
+      if (typeof adminUnlocked !== 'undefined' && adminUnlocked) return true;
+      if (typeof activeSessionUser !== 'undefined' && activeSessionUser) {
+        const r = String(activeSessionUser.role || '').toLowerCase();
+        return r.includes('supervisor') || r.includes('admin');
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function renderSupTicketsModal() {
+    const list = document.getElementById('sup-tk-list');
+    const countEl = document.getElementById('sup-tk-count');
+    const subEl = document.getElementById('sup-tk-role-subtitle');
+    const s = ensureSuite();
+    if (!s || !list) return;
+
+    const canManage = isSupOrAdmSession();
+    if (subEl) {
+      subEl.textContent = canManage
+        ? 'Vista Supervisor/Admin: revisa y actualiza el estado de los tickets'
+        : 'Crea un ticket para que el Supervisor y soporte te ayuden';
+    }
+
+    const tickets = s.tickets || [];
+    if (countEl) countEl.textContent = `${tickets.length} ticket(s)`;
+
+    if (!tickets.length) {
+      list.innerHTML = '<p class="text-[11px] text-slate-400 text-center py-4">No hay tickets todavía. Crea uno arriba si necesitas ayuda.</p>';
+      return;
+    }
+
+    const pillCls = {
+      pendiente: 'bg-amber-100 text-amber-800 border-amber-200',
+      revision: 'bg-blue-100 text-blue-800 border-blue-200',
+      resuelto: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+    };
+
+    list.innerHTML = tickets.map(t => `
+      <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1 text-[11px]">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="font-mono font-extrabold text-slate-900">${esc(t.id)}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${pillCls[t.estado] || pillCls.pendiente}">${esc(String(t.estado || 'pendiente').toUpperCase())}</span>
+          </div>
+          <span class="text-[10px] text-slate-400">${esc(t.fecha)}</span>
+        </div>
+        <p class="text-slate-800 font-medium">${esc(t.mensaje)}</p>
+        <p class="text-[10px] text-slate-500">Por: <strong>${esc(t.nombre)}</strong>${t.contacto ? ' • ' + esc(t.contacto) : ''}</p>
+        ${t.nota ? `<p class="text-[10px] bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700"><strong>Respuesta:</strong> ${esc(t.nota)}</p>` : ''}
+        ${canManage ? `
+          <div class="flex flex-wrap items-center gap-1.5 pt-1">
+            <select data-sup-tk-status="${esc(t.id)}" class="sup-tk-status px-2 py-0.5 border border-slate-200 rounded-lg text-[10px] font-bold bg-white">
+              <option value="pendiente" ${t.estado === 'pendiente' ? 'selected' : ''}>Pendiente</option>
+              <option value="revision" ${t.estado === 'revision' ? 'selected' : ''}>En revisión</option>
+              <option value="resuelto" ${t.estado === 'resuelto' ? 'selected' : ''}>Resuelto</option>
+            </select>
+            <button type="button" data-sup-tk-note="${esc(t.id)}" class="sup-tk-note px-2 py-0.5 bg-blue-100 hover:bg-blue-200 text-blue-800 rounded-lg text-[10px] font-bold cursor-pointer">Responder/Nota</button>
+          </div>` : ''}
+      </div>
+    `).join('');
+
+    if (canManage) {
+      list.querySelectorAll('.sup-tk-status').forEach(sel => {
+        sel.addEventListener('change', () => {
+          const tk = s.tickets.find(x => x.id === sel.dataset.supTkStatus);
+          if (!tk) return;
+          tk.estado = sel.value;
+          persist();
+          renderSupTicketsModal();
+          renderTickets();
+          toast(`Ticket ${tk.id} marcado como ${tk.estado}`);
+        });
+      });
+      list.querySelectorAll('.sup-tk-note').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tk = s.tickets.find(x => x.id === btn.dataset.supTkNote);
+          if (!tk) return;
+          const n = prompt(`Nota / respuesta para ${tk.id}:`, tk.nota || '');
+          if (n === null) return;
+          tk.nota = n.trim();
+          persist();
+          renderSupTicketsModal();
+          renderTickets();
+        });
+      });
+    }
+  }
+
+  window.openSupTicketsModal = function () {
+    const m = document.getElementById('modal-sup-tickets');
+    if (!m) return;
+    renderSupTicketsModal();
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  };
+
+  window.closeSupTicketsModal = function () {
+    const m = document.getElementById('modal-sup-tickets');
+    if (!m) return;
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+  };
+
   function initSuite() {
     ensureSuite();
     renderAllSuite();
@@ -591,6 +701,21 @@
       toast('Tasa BCV y reglas fiscales aplicadas al sistema');
     });
 
+    document.getElementById('btn-sup-tk-create')?.addEventListener('click', () => {
+      const msgEl = document.getElementById('sup-tk-msg');
+      const cntEl = document.getElementById('sup-tk-contact');
+      const msg = (msgEl?.value || '').trim();
+      const contacto = (cntEl?.value || '').trim();
+      if (!msg) { toast('Escribe el detalle del error o solicitud.', 'warn'); return; }
+      let who = 'Usuario';
+      try {
+        if (typeof activeSessionUser !== 'undefined' && activeSessionUser) who = `${activeSessionUser.name || activeSessionUser.username} (${activeSessionUser.role || 'Usuario'})`;
+      } catch (_) {}
+      window.ctkRecordSupportTicket({ tipo: 'TICKET INTERNO', nombre: who, contacto, mensaje: msg, origen: 'Menú POS' });
+      if (msgEl) msgEl.value = '';
+      renderSupTicketsModal();
+      toast('Ticket enviado al Supervisor y Administrador');
+    });
     window.ctkRenderAdminSuite = renderAllSuite;
   }
 
