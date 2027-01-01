@@ -4,9 +4,20 @@
 // NUNCA pongas tu clave API en el frontend ni en GitHub.
 // =========================================================================
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const origin = req.headers.origin || '';
+  const isAllowedOrigin =
+    !origin ||
+    origin.endsWith('ctksistech.com') ||
+    origin.startsWith('http://localhost:') ||
+    origin.startsWith('http://127.0.0.1:') ||
+    origin.endsWith('.vercel.app');
+
+  if (isAllowedOrigin && origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
 
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -24,9 +35,10 @@ export default async function handler(req, res) {
     });
   }
 
-  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  // Modelo oficial válido en Google Generative AI (gemini-3.5 no existe, el recomendado es gemini-2.5-flash o gemini-2.0-flash)
+  const model = (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
   const body = req.body || {};
-  const prompt = String(body.prompt || '').trim();
+  const prompt = String(body.prompt || '').trim().slice(0, 2000);
   const context = String(body.context || '').trim().slice(0, 4000);
 
   if (!prompt) {
@@ -45,10 +57,14 @@ export default async function handler(req, res) {
     : prompt;
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    // Pasar API key por encabezado x-goog-api-key en vez de query string para mayor seguridad
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const apiRes = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
       body: JSON.stringify({
         system_instruction: { parts: [{ text: systemInstruction }] },
         contents: [{ role: 'user', parts: [{ text: fullUserText }] }],
