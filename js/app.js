@@ -155,7 +155,17 @@
     let activeSessionUser = null;
     let adminUnlocked = false;
     let supervisorUnlocked = false;
-    const SESSION_STORAGE_KEY = 'ctk_active_session_v1';
+    const __ctkIsAdminPortal = (() => {
+      try {
+        const p = (window.location.pathname || '').toLowerCase();
+        const s = (window.location.search || '').toLowerCase();
+        const h = (window.location.hash || '').toLowerCase();
+        return p === '/ctk-ad05' || p === '/ctk-ad05/' || s.includes('acceso=ctk-ad05') || h === '#ctk-ad05';
+      } catch (_) { return false; }
+    })();
+    const SESSION_STORAGE_KEY = __ctkIsAdminPortal ? 'ctk_admin_session_v1' : 'ctk_active_session_v1';
+    window.__ctkIsAdminPortal = __ctkIsAdminPortal;
+    window.__ctkSessionStorageKey = SESSION_STORAGE_KEY;
 
 
     function isAdminOrSupervisor() {
@@ -533,7 +543,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.13.8',
+        version: 'v10.14.0',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -1915,7 +1925,7 @@
     }
 
     // =========================================================================
-    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.13.8)
+    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.14.0)
     // =========================================================================
     function openClosingInvoiceModal() {
       const now = new Date();
@@ -3288,10 +3298,19 @@
 
     // Settings
     document.getElementById('btn-save-settings').addEventListener('click', () => {
-      state.settings.rateBs = Math.max(0.01, Number(document.getElementById('cfg-rate-bs').value) || 936.35);
+      const bName = (document.getElementById('cfg-biz-name')?.value || '').trim();
+      const bRif = (document.getElementById('cfg-biz-rif')?.value || '').trim().toUpperCase();
+      const bRate = Math.max(0.01, Number(document.getElementById('cfg-rate-bs')?.value) || 936.35);
+      const bIvaRaw = Number(document.getElementById('cfg-iva-rate')?.value);
+      const bIva = Number.isFinite(bIvaRaw) ? Math.max(0, Math.min(100, bIvaRaw)) : (state.settings.ivaRate ?? 16);
+      if (bName) state.settings.bizName = bName;
+      if (bRif) state.settings.bizRif = bRif;
+      state.settings.rateBs = bRate;
+      state.settings.ivaRate = bIva;
+      if (typeof syncLiveWorkspaceToStore === 'function') syncLiveWorkspaceToStore();
       saveState();
       renderHeader();
-      showToast('Tasa de cambio guardada');
+      showToast('Configuración del negocio, moneda e IVA guardada');
     });
 
     document.getElementById('returns-search').addEventListener('input', renderReturns);
@@ -3878,7 +3897,7 @@
     document.getElementById('btn-back-login-3').addEventListener('click', () => showAuthView('login'));
     document.getElementById('btn-go-admin-login')?.addEventListener('click', () => showAuthView('admin-login'));
 
-    // v10.13.8: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
+    // v10.14.0: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
     (function checkPrivateAdminRoute() {
       try {
         const path = (window.location.pathname || '').toLowerCase();
@@ -7344,7 +7363,7 @@
     }
 
     function hasActivePremiumLicense() {
-      if (adminUnlocked || supervisorUnlocked) return true;
+      if (adminUnlocked) return true;
       if (!activeSessionUser) return false;
       const key = activeSessionUser.licenseKey || (state.auth && state.auth.username && activeSessionUser.username === state.auth.username ? 'CTK-MASTER-2026' : '');
       if (key) {
@@ -7367,7 +7386,7 @@
     }
 
     function getOwnerLicenseInfo() {
-      if (adminUnlocked || supervisorUnlocked) {
+      if (adminUnlocked) {
         return { state: 'active', daysLeft: 9999, endsAt: null, plan: 'Acceso Administrativo', key: '' };
       }
       if (!activeSessionUser) {
@@ -7518,7 +7537,7 @@
       if (!overlay) return;
       const loginScreen = document.getElementById('login-screen');
       const isLoggedIn = Boolean(activeSessionUser) && (!loginScreen || loginScreen.classList.contains('hidden'));
-      const shouldLock = isLoggedIn && !adminUnlocked && !supervisorUnlocked && !hasActivePremiumLicense();
+      const shouldLock = isLoggedIn && !adminUnlocked && !hasActivePremiumLicense();
       if (shouldLock) {
         overlay.classList.remove('hidden');
         overlay.classList.add('flex');
@@ -7896,6 +7915,13 @@
             activateUserWorkspace(rOwner, savedSess.user);
             activeSessionUser = savedSess.user;
             adminUnlocked = !!savedSess.adminUnlocked;
+            if (savedSess.adminUnlocked && !__ctkIsAdminPortal) {
+              clearActiveSession();
+              adminUnlocked = false;
+              supervisorUnlocked = false;
+              activeSessionUser = null;
+              throw new Error('admin_session_isolated');
+            }
             supervisorUnlocked = !!savedSess.supervisorUnlocked;
             if (savedSess.user.name && !adminUnlocked) state.profile.name = savedSess.user.name;
             if (savedSess.user.role && !adminUnlocked) state.profile.role = savedSess.user.role;
@@ -8240,10 +8266,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.13.8)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.14.0)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.13.8';
+      const LOCAL_VER = 'v10.14.0';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

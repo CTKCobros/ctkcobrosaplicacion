@@ -1,5 +1,5 @@
 /* =========================================================================
- * CTK Cobros — Control de Dispositivos y Sesiones Activas (v10.13.8)
+ * CTK Cobros — Control de Dispositivos y Sesiones Activas (v10.14.0)
  * Limita por defecto cada licencia a 1 PC + 1 Teléfono (configurable).
  * Valida EN VIVO contra Supabase (CTK-TIENDA-MASTER) al iniciar sesión y
  * cada 10s para expulsar de inmediato una 2da PC / navegador o teléfono.
@@ -26,7 +26,7 @@
       if (typeof activeSessionUser !== 'undefined' && activeSessionUser) return activeSessionUser;
     } catch (_) {}
     try {
-      const saved = JSON.parse(localStorage.getItem('ctk_active_session_v1') || 'null');
+      const saved = JSON.parse(localStorage.getItem(window.__ctkSessionStorageKey || 'ctk_active_session_v1') || 'null');
       if (saved && saved.user && saved.user.username) return saved.user;
     } catch (_) {}
     return null;
@@ -99,6 +99,7 @@
 
   // Solo el verdadero Administrador está exento (nunca un cliente/licenciatario)
   function isAdminSession(usr) {
+    if (window.__ctkIsAdminPortal) return true;
     if (!usr) return false;
     const role = String(usr.role || '').toLowerCase();
     const uname = String(usr.username || '').toLowerCase();
@@ -128,7 +129,7 @@
 
   function showLimitBlockedOverlay(reason, occupied) {
     // Cerrar sesión local de inmediato para que no pueda seguir operando
-    try { localStorage.removeItem('ctk_active_session_v1'); } catch (_) {}
+    try { localStorage.removeItem(window.__ctkSessionStorageKey || 'ctk_active_session_v1'); } catch (_) {}
 
     let ov = document.getElementById('ctk-device-limit-overlay');
     if (!ov) {
@@ -158,7 +159,7 @@
     `;
     document.getElementById('ctk-dev-limit-logout')?.addEventListener('click', () => {
       ov.remove();
-      try { localStorage.removeItem('ctk_active_session_v1'); } catch (_) {}
+      try { localStorage.removeItem(window.__ctkSessionStorageKey || 'ctk_active_session_v1'); } catch (_) {}
       const btnLogout = document.getElementById('btn-logout');
       if (btnLogout) btnLogout.click();
       else window.location.reload();
@@ -405,9 +406,9 @@
       const supMob = supSessions.filter(s => s.type === 'TEL').length;
 
       const devRows = sessions.length === 0
-        ? '<p class="text-[10px] text-slate-400 italic">Licencia: sin dispositivos activos.</p>'
-        : sessions.map(s => `
-            <div class="flex flex-wrap items-center justify-between gap-2 py-1 px-2 rounded-lg bg-slate-50 border border-slate-200 text-[10px]">
+        ? '<p class="text-[10px] text-slate-400 italic">🛒 Vendedor / Tienda: sin dispositivos activos.</p>'
+        : '<p class="text-[10px] font-bold text-blue-700 uppercase tracking-wide pt-0.5">🛒 Equipos Vendedor / Tienda</p>' + sessions.map(s => `
+            <div class="flex flex-wrap items-center justify-between gap-2 py-1 px-2 rounded-lg bg-blue-50/50 border border-blue-200 text-[10px]">
               <div>
                 <span class="font-bold text-slate-800">${s.type === 'TEL' ? '📱' : '💻'} ${esc(s.label || s.type)}</span>
                 <span class="text-slate-500"> • ${esc(s.lastSeenText || s.lastSeen || '')}</span>
@@ -416,8 +417,8 @@
             </div>`).join('');
 
       const supRows = supSessions.length === 0
-        ? '<p class="text-[10px] text-indigo-400 italic">Supervisor: sin dispositivos activos.</p>'
-        : supSessions.map(s => `
+        ? '<p class="text-[10px] text-indigo-400 italic">🛡️ Supervisor / Coordinador: sin dispositivos activos.</p>'
+        : '<p class="text-[10px] font-bold text-indigo-700 uppercase tracking-wide pt-0.5">🛡️ Equipos Supervisor / Coordinador</p>' + supSessions.map(s => `
             <div class="flex flex-wrap items-center justify-between gap-2 py-1 px-2 rounded-lg bg-indigo-50/70 border border-indigo-200 text-[10px]">
               <div>
                 <span class="font-bold text-indigo-900">🛡️ ${s.type === 'TEL' ? '📱' : '💻'} ${esc(s.label || s.type)}</span>
@@ -431,8 +432,8 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
               <strong class="text-slate-900">${esc(uname)}</strong>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${(pcCount > maxPc || mobCount > maxMob) ? 'bg-rose-100 text-rose-800' : 'bg-blue-50 text-blue-800'}">💻 ${pcCount}/${maxPc} PC • 📱 ${mobCount}/${maxMob} Tel.</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${(supPc > maxPc || supMob > maxMob) ? 'bg-rose-100 text-rose-800' : 'bg-indigo-50 text-indigo-800'}">🛡️ Sup: ${supPc}/${maxPc} PC • ${supMob}/${maxMob} Tel.</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${(pcCount > maxPc || mobCount > maxMob) ? 'bg-rose-100 text-rose-800' : 'bg-blue-50 text-blue-800'}">🛒 Vendedor: 💻 ${pcCount}/${maxPc} PC • 📱 ${mobCount}/${maxMob} Tel.</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${(supPc > maxPc || supMob > maxMob) ? 'bg-rose-100 text-rose-800' : 'bg-indigo-50 text-indigo-800'}">🛡️ Supervisor: ${supPc}/${maxPc} PC • ${supMob}/${maxMob} Tel.</span>
             </div>
             <button type="button" data-dev-clear-user="${esc(uname)}" class="adm-dev-clear-all px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[10px] font-bold cursor-pointer">Liberar todos</button>
           </div>

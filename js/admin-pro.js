@@ -13,7 +13,7 @@
   if (window.__ctkAdminProLoaded) return;
   window.__ctkAdminProLoaded = true;
 
-  const SYS_VERSION = 'v10.13.8';
+  const SYS_VERSION = 'v10.14.0';
 
   function esc(str) {
     return String(str || '')
@@ -542,7 +542,7 @@
     const dl = document.getElementById('btn-adm-exe-download');
     if (pill) pill.textContent = 'Consultando...';
     try {
-      const res = await fetch('https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/actions/runs?status=completed&per_page=1', {
+      const res = await fetch('https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/actions/runs?status=success&per_page=1', {
         headers: { 'Accept': 'application/vnd.github+json' },
         cache: 'no-store'
       });

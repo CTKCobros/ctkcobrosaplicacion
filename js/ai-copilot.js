@@ -36,7 +36,7 @@
     const errs = Array.isArray(suite.errorLog) ? suite.errorLog : [];
     const users = Array.isArray(st.users) ? st.users : [];
     const lines = [
-      `Versión: v10.13.7`,
+      `Versión: v10.14.0`,
       `Usuarios registrados (local): ${users.length}`,
       `Tickets totales: ${tickets.length} (Pendientes: ${pend.length})`,
       `Errores registrados en monitor: ${errs.length}`,

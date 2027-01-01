@@ -560,8 +560,8 @@
             const rows = await getRes.json();
             const remote = Array.isArray(rows) && rows[0] && rows[0].payload ? rows[0].payload : null;
             if (remote) {
-              // v10.8.8: Supabase manda sobre deletedUsers para no resucitar listas negras viejas
-              const delSet = new Set((Array.isArray(remote.deletedUsers) ? remote.deletedUsers : (state.deletedUsers || [])).map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
+              // v10.14.0: Unión de deletedUsers (local + Supabase) para que un usuario borrado nunca resucite
+              const delSet = new Set([...(Array.isArray(remote.deletedUsers) ? remote.deletedUsers : []), ...(Array.isArray(state.deletedUsers) ? state.deletedUsers : [])].map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
               state.deletedUsers = Array.from(delSet);
               const mergedUsers = new Map();
               (remote.users || []).forEach(ru => {
@@ -642,14 +642,53 @@
             headers
           });
         }
-        // Actualizar directamente CTK-TIENDA-MASTER sin volver a fusionar el usuario borrado
+        // v10.14.0: Leer primero CTK-TIENDA-MASTER para borrar SOLO el usuario indicado sin perder otras cuentas nuevas
+        const targetDel = String(deletedUsername || '').trim().toLowerCase();
+        let mergedRemoteUsers = Array.isArray(state.users) ? [...state.users] : [];
+        let mergedDelUsers = Array.from(new Set([...(state.deletedUsers || []), ...(targetDel ? [targetDel] : [])].map(x => String(x || '').trim().toLowerCase()).filter(Boolean)));
+        let mergedLics = Array.isArray(state.licenses) ? [...state.licenses] : [];
+        let mergedDelLics = Array.isArray(state.deletedLicenses) ? [...state.deletedLicenses] : [];
+        let mergedDeviceLimits = (state.settings && state.settings.deviceLimits) || { enabled: true, maxPc: 1, maxMobile: 1 };
+        let mergedTickets = (state.settings && state.settings.adminSuite && Array.isArray(state.settings.adminSuite.tickets)) ? state.settings.adminSuite.tickets : [];
+        let mergedDelTickets = (state.settings && state.settings.adminSuite && Array.isArray(state.settings.adminSuite.deletedTicketIds)) ? state.settings.adminSuite.deletedTicketIds : [];
+        try {
+          const gRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent('CTK-TIENDA-MASTER')}&select=payload&limit=1`, { headers });
+          if (gRes.ok) {
+            const gRows = await gRes.json();
+            const rem = Array.isArray(gRows) && gRows[0] && gRows[0].payload ? gRows[0].payload : null;
+            if (rem) {
+              mergedDelUsers = Array.from(new Set([...(rem.deletedUsers || []), ...mergedDelUsers].map(x => String(x || '').trim().toLowerCase()).filter(Boolean)));
+              const delSetNow = new Set(mergedDelUsers);
+              const uMap = new Map();
+              (rem.users || []).forEach(ru => {
+                const k = String((ru && ru.username) || '').trim().toLowerCase();
+                if (k && !delSetNow.has(k)) uMap.set(k, ru);
+              });
+              (state.users || []).forEach(lu => {
+                const k = String((lu && lu.username) || '').trim().toLowerCase();
+                if (k && !delSetNow.has(k) && !uMap.has(k)) uMap.set(k, lu);
+              });
+              mergedRemoteUsers = Array.from(uMap.values());
+              if (Array.isArray(rem.licenses) && rem.licenses.length) mergedLics = rem.licenses;
+              if (Array.isArray(rem.deletedLicenses)) mergedDelLics = Array.from(new Set([...rem.deletedLicenses, ...mergedDelLics]));
+              if (rem.deviceLimits) mergedDeviceLimits = rem.deviceLimits;
+              if (Array.isArray(rem.supportTickets) && rem.supportTickets.length >= mergedTickets.length) mergedTickets = rem.supportTickets;
+              if (Array.isArray(rem.deletedTicketIds)) mergedDelTickets = Array.from(new Set([...rem.deletedTicketIds, ...mergedDelTickets]));
+            }
+          }
+        } catch (_) {}
+        state.deletedUsers = mergedDelUsers;
+        state.users = mergedRemoteUsers;
         const masterPayload = {
           syncKey: cfg.syncKey || '',
           emailJs: state.settings.emailJs || null,
-          users: state.users || [],
-          deletedUsers: state.deletedUsers || [],
-            deletedLicenses: state.deletedLicenses || [],
-          licenses: state.licenses || [],
+          users: mergedRemoteUsers,
+          deletedUsers: mergedDelUsers,
+          deletedLicenses: mergedDelLics,
+          licenses: mergedLics,
+          deviceLimits: mergedDeviceLimits,
+          supportTickets: mergedTickets,
+          deletedTicketIds: mergedDelTickets,
           adminAuth: state.adminAuth || null,
           updatedAt: new Date().toISOString()
         };
