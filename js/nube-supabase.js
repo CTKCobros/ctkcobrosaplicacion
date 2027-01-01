@@ -90,6 +90,12 @@
       if (apiKey && !apiKey.startsWith('sb_publishable_')) {
         headers['Authorization'] = `Bearer ${apiKey}`;
       }
+      try {
+        const cfg = getCloudCfg();
+        if (cfg && cfg.syncKey && !headers['x-ctk-sync-key']) {
+          headers['x-ctk-sync-key'] = cleanAsciiInput(cfg.syncKey);
+        }
+      } catch (_) {}
       return headers;
     }
 

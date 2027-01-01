@@ -1,5 +1,5 @@
 /* =========================================================================
- * CTK Cobros — Control de Dispositivos y Sesiones Activas (v10.13.6)
+ * CTK Cobros — Control de Dispositivos y Sesiones Activas (v10.13.7)
  * Limita por defecto cada licencia a 1 PC + 1 Teléfono (configurable).
  * Valida EN VIVO contra Supabase (CTK-TIENDA-MASTER) al iniciar sesión y
  * cada 10s para expulsar de inmediato una 2da PC / navegador o teléfono.
@@ -172,18 +172,20 @@
 
   function getSupaCreds() {
     const st = getStateRef();
-    const cfg = (st && st.settings && st.settings.cloud) || {};
+    const cfg = (st && st.settings && (st.settings.cloudSync || st.settings.cloud)) || {};
     const url = String(cfg.url || '').trim().replace(/\/+$/, '');
     const key = String(cfg.anonKey || '').replace(/[^\x20-\x7E]/g, '').trim();
+    const syncKey = String(cfg.syncKey || '').trim();
     if (!url || !key) return null;
-    return { url, key };
+    return { url, key, syncKey };
   }
 
   async function pullLiveUserFromSupabase(usernameLower) {
     const creds = getSupaCreds();
     if (!creds || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
     try {
-      const headers = { apikey: creds.key, Authorization: 'Bearer ' + creds.key };
+      const headers = { apikey: creds.key, Authorization: 'Bearer ' + creds.key, 'Content-Type': 'application/json' };
+      if (creds.syncKey) headers['x-ctk-sync-key'] = creds.syncKey;
       const res = await fetch(`${creds.url}/rest/v1/ctk_sync?store_code=eq.CTK-TIENDA-MASTER&select=payload&limit=1`, { headers, cache: 'no-store' });
       if (!res.ok) return null;
       const rows = await res.json();

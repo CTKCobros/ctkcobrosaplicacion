@@ -533,7 +533,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.13.6',
+        version: 'v10.13.7',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -1915,7 +1915,7 @@
     }
 
     // =========================================================================
-    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.13.6)
+    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.13.7)
     // =========================================================================
     function openClosingInvoiceModal() {
       const now = new Date();
@@ -3878,7 +3878,7 @@
     document.getElementById('btn-back-login-3').addEventListener('click', () => showAuthView('login'));
     document.getElementById('btn-go-admin-login')?.addEventListener('click', () => showAuthView('admin-login'));
 
-    // v10.13.6: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
+    // v10.13.7: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
     (function checkPrivateAdminRoute() {
       try {
         const path = (window.location.pathname || '').toLowerCase();
@@ -6836,6 +6836,7 @@
         document.getElementById('admin-sec-licenses')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
         document.getElementById('admin-sec-biz')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
         document.getElementById('admin-sec-users-config')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
+        document.getElementById('admin-sec-exe-update')?.classList.toggle('hidden', !showAll && sec !== 'system');
         document.getElementById('admin-sec-system')?.classList.toggle('hidden', !showAll && sec !== 'system');
         document.getElementById('admin-sec-suite')?.classList.toggle('hidden', !showAll && sec !== 'suite');
         document.getElementById('admin-sec-ai')?.classList.toggle('hidden', !showAll && sec !== 'ai');
@@ -8239,10 +8240,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.13.6)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.13.7)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.13.6';
+      const LOCAL_VER = 'v10.13.7';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

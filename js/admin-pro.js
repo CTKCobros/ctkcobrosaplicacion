@@ -13,7 +13,7 @@
   if (window.__ctkAdminProLoaded) return;
   window.__ctkAdminProLoaded = true;
 
-  const SYS_VERSION = 'v10.13.6';
+  const SYS_VERSION = 'v10.13.7';
 
   function esc(str) {
     return String(str || '')
@@ -516,6 +516,47 @@
   // -------------------------------------------------------------------------
   // 8. Inicializar listeners
   // -------------------------------------------------------------------------
+
+  // -------------------------------------------------------------------------
+  // 10. Actualizador Privado EXCLUSIVO de Administrador (.exe)
+  //     Consulta GitHub Actions (separado de /releases/latest de usuarios)
+  // -------------------------------------------------------------------------
+  async function checkAdminExeBuild() {
+    const pill = document.getElementById('adm-exe-status-pill');
+    const info = document.getElementById('adm-exe-info-text');
+    const dl = document.getElementById('btn-adm-exe-download');
+    if (pill) pill.textContent = 'Consultando...';
+    try {
+      const res = await fetch('https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/actions/runs?status=completed&per_page=1', {
+        headers: { 'Accept': 'application/vnd.github+json' },
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const run = Array.isArray(data.workflow_runs) ? data.workflow_runs[0] : null;
+      if (!run) {
+        if (pill) pill.textContent = 'Sin compilaciones';
+        return;
+      }
+      const ok = run.conclusion === 'success';
+      const dt = run.updated_at ? new Date(run.updated_at).toLocaleString('es-VE', { hour12: true }) : '';
+      if (pill) {
+        pill.textContent = ok ? `Compilación #${run.run_number} lista` : `Estado: ${run.conclusion || run.status}`;
+        pill.className = `px-3 py-1 rounded-full text-[11px] font-bold border ${ok ? 'bg-emerald-500/25 text-emerald-100 border-emerald-400/50' : 'bg-amber-500/25 text-amber-100 border-amber-400/50'}`;
+      }
+      if (info) {
+        info.innerHTML = ok
+          ? `Última compilación exitosa: <strong>#${esc(run.run_number)}</strong> (${esc(dt)}). Abre el enlace y baja el paquete privado <strong>CTK_Cobros_ADMIN_PRIVADO</strong> (incluye <strong>CTK_Cobros_Admin_Instalador.exe</strong> y <strong>CTK_Cobros_Admin.exe</strong>).`
+          : `La compilación <strong>#${esc(run.run_number)}</strong> terminó con estado <strong>${esc(run.conclusion || run.status)}</strong> (${esc(dt)}). Abre GitHub Actions para revisar el registro.`;
+      }
+      if (dl && run.html_url) dl.href = run.html_url;
+      toast(ok ? `Compilación Admin #${run.run_number} lista para descargar` : 'Revisa el estado en GitHub Actions');
+    } catch (_) {
+      if (pill) pill.textContent = 'Abrir GitHub Actions';
+      if (info) info.innerHTML = 'No se pudo consultar la API en este momento. Toca <strong>Descargar .exe Admin</strong> para abrir GitHub Actions y bajar <strong>CTK_Cobros_ADMIN_PRIVADO</strong>.';
+    }
+  }
+
   function initAdminPro() {
     fillAdminProUI();
 
@@ -555,6 +596,8 @@
     });
 
     document.getElementById('btn-adm-pro-clear-cache')?.addEventListener('click', clearSwCacheAndReload);
+    document.getElementById('btn-adm-exe-check')?.addEventListener('click', checkAdminExeBuild);
+    document.getElementById('btn-adm-exe-reload-ui')?.addEventListener('click', clearSwCacheAndReload);
     document.getElementById('btn-adm-reset-theme')?.addEventListener('click', resetDefaultThemeDesign);
     document.getElementById('btn-adm-export-users-csv')?.addEventListener('click', exportUsersCsv);
     document.getElementById('adm-users-search')?.addEventListener('input', applyUsersSearchFilter);
