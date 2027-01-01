@@ -68,7 +68,7 @@ jobs:
       - name: Compilar CTK_Cobros_Admin.exe (Solo Administrador)
         shell: cmd
         run: |
-          pyinstaller --noconfirm --onefile --windowed --name "CTK_Cobros_Admin" --icon="ctk_cobros.ico" --add-data "ctk_cobros.ico;." ctk_cobros_admin_app.py
+          pyinstaller --noconfirm --onefile --windowed --name "CTK_Cobros_Admin" --icon="ctk_cobros_admin.ico" --add-data "ctk_cobros_admin.ico;." ctk_cobros_admin_app.py
 
       - name: Compilar instalador CTK_Cobros_Admin_Instalador.exe (Inno Setup)
         shell: pwsh
