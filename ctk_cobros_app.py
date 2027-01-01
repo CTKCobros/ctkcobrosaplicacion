@@ -16,7 +16,7 @@ import threading
 import urllib.request
 import webbrowser
 
-APP_VERSION = "v10.13.6"
+APP_VERSION = "v10.13.7"
 ADMIN_VAULT_HASH = "c790e7a01d8ae4d4a85e64f82ff0908d685bf345c197afb06332fe91c95e24e4"
 
 
@@ -219,6 +219,11 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         ".svg": "image/svg+xml",
     }
 
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        super().end_headers()
+
     def log_message(self, format, *args):
         pass
 
@@ -308,7 +313,7 @@ def get_inventory_data_dir():
 
 
 def get_month_folder(data_dir=None, dt=None):
-    """Devuelve/crea CTKCobros\YYYY-MM."""
+    r"""Devuelve/crea CTKCobros\YYYY-MM."""
     root = data_dir or get_inventory_data_dir()
     now = dt or datetime.datetime.now()
     month_name = now.strftime("%Y-%m")
@@ -318,9 +323,15 @@ def get_month_folder(data_dir=None, dt=None):
 
 
 def sanitize_filename(name):
-    raw = os.path.basename(str(name or "archivo.xlsx")).strip()
+    raw = os.path.basename(str(name or "archivo.xlsx")).replace("\x00", "").strip()
     cleaned = re.sub(r'[<>:"/\\|?*]', "_", raw)
-    return cleaned or "archivo.xlsx"
+    stem, ext = os.path.splitext(cleaned)
+    stem = stem.strip(" .")
+    # Nombres reservados en Windows (CON, PRN, AUX, NUL, COM1-9, LPT1-9)
+    if stem.upper() in {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}:
+        stem = f"file_{stem}"
+    final_name = f"{stem}{ext}" if stem else f"archivo{ext or '.xlsx'}"
+    return final_name or "archivo.xlsx"
 
 
 _MAIN_WINDOW = None
@@ -445,7 +456,7 @@ class CTKDesktopAPI:
             return {"ok": False, "isDesktop": True, "error": str(exc)}
 
     def save_download_file(self, filename, base64_data):
-        """Guarda plantillas Excel/CSV directamente en Descargas y en CTKCobros\YYYY-MM\Plantillas."""
+        r"""Guarda plantillas Excel/CSV directamente en Descargas y en CTKCobros\YYYY-MM\Plantillas."""
         try:
             safe_name = sanitize_filename(filename)
             raw_bytes = base64.b64decode(base64_data)
@@ -469,7 +480,7 @@ class CTKDesktopAPI:
             return {"ok": False, "error": str(exc)}
 
     def save_inventory_backup(self, filename, base64_data="", products_json="[]", label=""):
-        """Crea CTKCobros\YYYY-MM\DD-MM-YYYY\ y guarda el archivo importado + JSON + resumen."""
+        r"""Crea CTKCobros\YYYY-MM\DD-MM-YYYY\ y guarda el archivo importado + JSON + resumen."""
         try:
             now = datetime.datetime.now()
             data_dir = get_inventory_data_dir()
