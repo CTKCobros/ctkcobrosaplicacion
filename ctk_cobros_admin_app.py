@@ -1,6 +1,6 @@
 """
 CTK Cobros — Aplicación Independiente SOLO ADMINISTRADOR (Windows Desktop)
-v10.14.3
+v10.14.4
 
 Abre directamente el panel privado de Administrador:
     https://www.ctksistech.com/ctk-ad05
@@ -9,14 +9,14 @@ de la aplicación de ventas (Supervisor / Vendedor).
 
 Para compilar a .exe en Windows:
     pip install pywebview pyinstaller
-    pyinstaller --noconsole --onefile --icon=ctk_cobros.ico --name=CTK_Cobros_Admin ctk_cobros_admin_app.py
+    pyinstaller --noconsole --onefile --icon=ctk_cobros_admin.ico --name=CTK_Cobros_Admin ctk_cobros_admin_app.py
 """
 import os
 import shutil
 import subprocess
 import webbrowser
 
-APP_VERSION = "v10.14.3"
+APP_VERSION = "v10.14.4"
 ADMIN_URL = "https://www.ctksistech.com/ctk-ad05"
 
 
@@ -29,7 +29,7 @@ def get_storage_dir() -> str:
 
 def get_icon_path() -> str | None:
     here = os.path.dirname(os.path.abspath(__file__))
-    cand = os.path.join(here, "ctk_cobros.ico")
+    cand = os.path.join(here, "ctk_cobros_admin.ico")
     return cand if os.path.exists(cand) else None
 
 
