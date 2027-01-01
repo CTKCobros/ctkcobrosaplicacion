@@ -13,7 +13,7 @@
   if (window.__ctkAdminProLoaded) return;
   window.__ctkAdminProLoaded = true;
 
-  const SYS_VERSION = 'v10.14.1';
+  const SYS_VERSION = 'v10.14.2';
 
   function esc(str) {
     return String(str || '')

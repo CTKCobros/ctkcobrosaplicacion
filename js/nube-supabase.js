@@ -1075,27 +1075,92 @@
     // =========================================================================
     // v10.9.3: MODO OFFLINE (FACTURACIÓN SIN INTERNET + AUTO-SINCRONIZACIÓN)
     // =========================================================================
+    function openOfflineSyncModal(isOnline, pendingCount) {
+      let ov = document.getElementById('ctk-sync-notif-modal');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'ctk-sync-notif-modal';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);font-family:system-ui,-apple-system,sans-serif;';
+        ov.addEventListener('click', (ev) => { if (ev.target === ov) ov.remove(); });
+        document.body.appendChild(ov);
+      }
+      const cfg = getCloudCfg();
+      const onlineNow = (typeof isOnline === 'boolean') ? isOnline : (navigator.onLine !== false);
+      const pend = (typeof pendingCount === 'number') ? pendingCount : (cfg.pendingCount || 0);
+      const lastStr = cfg.lastSyncAt ? new Date(cfg.lastSyncAt).toLocaleString('es-VE', { hour12: true }) : 'Aún sin registro';
+      const pillBg = onlineNow ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.22)';
+      const pillColor = onlineNow ? '#6ee7b7' : '#fcd34d';
+      const statusTitle = onlineNow
+        ? (pend > 0 ? `${pend} cambio(s) pendiente(s) por subir` : 'Todo sincronizado en la nube')
+        : `Sin internet • ${pend} cambio(s) guardados localmente`;
+
+      ov.innerHTML = `
+        <div style="width:100%;max-width:360px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.28);border-radius:20px;overflow:hidden;box-shadow:0 24px 48px rgba(0,0,0,0.45);">
+          <div style="padding:14px 16px;background:linear-gradient(90deg,#1e3a8a,#172554);display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-size:16px;">🔄</span>
+              <strong style="font-size:14px;">Estado de Sincronización</strong>
+            </div>
+            <button type="button" id="ctk-sync-modal-close" style="background:none;border:none;color:#cbd5e1;font-size:18px;font-weight:700;cursor:pointer;line-height:1;">×</button>
+          </div>
+          <div style="padding:16px;display:flex;flex-direction:column;gap:12px;font-size:12px;">
+            <div style="padding:10px 12px;border-radius:12px;background:${pillBg};color:${pillColor};font-weight:700;">
+              ${onlineNow ? '🟢 Conexión activa' : '🟠 Modo sin conexión'} — ${statusTitle}
+            </div>
+            <div style="padding:10px 12px;border-radius:12px;background:#1e293b;border:1px solid #334155;color:#cbd5e1;line-height:1.45;">
+              <div><strong>Qué significa:</strong> son ventas, ajustes o cambios guardados en este equipo esperando confirmación de Supabase (no borra tus datos).</div>
+              <div style="margin-top:6px;font-size:11px;color:#94a3b8;">Última sincronización: ${lastStr}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <button type="button" id="ctk-sync-modal-now" style="padding:10px 12px;border-radius:12px;background:#2563eb;color:#ffffff;border:none;font-weight:700;font-size:12px;cursor:pointer;">Sincronizar ahora</button>
+              <button type="button" id="ctk-sync-modal-clear" style="padding:9px 12px;border-radius:12px;background:#334155;color:#e2e8f0;border:none;font-weight:600;font-size:11px;cursor:pointer;">Limpiar aviso pendiente</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('ctk-sync-modal-close')?.addEventListener('click', () => ov.remove());
+      document.getElementById('ctk-sync-modal-now')?.addEventListener('click', async () => {
+        ov.remove();
+        if (typeof manualCloudSyncAndRefresh === 'function') await manualCloudSyncAndRefresh();
+      });
+      document.getElementById('ctk-sync-modal-clear')?.addEventListener('click', () => {
+        const c = getCloudCfg();
+        c.pendingCount = 0;
+        c.pendingOfflineSync = false;
+        saveState();
+        updateOfflineStatusBadge(navigator.onLine !== false, 0);
+        ov.remove();
+        if (typeof showToast === 'function') showToast('Aviso de sincronización limpiado');
+      });
+    }
+    window.ctkOpenSyncNotifModal = openOfflineSyncModal;
+
     function updateOfflineStatusBadge(isOnline, pendingCount) {
       let badge = document.getElementById('ctk-offline-badge');
       if (!badge) {
-        badge = document.createElement('div');
+        badge = document.createElement('button');
+        badge.type = 'button';
         badge.id = 'ctk-offline-badge';
-        badge.style.cssText = 'position:fixed;left:14px;bottom:16px;z-index:9989;display:none;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-family:system-ui,-apple-system,sans-serif;font-size:11px;font-weight:700;box-shadow:0 8px 20px rgba(2,6,23,0.3);backdrop-filter:blur(8px);pointer-events:none;transition:opacity .2s ease;';
+        badge.title = 'Ver estado de sincronización';
+        badge.style.cssText = 'position:fixed;left:14px;bottom:16px;z-index:9989;display:none;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-family:system-ui,-apple-system,sans-serif;font-size:12px;font-weight:800;box-shadow:0 8px 20px rgba(2,6,23,0.35);backdrop-filter:blur(8px);cursor:pointer;transition:transform .15s ease,opacity .2s ease;';
+        badge.addEventListener('click', () => {
+          const cfg = getCloudCfg();
+          openOfflineSyncModal(navigator.onLine !== false, cfg.pendingCount || 0);
+        });
         document.body.appendChild(badge);
       }
       if (!isOnline) {
         badge.style.display = 'inline-flex';
-        badge.style.background = 'rgba(180,83,9,0.94)';
+        badge.style.background = 'rgba(180,83,9,0.95)';
         badge.style.color = '#fef3c7';
-        badge.style.border = '1px solid rgba(251,191,36,0.5)';
-        const extra = pendingCount > 0 ? ` (${pendingCount} pend.)` : '';
-        badge.textContent = 'Sin internet • Guardando local' + extra;
+        badge.style.border = '1px solid rgba(251,191,36,0.55)';
+        badge.innerHTML = `<span style="font-size:13px;">📡</span><span>${pendingCount > 0 ? pendingCount : '!'}</span>`;
       } else if (pendingCount > 0) {
         badge.style.display = 'inline-flex';
-        badge.style.background = 'rgba(29,78,216,0.94)';
-        badge.style.color = '#dbeafe';
-        badge.style.border = '1px solid rgba(147,197,253,0.5)';
-        badge.textContent = `Sincronizando ${pendingCount} cambio(s)...`;
+        badge.style.background = 'rgba(29,78,216,0.95)';
+        badge.style.color = '#ffffff';
+        badge.style.border = '1px solid rgba(147,197,253,0.6)';
+        badge.innerHTML = `<span style="font-size:13px;">🔄</span><span style="min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center;">${pendingCount}</span>`;
       } else {
         badge.style.display = 'none';
       }

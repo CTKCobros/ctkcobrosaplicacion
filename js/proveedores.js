@@ -1,5 +1,5 @@
 /* =========================================================================
- * CTK Cobros — Módulo de Proveedores, Distribuidores y Pedidos (v10.14.1)
+ * CTK Cobros — Módulo de Proveedores, Distribuidores y Pedidos (v10.14.2)
  * Visible para Vendedor, Supervisor y Administrador.
  * Guarda los datos aislados por tienda en state.suppliers / state.supplierOrders.
  * ========================================================================= */
