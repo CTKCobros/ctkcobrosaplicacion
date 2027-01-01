@@ -711,3 +711,36 @@ body.theme-telegram-dark textarea {
   color: #f5f5f7 !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
 }
+
+
+/* v10.14.1: Panel Administrador ordenado y optimizado para móvil */
+#view-admin:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+}
+#view-admin > * {
+  order: 0;
+}
+#view-admin #admin-sec-cloud        { order: 10; }
+#view-admin #admin-sec-emailjs      { order: 11; }
+#view-admin #admin-sec-fiscal-api   { order: 12; }
+#view-admin #admin-sec-ai           { order: 13; }
+#view-admin #admin-sec-licenses     { order: 20; }
+#view-admin #admin-sec-biz          { order: 21; }
+#view-admin #admin-sec-users-config { order: 22; }
+#view-admin #admin-sec-suite        { order: 30; }
+#view-admin #admin-sec-control      { order: 31; }
+#view-admin #admin-sec-exe-update   { order: 40; }
+#view-admin #admin-sec-system       { order: 41; }
+#view-admin #admin-sec-creds-fiscal { order: 42; }
+#view-admin #admin-sec-admin-security { order: 43; }
+#view-admin #admin-sec-db-maint     { order: 44; }
+#view-admin #admin-sec-page         { order: 50; }
+#view-admin #admin-sec-layout       { order: 51; }
+#view-admin #admin-sec-themes       { order: 52; }
+#view-admin #admin-sec-colors       { order: 53; }
+#view-admin #admin-sec-menu         { order: 54; }
+#view-admin #admin-sec-categories   { order: 55; }
+#view-admin #admin-sec-excel        { order: 56; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
