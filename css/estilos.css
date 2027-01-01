@@ -679,3 +679,35 @@ body.theme-dark .text-white,
 body.theme-telegram-dark .text-white {
   color: #ffffff !important;
 }
+
+
+/* v10.14.0: Garantizar barras de estado, cabeceras y fondos translúcidos en Telegram Oscuro / Dark */
+body.theme-telegram-dark .bg-white\/95,
+body.theme-telegram-dark .bg-white\/90,
+body.theme-telegram-dark .bg-white\/80,
+body.theme-telegram-dark .bg-white\/70,
+body.theme-telegram-dark .ctk-status-bar,
+body.theme-telegram-dark .sticky.top-0,
+body.theme-telegram-dark header {
+  background-color: #17212b !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+body.theme-dark .bg-white\/95,
+body.theme-dark .bg-white\/90,
+body.theme-dark .bg-white\/80,
+body.theme-dark .bg-white\/70,
+body.theme-dark .ctk-status-bar,
+body.theme-dark .sticky.top-0,
+body.theme-dark header {
+  background-color: #1c1c1e !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+}
+body.theme-telegram-dark input,
+body.theme-telegram-dark select,
+body.theme-telegram-dark textarea {
+  background-color: #242f3d !important;
+  color: #f5f5f7 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
