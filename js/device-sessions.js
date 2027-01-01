@@ -1,5 +1,5 @@
 /* =========================================================================
- * CTK Cobros — Control de Dispositivos y Sesiones Activas (v10.14.2)
+ * CTK Cobros — Control de Dispositivos y Sesiones Activas (v10.14.3)
  * Limita por defecto cada licencia a 1 PC + 1 Teléfono (configurable).
  * Valida EN VIVO contra Supabase (CTK-TIENDA-MASTER) al iniciar sesión y
  * cada 10s para expulsar de inmediato una 2da PC / navegador o teléfono.
