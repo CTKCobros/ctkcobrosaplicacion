@@ -1,8 +1,15 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "com.ctksistech.www.twa",
-        "sha256_cert_fingerprints": ["2E:9A:69:D5:06:ED:44:B3:4D:42:2C:C3:C0:7C:A3:33:D9:34:43:B8:C7:DE:82:51:F6:95:51:34:75:1D:70:5D"]
-      }
-    }]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ctksistech.www.twa",
+      "sha256_cert_fingerprints": [
+        "17:3C:49:C9:0D:5C:AA:14:FE:2E:01:A8:14:C0:42:7D:31:34:0B:E8:D7:1B:30:26:A7:A3:CF:B1:E0:DE:33:4D"
+      ]
+    }
+  }
+]
+
