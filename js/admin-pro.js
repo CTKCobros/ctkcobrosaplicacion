@@ -569,8 +569,10 @@
       const mdlSt = document.getElementById('adm-modal-status-box');
       const mdlExe = document.getElementById('adm-modal-dl-exe');
       if (mdlNum) mdlNum.textContent = ok ? `#${run.run_number}` : String(run.conclusion || run.status);
-      if (mdlSt) mdlSt.textContent = ok ? `Compilación #${run.run_number} lista (${dt}). Abre el botón rojo para descargar CTK_Cobros_ADMIN_PRIVADO.` : `Estado: ${run.conclusion || run.status} (${dt}).`;
-      if (mdlExe && run.html_url) mdlExe.href = run.html_url;
+      if (mdlSt) mdlSt.textContent = ok ? `Compilación #${run.run_number} lista (${dt}). Descarga directa activa desde admin-latest.` : `Estado: ${run.conclusion || run.status} (${dt}).`;
+      if (mdlExe) mdlExe.href = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/download/admin-latest/CTK_Cobros_Admin_Instalador.exe';
+      const mdlApk = document.getElementById('adm-modal-dl-apk');
+      if (mdlApk) mdlApk.href = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/download/admin-latest/CTK.Admin.apk';
       toast(ok ? `Compilación Admin #${run.run_number} lista para descargar` : 'Revisa el estado en GitHub Actions');
     } catch (_) {
       if (pill) pill.textContent = 'Abrir GitHub Actions';
