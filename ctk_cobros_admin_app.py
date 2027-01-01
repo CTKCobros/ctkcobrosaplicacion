@@ -1,6 +1,6 @@
 """
 CTK Cobros — Aplicación Independiente SOLO ADMINISTRADOR (Windows Desktop)
-v10.13.7
+v10.13.8
 
 Abre directamente el panel privado de Administrador:
     https://www.ctksistech.com/ctk-ad05
@@ -16,7 +16,7 @@ import shutil
 import subprocess
 import webbrowser
 
-APP_VERSION = "v10.13.7"
+APP_VERSION = "v10.13.8"
 ADMIN_URL = "https://www.ctksistech.com/ctk-ad05"
 
 
