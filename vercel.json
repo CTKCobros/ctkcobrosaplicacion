@@ -56,7 +56,7 @@
       ]
     },
     {
-      "source": "/(app\\.html|index\\.html)",
+      "source": "/(app\\.html|admin\\.html|index\\.html)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -93,11 +93,11 @@
     },
     {
       "source": "/ctk-ad05",
-      "destination": "/app.html"
+      "destination": "/admin.html"
     },
     {
       "source": "/ctk-ad05/",
-      "destination": "/app.html"
+      "destination": "/admin.html"
     }
   ]
 }
