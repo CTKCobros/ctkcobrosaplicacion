@@ -543,7 +543,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.14.0',
+        version: 'v10.14.1',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -1925,7 +1925,7 @@
     }
 
     // =========================================================================
-    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.14.0)
+    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.14.1)
     // =========================================================================
     function openClosingInvoiceModal() {
       const now = new Date();
@@ -3897,7 +3897,7 @@
     document.getElementById('btn-back-login-3').addEventListener('click', () => showAuthView('login'));
     document.getElementById('btn-go-admin-login')?.addEventListener('click', () => showAuthView('admin-login'));
 
-    // v10.14.0: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
+    // v10.14.1: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
     (function checkPrivateAdminRoute() {
       try {
         const path = (window.location.pathname || '').toLowerCase();
@@ -6844,31 +6844,35 @@
 
     document.querySelectorAll('.admin-sec-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const sec = btn.dataset.adminSec;
+        const sec = btn.dataset.adminSec || 'all';
         document.querySelectorAll('.admin-sec-btn').forEach(b => {
-          b.className = b === btn
-            ? 'admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-600 text-white'
-            : 'admin-sec-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+          const isActive = b === btn;
+          b.className = isActive
+            ? 'admin-sec-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow-xs transition cursor-pointer'
+            : 'admin-sec-btn shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
         });
+        const GROUPS = {
+          apis:     ['admin-sec-cloud', 'admin-sec-emailjs', 'admin-sec-fiscal-api', 'admin-sec-ai'],
+          licenses: ['admin-sec-licenses', 'admin-sec-biz', 'admin-sec-users-config'],
+          support:  ['admin-sec-suite', 'admin-sec-control'],
+          system:   ['admin-sec-exe-update', 'admin-sec-system', 'admin-sec-creds-fiscal', 'admin-sec-admin-security', 'admin-sec-db-maint'],
+          design:   ['admin-sec-page', 'admin-sec-layout', 'admin-sec-themes', 'admin-sec-colors', 'admin-sec-menu', 'admin-sec-categories', 'admin-sec-excel']
+        };
+        const ALL_IDS = Object.values(GROUPS).flat();
         const showAll = sec === 'all';
-        const showStyles = showAll || sec === 'styles';
-        document.getElementById('admin-sec-licenses')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
-        document.getElementById('admin-sec-biz')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
-        document.getElementById('admin-sec-users-config')?.classList.toggle('hidden', !showAll && sec !== 'licenses');
-        document.getElementById('admin-sec-exe-update')?.classList.toggle('hidden', !showAll && sec !== 'system');
-        document.getElementById('admin-sec-system')?.classList.toggle('hidden', !showAll && sec !== 'system');
-        document.getElementById('admin-sec-suite')?.classList.toggle('hidden', !showAll && sec !== 'suite');
-        document.getElementById('admin-sec-ai')?.classList.toggle('hidden', !showAll && sec !== 'ai');
-        document.getElementById('admin-sec-control')?.classList.toggle('hidden', !showAll && sec !== 'control');
-        document.getElementById('admin-sec-cloud')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
-        document.getElementById('admin-sec-emailjs')?.classList.toggle('hidden', !showAll && sec !== 'cloud');
-        document.getElementById('admin-sec-page')?.classList.toggle('hidden', !showStyles);
-        document.getElementById('admin-sec-layout')?.classList.toggle('hidden', !showStyles);
-        document.getElementById('admin-sec-themes')?.classList.toggle('hidden', !showStyles);
-        document.getElementById('admin-sec-colors')?.classList.toggle('hidden', !showStyles);
-        document.getElementById('admin-sec-menu')?.classList.toggle('hidden', !showStyles);
-        document.getElementById('admin-sec-categories')?.classList.toggle('hidden', !showAll && sec !== 'categories');
-        document.getElementById('admin-sec-excel')?.classList.toggle('hidden', !showAll && sec !== 'excel');
+        const allowed = new Set(showAll ? ALL_IDS : (GROUPS[sec] || []));
+        ALL_IDS.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', !allowed.has(id));
+        });
+        // Orden lógico limpio por pestaña (CSS flexbox order solo en #view-admin)
+        const orderList = showAll
+          ? [...GROUPS.apis, ...GROUPS.licenses, ...GROUPS.support, ...GROUPS.system, ...GROUPS.design]
+          : (GROUPS[sec] || []);
+        orderList.forEach((id, idx) => {
+          const el = document.getElementById(id);
+          if (el) el.style.order = String(idx + 10);
+        });
       });
     });
 
@@ -8266,10 +8270,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.14.0)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.14.1)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.14.0';
+      const LOCAL_VER = 'v10.14.1';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 
