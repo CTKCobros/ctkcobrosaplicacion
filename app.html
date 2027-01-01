@@ -25,7 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/estilos.css?v=10.13.9" />
+  <link rel="stylesheet" href="css/estilos.css?v=10.14.0" />
   <style id="dynamic-theme-style"></style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -383,7 +383,7 @@
 
     </div>
 
-    <!-- v10.13.9: Boton compacto de Ayuda y Soporte (abre modal #modal-ctk-help) -->
+    <!-- v10.14.0: Boton compacto de Ayuda y Soporte (abre modal #modal-ctk-help) -->
     <button id="btn-open-ctk-help" type="button" onclick="window.openCtkHelpModal && window.openCtkHelpModal()" class="fixed bottom-4 right-4 z-[60] px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md text-xs font-bold flex items-center gap-1.5 shadow-lg transition cursor-pointer">
       <i data-lucide="help-circle" class="w-4 h-4 text-emerald-300"></i>
       <span>Ayuda</span>
@@ -508,7 +508,7 @@
         <i data-lucide="settings" class="w-4 h-4 text-slate-300"></i>
         <span>Ajustes del Sistema</span>
       </button>
-      <!-- v10.13.9: Acceso Administrador solo por enlace privado /ctk-ad05 -->
+      <!-- v10.14.0: Acceso Administrador solo por enlace privado /ctk-ad05 -->
       <button id="drawer-tickets-btn" type="button" onclick="window.openSupTicketsModal && window.openSupTicketsModal(); if(typeof closeDrawer==='function') closeDrawer();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-amber-300 hover:bg-amber-500/15 hover:text-amber-200 cursor-pointer">
         <i data-lucide="ticket" class="w-4 h-4 text-amber-400"></i>
         <span>Tickets de Soporte</span>
@@ -1343,7 +1343,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h3 class="font-extrabold text-slate-800 text-sm">Actualizar o Descargar Aplicación</h3>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v10.13.9</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">v10.14.0</span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">Busca nuevas versiones y descarga el instalador Windows (.exe) o la app Android (.apk)</p>
         </div>
@@ -1547,7 +1547,7 @@
         </div>
       </div>
 
-            <!-- v10.13.9: Asistente CTK / Reporte Privado de Errores -->
+            <!-- v10.14.0: Asistente CTK / Reporte Privado de Errores -->
       <div id="cfg-support-bot-card" class="bg-white p-5 rounded-2xl border border-sky-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 class="font-extrabold text-slate-800 text-sm">Asistente CTK y Reporte de Errores</h3>
@@ -1599,24 +1599,24 @@
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <div>
           <h2 class="font-bold text-lg text-slate-800">Ajustes de Monedas e Impuestos</h2>
-          <p class="text-xs text-slate-500">El nombre del comercio, RIF e IVA son de solo lectura aquí (editables únicamente en Administración)</p>
+          <p class="text-xs text-slate-500">Cada negocio puede configurar su propio nombre, RIF, tasa de cambio e IVA de forma independiente</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del Comercio (Solo lectura)</label>
-            <input id="cfg-biz-name" type="text" readonly disabled class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-100 text-slate-600 cursor-not-allowed" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del Comercio</label>
+            <input id="cfg-biz-name" type="text" placeholder="Ej. Inversiones Mi Tienda C.A." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">RIF / Identificación Fiscal (Solo lectura)</label>
-            <input id="cfg-biz-rif" type="text" readonly disabled class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-100 text-slate-600 cursor-not-allowed" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">RIF / Identificación Fiscal</label>
+            <input id="cfg-biz-rif" type="text" placeholder="Ej. J-12345678-9" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 text-slate-800 font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Tasa de Cambio (Bs. por 1 USD)</label>
             <input id="cfg-rate-bs" type="number" step="0.01" min="0.01" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl font-bold text-blue-700" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Porcentaje IVA % (Solo lectura)</label>
-            <input id="cfg-iva-rate" type="number" readonly disabled class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-100 text-slate-600 cursor-not-allowed" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Porcentaje IVA %</label>
+            <input id="cfg-iva-rate" type="number" step="0.1" min="0" max="100" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 text-slate-800 font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
@@ -1691,11 +1691,14 @@
           <span>CTK Cobros • Jose Leando molina seijas • +58 414-588-4114</span>
         </div>
         <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div>
-            <h3 class="font-extrabold text-slate-900 text-sm">Marca de Agua y Registro de Propiedad del Sistema</h3>
-            <p class="text-xs text-slate-500">Información oficial protegida contra borrado o modificación</p>
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-black text-xs shadow-sm">CTK</div>
+            <div>
+              <h3 class="font-extrabold text-slate-900 text-sm">Bajo el poder de CTK Cobros</h3>
+              <p class="text-[11px] text-slate-500">Tecnología oficial de punto de venta multimoneda · Propiedad verificada</p>
+            </div>
           </div>
-          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Protección Anti-Borrado Activa</span>
+          <span class="px-2.5 py-1 rounded-full bg-gradient-to-r from-emerald-100 to-blue-100 text-emerald-800 text-[11px] font-bold border border-emerald-200/70">Licencia Oficial</span>
         </div>
         <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div class="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
@@ -2082,10 +2085,10 @@
       </div>
 
       <!-- Sincronización en la Nube (Supabase — Solo Administrador) -->
-            <!-- v10.13.9: Panel de Control General, Integraciones y Auditoría -->
-            <!-- v10.13.9: Herramientas Exclusivas de Administrador -->
-            <!-- v10.13.9: Suite Ejecutiva Exclusiva de Administrador -->
-            <!-- v10.13.9: Copiloto IA de Soporte y Administración -->
+            <!-- v10.14.0: Panel de Control General, Integraciones y Auditoría -->
+            <!-- v10.14.0: Herramientas Exclusivas de Administrador -->
+            <!-- v10.14.0: Suite Ejecutiva Exclusiva de Administrador -->
+            <!-- v10.14.0: Copiloto IA de Soporte y Administración -->
       <div id="admin-sec-ai" class="admin-panel-block bg-white p-5 rounded-2xl border border-indigo-200 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -2184,7 +2187,7 @@
             <div class="bg-white border border-amber-200 rounded-xl p-2.5 max-h-48 overflow-y-auto" id="adm-suite-sessions-list"></div>
             <div class="bg-white border border-amber-200 rounded-xl p-2.5 max-h-48 overflow-y-auto" id="adm-suite-security-log"></div>
           </div>
-          <!-- v10.13.9: Límite de Dispositivos (1 PC + 1 Teléfono) y Sesiones Activas -->
+          <!-- v10.14.0: Límite de Dispositivos (1 PC + 1 Teléfono) y Sesiones Activas -->
           <div class="bg-white border border-amber-200 rounded-xl p-3 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -2217,7 +2220,7 @@
           <div class="p-3.5 rounded-xl bg-indigo-50/50 border border-indigo-200 space-y-2.5">
             <h4 class="font-bold text-indigo-900">📝 Registro de Cambios (Notas de Versión)</h4>
             <div class="grid grid-cols-3 gap-1.5">
-              <input id="adm-suite-chg-ver" type="text" placeholder="v10.13.9" class="px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg font-mono text-[11px]" />
+              <input id="adm-suite-chg-ver" type="text" placeholder="v10.14.0" class="px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg font-mono text-[11px]" />
               <input id="adm-suite-chg-title" type="text" placeholder="Título corto..." class="col-span-2 px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-[11px]" />
             </div>
             <textarea id="adm-suite-chg-notes" rows="2" placeholder="Describe qué se agregó o corrigió..." class="w-full px-2.5 py-1.5 bg-white border border-indigo-200 rounded-lg text-[11px]"></textarea>
@@ -2228,15 +2231,15 @@
       </div>
 
       
-      <!-- v10.13.9: Actualización y Descarga EXCLUSIVA de la App Solo Administrador (.exe) -->
+      <!-- v10.14.0: Actualización y Descarga EXCLUSIVA de la App Solo Administrador (.exe) -->
       <div id="admin-sec-exe-update" class="admin-panel-block bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 text-white p-5 rounded-2xl border border-rose-500/40 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
               <h3 class="font-extrabold text-sm text-white">🛡️ App Solo Administrador (.exe y .apk) — Actualización Privada</h3>
-              <span id="adm-exe-version-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/25 text-rose-100 border border-rose-400/40">v10.13.9</span>
+              <span id="adm-exe-version-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/25 text-rose-100 border border-rose-400/40">v10.14.0</span>
             </div>
-            <p class="text-[11px] text-rose-100/85 mt-0.5">Apartado <strong>independiente</strong> del actualizador normal de usuarios y supervisores. Descarga directa del instalador (.exe), versión portable y APK desde el pre-release privado <strong>admin-latest</strong>.</p>
+            <p class="text-[11px] text-rose-100/85 mt-0.5">Apartado <strong>independiente</strong> del actualizador normal de usuarios y supervisores. Descarga directa del instalador (.exe) y APK desde el pre-release privado <strong>admin-latest</strong>.</p>
           </div>
           <span id="adm-exe-status-pill" class="px-3 py-1 rounded-full text-[11px] font-bold bg-white/10 text-white border border-white/20">Listo</span>
         </div>
@@ -2349,7 +2352,7 @@
           <span class="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800">☁️ Sincronización Supabase activa</span>
         </div>
 
-        <!-- v10.13.9: Estado de Cajas por Usuario (Abiertas vs Cerradas) -->
+        <!-- v10.14.0: Estado de Cajas por Usuario (Abiertas vs Cerradas) -->
         <div class="border border-slate-200 rounded-xl p-3.5 space-y-3 bg-slate-50/60">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -2442,7 +2445,7 @@
         <div id="supa-diag-box" class="hidden p-3 rounded-xl border text-xs"></div>
         <div id="supa-sql-box" class="hidden p-3 bg-slate-900 text-emerald-300 rounded-xl text-[11px] font-mono overflow-x-auto space-y-2">
           <p class="text-slate-300 font-sans text-xs">Pega este SQL una sola vez en <strong>Supabase → SQL Editor</strong>:</p>
-          <pre class="whitespace-pre-wrap select-all">-- CTK Cobros v10.13.9: Política RLS protegida por Sync Key
+          <pre class="whitespace-pre-wrap select-all">-- CTK Cobros v10.14.0: Política RLS protegida por Sync Key
 CREATE TABLE IF NOT EXISTS ctk_sync (
   store_code TEXT PRIMARY KEY,
   sync_key TEXT DEFAULT 'ctk2005',
@@ -2960,9 +2963,9 @@ CREATE POLICY "ctk_sync_protected" ON ctk_sync
         </div>
       </div>
 
-      <!-- v10.13.9: Código y Estilos Globales (.css / .json) debajo de Importar Código por Apartado -->
+      <!-- v10.14.0: Código y Estilos Globales (.css / .json) debajo de Importar Código por Apartado -->
       <div class="bg-white p-4 rounded-2xl border border-indigo-200 shadow-sm">
-        <!-- v10.13.9: Código y Estilos Personalizados Globales -->
+        <!-- v10.14.0: Código y Estilos Personalizados Globales -->
         <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-200 space-y-2.5 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -4184,7 +4187,7 @@ CREATE POLICY "ctk_sync_protected" ON ctk_sync
         <div class="grid grid-cols-2 gap-2 text-center">
           <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
             <p class="text-[10px] font-bold uppercase text-slate-400">Versión actual</p>
-            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v10.13.9</p>
+            <p id="upd-local-ver" class="text-sm font-extrabold text-slate-800">v10.14.0</p>
           </div>
           <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
             <p class="text-[10px] font-bold uppercase text-blue-500">Última en GitHub</p>
@@ -4579,7 +4582,7 @@ CREATE POLICY "ctk_sync_protected" ON ctk_sync
       </div>
     </div>
   </div>
-  <!-- v10.13.9: Modal de Ayuda y Soporte Oficial -->
+  <!-- v10.14.0: Modal de Ayuda y Soporte Oficial -->
   <div id="modal-ctk-help" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[9996] hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="p-4 bg-blue-950 text-white flex items-center justify-between">
@@ -4628,7 +4631,7 @@ CREATE POLICY "ctk_sync_protected" ON ctk_sync
 
 
     
-  <!-- v10.13.9: Modal de Tickets de Soporte (Vendedor crea / Supervisor gestiona) -->
+  <!-- v10.14.0: Modal de Tickets de Soporte (Vendedor crea / Supervisor gestiona) -->
   <div id="modal-sup-tickets" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[9995] hidden items-center justify-center p-4" onclick="if(event.target===this) window.closeSupTicketsModal && window.closeSupTicketsModal()">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
@@ -4654,29 +4657,7 @@ CREATE POLICY "ctk_sync_protected" ON ctk_sync
     </div>
   </div>
 
-  <script src="js/config-menu.js?v=10.13.9"></script>
-  <script src="js/pago-movil.js?v=10.13.9"></script>
-  <script src="js/regiones-latam.js?v=10.13.9"></script>
-  <script src="js/app.js?v=10.13.9"></script>
-  <script src="js/excel-inventario.js?v=10.13.9"></script>
-  <script src="js/nube-supabase.js?v=10.13.9"></script>
-  <script src="js/email-verificacion.js?v=10.13.9"></script>
-  <script src="js/soporte-admin.js?v=10.13.9"></script>
-  <script src="js/clientes.js?v=10.13.9"></script>
-  <script src="js/credito-clientes.js?v=10.13.9"></script>
-  <script src="js/credito-bascula.js?v=10.13.9"></script>
-  <script src="js/proveedores.js?v=10.13.9"></script>
-  <script src="js/ajustes-caja.js?v=10.13.9"></script>
-  <script src="js/diagnostico-sintaxis.js?v=10.13.9"></script>
-  <script src="js/acceso-rapido.js?v=10.13.9"></script>
-  <script src="js/admin-pro.js?v=10.13.9"></script>
-  <script src="js/admin-suite.js?v=10.13.9"></script>
-  <script src="js/device-sessions.js?v=10.13.9"></script>
-  <script src="js/ai-copilot.js?v=10.13.9"></script>
-  <script src="js/soporte-bot.js?v=10.13.9"></script>
-
-
-  <!-- v10.13.9: Modal Exclusivo de Descargas y Actualizaciones Solo Administrador (.exe y .apk) -->
+<!-- v10.14.0: Modal Exclusivo de Descargas y Actualizaciones Solo Administrador (.exe y .apk) -->
   <div id="modal-admin-app-updates" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[9996] hidden items-center justify-center p-4" onclick="if(event.target===this) window.closeAdminUpdatesModal && window.closeAdminUpdatesModal()">
     <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border border-rose-200">
       <div class="bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 text-white px-5 py-4 flex items-center justify-between">
@@ -4690,7 +4671,7 @@ CREATE POLICY "ctk_sync_protected" ON ctk_sync
         <div class="grid grid-cols-2 gap-2.5">
           <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
             <p class="text-[10px] font-bold uppercase text-slate-500">Versión Actual</p>
-            <p class="text-base font-extrabold text-slate-900 mt-0.5">v10.13.9</p>
+            <p class="text-base font-extrabold text-slate-900 mt-0.5">v10.14.0</p>
           </div>
           <div class="rounded-2xl bg-rose-50 border border-rose-200 p-3">
             <p class="text-[10px] font-bold uppercase text-rose-700">Última en GitHub</p>
@@ -4703,9 +4684,6 @@ CREATE POLICY "ctk_sync_protected" ON ctk_sync
         <div class="space-y-2">
           <a id="adm-modal-dl-exe" href="https://github.com/CTKCobros/ctkcobrosaplicacion/releases/download/admin-latest/CTK_Cobros_Admin_Instalador.exe" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
             <span>💻 Descargar Instalador Admin (.exe)</span>
-          </a>
-          <a id="adm-modal-dl-exe-portable" href="https://github.com/CTKCobros/ctkcobrosaplicacion/releases/download/admin-latest/CTK_Cobros_Admin.exe" target="_blank" rel="noopener noreferrer" class="w-full py-2 px-4 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-bold rounded-xl flex items-center justify-center gap-2 transition">
-            <span>Portable Admin (CTK_Cobros_Admin.exe)</span>
           </a>
           <a id="adm-modal-dl-apk" href="https://github.com/CTKCobros/ctkcobrosaplicacion/releases/download/admin-latest/CTK.Admin.apk" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold rounded-xl flex items-center justify-center gap-2 shadow-sm transition">
             <span>📱 Descargar CTK Admin (.apk)</span>
@@ -4721,6 +4699,29 @@ CREATE POLICY "ctk_sync_protected" ON ctk_sync
       </div>
     </div>
   </div>
+
+  <script src="js/config-menu.js?v=10.14.0"></script>
+  <script src="js/pago-movil.js?v=10.14.0"></script>
+  <script src="js/regiones-latam.js?v=10.14.0"></script>
+  <script src="js/app.js?v=10.14.0"></script>
+  <script src="js/excel-inventario.js?v=10.14.0"></script>
+  <script src="js/nube-supabase.js?v=10.14.0"></script>
+  <script src="js/email-verificacion.js?v=10.14.0"></script>
+  <script src="js/soporte-admin.js?v=10.14.0"></script>
+  <script src="js/clientes.js?v=10.14.0"></script>
+  <script src="js/credito-clientes.js?v=10.14.0"></script>
+  <script src="js/credito-bascula.js?v=10.14.0"></script>
+  <script src="js/proveedores.js?v=10.14.0"></script>
+  <script src="js/ajustes-caja.js?v=10.14.0"></script>
+  <script src="js/diagnostico-sintaxis.js?v=10.14.0"></script>
+  <script src="js/acceso-rapido.js?v=10.14.0"></script>
+  <script src="js/admin-pro.js?v=10.14.0"></script>
+  <script src="js/admin-suite.js?v=10.14.0"></script>
+  <script src="js/device-sessions.js?v=10.14.0"></script>
+  <script src="js/ai-copilot.js?v=10.14.0"></script>
+  <script src="js/soporte-bot.js?v=10.14.0"></script>
+
+
 
 </body>
 </html>
