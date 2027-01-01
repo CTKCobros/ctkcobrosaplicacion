@@ -13,7 +13,7 @@
   if (window.__ctkAdminProLoaded) return;
   window.__ctkAdminProLoaded = true;
 
-  const SYS_VERSION = 'v10.13.7';
+  const SYS_VERSION = 'v10.13.8';
 
   function esc(str) {
     return String(str || '')
@@ -521,6 +521,21 @@
   // 10. Actualizador Privado EXCLUSIVO de Administrador (.exe)
   //     Consulta GitHub Actions (separado de /releases/latest de usuarios)
   // -------------------------------------------------------------------------
+
+  window.openAdminUpdatesModal = function () {
+    const m = document.getElementById('modal-admin-app-updates');
+    if (!m) return;
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+    checkAdminExeBuild();
+  };
+  window.closeAdminUpdatesModal = function () {
+    const m = document.getElementById('modal-admin-app-updates');
+    if (!m) return;
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+  };
+
   async function checkAdminExeBuild() {
     const pill = document.getElementById('adm-exe-status-pill');
     const info = document.getElementById('adm-exe-info-text');
@@ -550,6 +565,12 @@
           : `La compilación <strong>#${esc(run.run_number)}</strong> terminó con estado <strong>${esc(run.conclusion || run.status)}</strong> (${esc(dt)}). Abre GitHub Actions para revisar el registro.`;
       }
       if (dl && run.html_url) dl.href = run.html_url;
+      const mdlNum = document.getElementById('adm-modal-build-num');
+      const mdlSt = document.getElementById('adm-modal-status-box');
+      const mdlExe = document.getElementById('adm-modal-dl-exe');
+      if (mdlNum) mdlNum.textContent = ok ? `#${run.run_number}` : String(run.conclusion || run.status);
+      if (mdlSt) mdlSt.textContent = ok ? `Compilación #${run.run_number} lista (${dt}). Abre el botón rojo para descargar CTK_Cobros_ADMIN_PRIVADO.` : `Estado: ${run.conclusion || run.status} (${dt}).`;
+      if (mdlExe && run.html_url) mdlExe.href = run.html_url;
       toast(ok ? `Compilación Admin #${run.run_number} lista para descargar` : 'Revisa el estado en GitHub Actions');
     } catch (_) {
       if (pill) pill.textContent = 'Abrir GitHub Actions';
@@ -596,6 +617,9 @@
     });
 
     document.getElementById('btn-adm-pro-clear-cache')?.addEventListener('click', clearSwCacheAndReload);
+    document.getElementById('btn-adm-open-updates-modal')?.addEventListener('click', () => window.openAdminUpdatesModal());
+    document.getElementById('btn-adm-modal-check')?.addEventListener('click', checkAdminExeBuild);
+    document.getElementById('btn-adm-modal-reload')?.addEventListener('click', clearSwCacheAndReload);
     document.getElementById('btn-adm-exe-check')?.addEventListener('click', checkAdminExeBuild);
     document.getElementById('btn-adm-exe-reload-ui')?.addEventListener('click', clearSwCacheAndReload);
     document.getElementById('btn-adm-reset-theme')?.addEventListener('click', resetDefaultThemeDesign);
