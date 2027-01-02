@@ -2558,7 +2558,9 @@
       document.getElementById('prof-doc').value = state.profile.doc || '';
       document.getElementById('prof-role').value = state.profile.role || 'Cajero Principal';
       document.getElementById('prof-shift').value = state.profile.shift || 'Completo';
-      document.getElementById('prof-contact').value = state.profile.contact || '';
+      const _profOwnerKey = String(state.activeWorkspaceOwner || (activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || '').toLowerCase();
+      const _profUserObj = (state.users || []).find(u => String(u.username || '').toLowerCase() === _profOwnerKey);
+      document.getElementById('prof-contact').value = state.profile.contact || (_profUserObj && _profUserObj.phone) || (state.settings && state.settings.bizPhone) || '';
       const roleSel = document.getElementById('prof-role');
       if (roleSel) {
         roleSel.disabled = !isAdminOrSupervisor();
@@ -2922,6 +2924,13 @@
       if (typeof renderEmailJsAdminUI === 'function') renderEmailJsAdminUI();
       document.getElementById('cfg-biz-name').value = state.settings.bizName;
       document.getElementById('cfg-biz-rif').value = state.settings.bizRif;
+      const _setOwnerKey = String(state.activeWorkspaceOwner || (activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || '').toLowerCase();
+      const _setUserObj = (state.users || []).find(u => String(u.username || '').toLowerCase() === _setOwnerKey);
+      const _setWsSup = (state.userWorkspaces && state.userWorkspaces[_setOwnerKey] && state.userWorkspaces[_setOwnerKey].supervisor) || {};
+      const _cfgBizPhEl = document.getElementById('cfg-biz-phone');
+      const _cfgSupPhEl = document.getElementById('cfg-sup-phone');
+      if (_cfgBizPhEl) _cfgBizPhEl.value = state.settings.bizPhone || (_setUserObj && _setUserObj.phone) || '';
+      if (_cfgSupPhEl) _cfgSupPhEl.value = (_setUserObj && _setUserObj.supervisor && _setUserObj.supervisor.phone) || _setWsSup.phone || '';
       document.getElementById('cfg-rate-bs').value = state.settings.rateBs;
       document.getElementById('cfg-iva-rate').value = state.settings.ivaRate;
       const usdPct = Number(state.settings.usdCashDiscountPct) || 0;
@@ -3365,11 +3374,14 @@
     document.getElementById('btn-save-settings').addEventListener('click', () => {
       const bName = (document.getElementById('cfg-biz-name')?.value || '').trim();
       const bRif = (document.getElementById('cfg-biz-rif')?.value || '').trim().toUpperCase();
+      const bPhone = (document.getElementById('cfg-biz-phone')?.value || '').trim();
+      const sPhone = (document.getElementById('cfg-sup-phone')?.value || '').trim();
       const bRate = Math.max(0.01, Number(document.getElementById('cfg-rate-bs')?.value) || 936.35);
       const bIvaRaw = Number(document.getElementById('cfg-iva-rate')?.value);
       const bIva = Number.isFinite(bIvaRaw) ? Math.max(0, Math.min(100, bIvaRaw)) : (state.settings.ivaRate ?? 16);
       if (bName) state.settings.bizName = bName;
       if (bRif) state.settings.bizRif = bRif;
+      state.settings.bizPhone = bPhone;
       state.settings.rateBs = bRate;
       state.settings.ivaRate = bIva;
       // Reflejar Nombre del Comercio y RIF aparte del nombre real del usuario en Admin
@@ -3379,7 +3391,14 @@
         if (_uObj) {
           if (bName) _uObj.bizName = bName;
           if (bRif) _uObj.bizRif = bRif;
+          _uObj.phone = bPhone;
+          if (_uObj.supervisor) _uObj.supervisor.phone = sPhone;
         }
+        if (state.userWorkspaces && state.userWorkspaces[_ownerKey]) {
+          state.userWorkspaces[_ownerKey].supervisor = state.userWorkspaces[_ownerKey].supervisor || {};
+          state.userWorkspaces[_ownerKey].supervisor.phone = sPhone;
+        }
+        if (bPhone && state.profile) state.profile.contact = bPhone;
         state.businesses = Array.isArray(state.businesses) ? state.businesses : [];
         const _bMatch = state.businesses.find(b =>
           (b.ownerUsername && String(b.ownerUsername).toLowerCase() === _ownerKey) ||
@@ -4828,7 +4847,8 @@
         return;
       }
 
-      const regPhoneRaw = '';
+      const regPhoneRaw = (document.getElementById('reg-phone')?.value || '').trim();
+      const regPairPhoneRaw = (document.getElementById('reg-pair-phone')?.value || '').trim();
       const regPhoneDigits = regPhoneRaw.replace(/\D/g, '');
       if (otpBox.classList.contains('hidden')) {
         errEl.classList.add('hidden');
@@ -4882,30 +4902,38 @@
       const newWs = typeof createBlankWorkspace === 'function'
         ? createBlankWorkspace(newSellerRecord)
         : {};
+      const _isSupFirst = (typeof regRoleMode !== 'undefined' && regRoleMode === 'usuario');
+      const sellerPhoneVal = _isSupFirst ? regPairPhoneRaw : regPhoneRaw;
+      const supPhoneVal = _isSupFirst ? regPhoneRaw : regPairPhoneRaw;
       const savedSupObj = {
         name: supObj.name || 'Supervisor / Coordinador',
         username: supObj.username,
         password: supObj.password,
         email,
+        phone: supPhoneVal || '',
         role: 'Supervisor'
       };
+      newSellerRecord.phone = sellerPhoneVal || '';
       newWs.supervisor = savedSupObj;
       newSellerRecord.supervisor = { ...savedSupObj };
+      newWs.settings = newWs.settings || {};
+      newWs.settings.bizPhone = sellerPhoneVal || '';
+      newWs.profile = newWs.profile || {};
+      if (!newWs.profile.contact && sellerPhoneVal) newWs.profile.contact = sellerPhoneVal;
       state.userWorkspaces[sellerKey] = newWs;
       state.settings = state.settings || {};
       state.settings.cloudSync = state.settings.cloudSync || {};
       state.settings.cloudSync.autoSync = true;
       saveState();
       if (typeof restoreFromIndexedDBIfNeeded === 'function') restoreFromIndexedDBIfNeeded();
-      if (typeof initSupabaseCloudSync === 'function') initSupabaseCloudSync();
-      if (typeof pushMasterUsersToSupabase === 'function') await pushMasterUsersToSupabase();
+      if (typeof pushMasterUsersToSupabase === 'function') await pushMasterUsersToSupabase({ reRegisterUser: sellerKey });
       if (typeof pushUserWorkspaceToSupabase === 'function') await pushUserWorkspaceToSupabase(newSellerRecord);
+      if (typeof initSupabaseCloudSync === 'function') initSupabaseCloudSync();
       document.getElementById('form-register').reset();
       updateRegRoleModeUI();
       otpBox.classList.add('hidden');
       otpInput.required = false;
       submitBtn.textContent = 'Enviar Código al Gmail y Crear Cuenta';
-      if (newSellerRecord && regPhoneRaw) newSellerRecord.phone = regPhoneRaw;
       const wantRememberReg = !!(document.getElementById('reg-remember-always')?.checked);
       showAuthView('login');
       document.getElementById('login-user').value = sellerObj.username;
@@ -6011,6 +6039,7 @@
             <p class="font-extrabold text-slate-900">🏪 ${_bizTitle}</p>
             ${_ownerLbl ? `<p class="text-[11px] text-slate-700">👤 <strong>Usuario:</strong> ${_ownerLbl}${_ownerU && _ownerU.username ? ' (' + _ownerU.username + ')' : ''}</p>` : ''}
             <p class="text-[11px] text-slate-600">🪪 ${_rifTxt}${b.plan ? ' • ' + b.plan : ''}</p>
+            ${(_ownerU && (_ownerU.phone || (_ownerU.supervisor && _ownerU.supervisor.phone))) ? `<p class="text-[11px] text-slate-700">📞 ${_ownerU.phone ? 'Vendedor: <strong>' + _ownerU.phone + '</strong>' : ''}${(_ownerU.phone && _ownerU.supervisor && _ownerU.supervisor.phone) ? ' • ' : ''}${(_ownerU.supervisor && _ownerU.supervisor.phone) ? 'Sup: <strong>' + _ownerU.supervisor.phone + '</strong>' : ''}</p>` : ''}
             ${_licKey ? `<p class="text-[11px] font-mono font-bold text-emerald-700">🔑 Licencia: ${_licKey}</p>` : ''}
             ${_actDate ? `<p class="text-[10px] text-slate-500">📅 Activada el: ${_actDate}</p>` : ''}
           </div>
@@ -6040,7 +6069,7 @@
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] ${u.syncedToSupabase ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${u.syncedToSupabase ? 'Supabase' : 'Local'}</span>
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${licActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${licActive ? 'Lic. Activa' : 'Sin Lic.'}</span>
             </p>
-            <p class="text-[11px] text-slate-500">${u.email || ''} • ${u.role || 'Cajero'} • Clave: <span class="font-mono font-bold text-slate-800">${u.password || 'Sin clave'}</span> • PIN: <span class="font-mono font-bold ${u.quickPin ? 'text-indigo-700' : 'text-slate-400'}">${u.quickPin || 'Sin PIN'}</span> • Lic: <span class="font-mono font-semibold text-slate-700">${licKey || 'Sin licencia'}</span></p>
+            <p class="text-[11px] text-slate-500">${u.email || ''}${(u.phone) ? ' • Tel: <span class="font-semibold text-slate-700">' + u.phone + '</span>' : ''}${(u.supervisor && u.supervisor.phone) ? ' • Sup Tel: <span class="font-semibold text-indigo-700">' + u.supervisor.phone + '</span>' : ''} • ${u.role || 'Cajero'} • Clave: <span class="font-mono font-bold text-slate-800">${u.password || 'Sin clave'}</span> • PIN: <span class="font-mono font-bold ${u.quickPin ? 'text-indigo-700' : 'text-slate-400'}">${u.quickPin || 'Sin PIN'}</span> • Lic: <span class="font-mono font-semibold text-slate-700">${licKey || 'Sin licencia'}</span></p>
           </button>
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" data-ql-user="${u.username}" class="btn-ql-user px-2.5 py-1 rounded-lg ${licActive ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-[11px] font-bold">

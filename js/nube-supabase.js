@@ -138,9 +138,17 @@
             }
             const deletedSet = new Set((state.deletedUsers || []).map(x => String(x || '').toLowerCase()));
             if (deletedSet.size > 0) {
-              state.users = (state.users || []).filter(u => !deletedSet.has(String(u.username || '').toLowerCase()));
+              state.users = (state.users || []).filter(u => {
+                const uk = String(u.username || '').trim().toLowerCase();
+                if (!deletedSet.has(uk)) return true;
+                // Proteger registros nuevos locales que aún no se han subido a Supabase
+                return u.syncedToSupabase === false;
+              });
               if (state.userWorkspaces) {
-                deletedSet.forEach(dk => { delete state.userWorkspaces[dk]; });
+                const activeLocalKeys = new Set((state.users || []).map(u => String(u.username || '').trim().toLowerCase()));
+                deletedSet.forEach(dk => {
+                  if (!activeLocalKeys.has(dk)) delete state.userWorkspaces[dk];
+                });
               }
             }
             if (Array.isArray(remote.users) && remote.users.length) {
@@ -157,6 +165,9 @@
                     if (ru.password) lu.password = ru.password;
                     if (ru.email) lu.email = ru.email;
                     if (ru.name) lu.name = ru.name;
+                    if (ru.phone !== undefined) lu.phone = ru.phone;
+                    if (ru.bizName !== undefined) lu.bizName = ru.bizName;
+                    if (ru.bizRif !== undefined) lu.bizRif = ru.bizRif;
                     if (ru.licenseKey !== undefined) lu.licenseKey = ru.licenseKey;
                   if (ru.trialDays !== undefined) lu.trialDays = ru.trialDays;
                   if (ru.trialEndsAt !== undefined) lu.trialEndsAt = ru.trialEndsAt;
@@ -546,30 +557,39 @@
       } catch (_) {}
     };
 
-    async function pushMasterUsersToSupabase() {
+    async function pushMasterUsersToSupabase(opts) {
       const cfg = getCloudCfg();
       const baseUrl = cleanSupaUrl(cfg.url);
       const apiKey = cleanAsciiInput(cfg.anonKey);
-      if (!baseUrl || !apiKey) return;
+      if (!baseUrl || !apiKey) return false;
+      const reRegKey = opts && opts.reRegisterUser ? String(opts.reRegisterUser).trim().toLowerCase() : '';
+      // Identificar usuarios locales recién registrados (syncedToSupabase === false) para que un borrado viejo NUNCA los elimine
+      const protectedNewKeys = new Set();
+      if (reRegKey) protectedNewKeys.add(reRegKey);
+      (state.users || []).forEach(lu => {
+        const lk = lu && lu.username ? String(lu.username).trim().toLowerCase() : '';
+        if (lk && lu.syncedToSupabase === false) protectedNewKeys.add(lk);
+      });
       try {
         const headers = buildSupaHeaders(apiKey);
         // Traer primero la lista remota para fusionar y NUNCA sobrescribir usuarios existentes desde un navegador nuevo
         try {
-          const getRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent('CTK-TIENDA-MASTER')}&select=payload&limit=1`, { headers });
+          const getRes = await fetch(`${baseUrl}/rest/v1/ctk_sync?store_code=eq.${encodeURIComponent('CTK-TIENDA-MASTER')}&select=payload&limit=1`, { headers, cache: 'no-store' });
           if (getRes.ok) {
             const rows = await getRes.json();
             const remote = Array.isArray(rows) && rows[0] && rows[0].payload ? rows[0].payload : null;
             if (remote) {
-              // v10.14.0: Unión de deletedUsers (local + Supabase) para que un usuario borrado nunca resucite
+              // Unión de deletedUsers (local + Supabase), EXCEPTUANDO usuarios recién registrados o re-registrados explícitamente
               const delSet = new Set([...(Array.isArray(remote.deletedUsers) ? remote.deletedUsers : []), ...(Array.isArray(state.deletedUsers) ? state.deletedUsers : [])].map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
+              protectedNewKeys.forEach(pk => delSet.delete(pk));
               state.deletedUsers = Array.from(delSet);
               const mergedUsers = new Map();
               (remote.users || []).forEach(ru => {
-                const k = ru && ru.username ? String(ru.username).toLowerCase() : '';
+                const k = ru && ru.username ? String(ru.username).trim().toLowerCase() : '';
                 if (k && !delSet.has(k)) mergedUsers.set(k, ru);
               });
               (state.users || []).forEach(lu => {
-                const k = lu && lu.username ? String(lu.username).toLowerCase() : '';
+                const k = lu && lu.username ? String(lu.username).trim().toLowerCase() : '';
                 if (!k || delSet.has(k)) return;
                 const prev = mergedUsers.get(k);
                 mergedUsers.set(k, prev ? mergeUserSessionFields(prev, lu) : lu);
@@ -615,17 +635,23 @@
             updated_at: new Date().toISOString()
           })
         });
-        if (!postRes.ok) {
+        if (postRes.ok) {
+          (state.users || []).forEach(u => { u.syncedToSupabase = true; });
+          if (typeof saveState === 'function') saveState();
+          return true;
+        } else {
           console.error('Supabase master push HTTP error:', postRes.status);
           if (typeof showToast === 'function') {
             showToast(`Aviso nube (HTTP ${postRes.status}): verifica tabla ctk_sync y permisos RLS en Supabase`, 'warn');
           }
+          return false;
         }
       } catch (e) {
         console.error('Supabase master push error:', e);
         if (typeof showToast === 'function') {
           showToast('Sin respuesta de Supabase al guardar el usuario (guardado local)', 'warn');
         }
+        return false;
       }
     }
 
