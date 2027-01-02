@@ -1,5 +1,5 @@
 /* =========================================================================
- * CTK Cobros — Módulo de Proveedores, Distribuidores y Pedidos (v10.14.4)
+ * CTK Cobros — Módulo de Proveedores, Distribuidores y Pedidos (v10.14.6)
  * Visible para Vendedor, Supervisor y Administrador.
  * Guarda los datos aislados por tienda en state.suppliers / state.supplierOrders.
  * ========================================================================= */
@@ -283,6 +283,163 @@
     document.getElementById('prov-form-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+
+  // =========================================================================
+  // Alertas de vencimiento de crédito (2 días antes o vencido) + Plantilla WA/Email
+  // =========================================================================
+  function parseCreditDays(terms) {
+    const m = String(terms || '').match(/cr[eé]dito\s+(\d+)\s*d/i);
+    return m ? parseInt(m[1], 10) : 0;
+  }
+
+  function getSupplierCreditAlert(s) {
+    if (!s || s.creditPaid) return null;
+    const days = parseCreditDays(s.terms);
+    if (!days) return null;
+    const startRaw = s.creditStartDate || s.createdAt;
+    if (!startRaw) return null;
+    const startMs = new Date(startRaw).getTime();
+    if (!Number.isFinite(startMs)) return null;
+    const dueMs = startMs + days * 24 * 60 * 60 * 1000;
+    const daysLeft = Math.ceil((dueMs - Date.now()) / (24 * 60 * 60 * 1000));
+    const dueDateStr = new Date(dueMs).toLocaleDateString('es-VE');
+    return {
+      days,
+      daysLeft,
+      dueDateStr,
+      isOverdue: daysLeft < 0,
+      isDueSoon: daysLeft <= 2
+    };
+  }
+
+  function buildSupplierTemplate(s) {
+    const st = getStateRef() || {};
+    const biz = (st.settings && st.settings.bizName) || 'CTK Cobros';
+    const alert = getSupplierCreditAlert(s);
+    const lines = [
+      `📋 *REGISTRO DE PROVEEDOR — ${biz}*`,
+      `• Empresa: ${s.name || '—'}`,
+      `• Tipo: ${s.supplierType || 'Distribuidor'} | Categoría: ${s.category || 'Otro'}`,
+      s.rif ? `• RIF / Doc: ${s.rif}` : null,
+      s.contact ? `• Asesor: ${s.contact}` : null,
+      s.phone ? `• Teléfono / WA: ${s.phone}` : null,
+      s.email ? `• Correo: ${s.email}` : null,
+      (s.address || s.city) ? `• Dirección: ${s.address || s.city}` : null,
+      s.days ? `• Días de despacho: ${s.days}` : null,
+      `• Condición de pago: ${s.terms || 'Contado'}${alert ? ' (Vence: ' + alert.dueDateStr + ')' : ''}`,
+      s.notes ? `• Pago Móvil / Productos / Notas:\n${s.notes}` : null,
+      ``,
+      `Fecha de registro: ${new Date().toLocaleString('es-VE', { hour12: true })}`
+    ].filter(Boolean);
+    return lines.join('\n');
+  }
+
+  async function trySendSupplierEmailJS(s, bodyText) {
+    try {
+      const st = getStateRef() || {};
+      const ejs = st.settings && st.settings.emailJs;
+      if (!ejs || !ejs.serviceId || !ejs.templateId || !ejs.publicKey || !s.email) return false;
+      const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_id: ejs.serviceId,
+          template_id: ejs.templateId,
+          user_id: ejs.publicKey,
+          template_params: {
+            to_email: s.email,
+            to_name: s.contact || s.name,
+            subject: `Registro de proveedor: ${s.name}`,
+            message: bodyText
+          }
+        })
+      });
+      return res.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function openSupplierShareModal(s, emailSentOk) {
+    const bodyText = buildSupplierTemplate(s);
+    const wa = cleanWaNumber(s.phone);
+    const waHref = wa ? `https://wa.me/${encodeURIComponent(wa)}?text=${encodeURIComponent(bodyText)}` : `https://wa.me/?text=${encodeURIComponent(bodyText)}`;
+    const mailHref = `mailto:${encodeURIComponent(s.email || '')}?subject=${encodeURIComponent('Registro de Proveedor — ' + (s.name || ''))}&body=${encodeURIComponent(bodyText)}`;
+
+    let ov = document.getElementById('ctk-prov-share-modal');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'ctk-prov-share-modal';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,0.72);backdrop-filter:blur(6px);font-family:system-ui,-apple-system,sans-serif;';
+      ov.addEventListener('click', (ev) => { if (ev.target === ov) ov.remove(); });
+      document.body.appendChild(ov);
+    }
+    ov.innerHTML = `
+      <div style="width:100%;max-width:420px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.3);border-radius:20px;overflow:hidden;box-shadow:0 24px 48px rgba(0,0,0,0.45);">
+        <div style="padding:14px 16px;background:linear-gradient(90deg,#065f46,#0f766e);display:flex;align-items:center;justify-content:space-between;">
+          <strong style="font-size:14px;">✅ Proveedor Guardado — Enviar Ficha</strong>
+          <button type="button" id="ctk-prov-share-close" style="background:none;border:none;color:#d1fae5;font-size:18px;font-weight:700;cursor:pointer;">×</button>
+        </div>
+        <div style="padding:16px;display:flex;flex-direction:column;gap:10px;font-size:12px;">
+          ${emailSentOk ? '<div style="padding:8px 10px;border-radius:10px;background:rgba(16,185,129,0.2);color:#6ee7b7;font-weight:700;">📧 Correo enviado automáticamente a ' + esc(s.email) + '</div>' : ''}
+          <pre style="white-space:pre-wrap;background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px;font-size:11px;color:#e2e8f0;max-height:190px;overflow-y:auto;margin:0;">${esc(bodyText)}</pre>
+          <a href="${waHref}" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;padding:10px 12px;border-radius:12px;background:#059669;color:#fff;font-weight:800;text-decoration:none;">📲 Enviar por WhatsApp</a>
+          <a href="${mailHref}" style="display:block;text-align:center;padding:10px 12px;border-radius:12px;background:#2563eb;color:#fff;font-weight:800;text-decoration:none;">✉️ Enviar por Correo</a>
+          <button type="button" id="ctk-prov-share-done" style="padding:9px 12px;border-radius:12px;background:#334155;color:#e2e8f0;border:none;font-weight:600;cursor:pointer;">Cerrar</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('ctk-prov-share-close')?.addEventListener('click', () => ov.remove());
+    document.getElementById('ctk-prov-share-done')?.addEventListener('click', () => ov.remove());
+  }
+
+  function renderCreditAlertsBanner() {
+    const kpiBox = document.getElementById('prov-kpis');
+    if (!kpiBox) return;
+    const { suppliers } = ensureData();
+    const alerts = suppliers.map(s => ({ s, alert: getSupplierCreditAlert(s) })).filter(x => x.alert && x.alert.isDueSoon);
+    let banner = document.getElementById('prov-credit-alerts-banner');
+    if (!alerts.length) {
+      if (banner) banner.remove();
+      return;
+    }
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'prov-credit-alerts-banner';
+      kpiBox.parentNode.insertBefore(banner, kpiBox);
+    }
+    banner.className = 'bg-rose-50 border-2 border-rose-300 rounded-2xl p-3.5 space-y-2 text-xs shadow-sm';
+    banner.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <strong class="text-rose-900 font-extrabold text-xs">⏰ Alerta de Pagos a Proveedores (${alerts.length}) — Vendedor y Supervisor</strong>
+      </div>
+      <div class="space-y-1.5">
+        ${alerts.map(({ s, alert }) => `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white border border-rose-200 rounded-xl px-3 py-2">
+            <div>
+              <strong class="text-slate-900">${esc(s.name)}</strong>
+              <span class="text-rose-700 font-bold"> • ${alert.isOverdue ? `VENCIDO hace ${Math.abs(alert.daysLeft)} día(s)` : (alert.daysLeft === 0 ? 'VENCE HOY' : `Faltan ${alert.daysLeft} día(s)`)}</span>
+              <span class="text-slate-500"> (${esc(s.terms)}, vence ${esc(alert.dueDateStr)})</span>
+            </div>
+            <button type="button" data-prov-paid="${esc(s.id)}" class="prov-btn-mark-paid px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-bold cursor-pointer">✓ Marcar Pagado</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    banner.querySelectorAll('.prov-btn-mark-paid').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = suppliers.find(x => x.id === btn.dataset.provPaid);
+        if (!target) return;
+        target.creditPaid = true;
+        target.creditPaidAt = new Date().toISOString();
+        persist();
+        renderCreditAlertsBanner();
+        renderList();
+        toast(`Pago de "${target.name}" registrado`);
+      });
+    });
+  }
+
   function saveSupplierFromForm() {
     const { suppliers } = ensureData();
     const name = document.getElementById('prov-f-name').value.trim();
@@ -312,12 +469,21 @@
     } else {
       suppliers.unshift(obj);
     }
+    if (!editingId && parseCreditDays(obj.terms) > 0 && !obj.creditStartDate) {
+      obj.creditStartDate = new Date().toISOString();
+      obj.creditPaid = false;
+    }
+    const savedCopy = { ...obj };
     openSupplierForm(null);
     persist();
     renderKpis();
+    renderCreditAlertsBanner();
     renderList();
     renderSupplierSelect();
     toast(`Proveedor "${name}" guardado`);
+    trySendSupplierEmailJS(savedCopy, buildSupplierTemplate(savedCopy)).then(ok => {
+      openSupplierShareModal(savedCopy, ok);
+    });
   }
 
   function renderKpis() {
@@ -330,6 +496,7 @@
       .filter(o => o.status === 'Recibido' && String(o.date || '').startsWith(ym))
       .reduce((s, o) => s + (Number(o.amountUsd) || 0), 0);
 
+    renderCreditAlertsBanner();
     box.innerHTML = `
       <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm">
         <p class="text-[10px] font-bold uppercase text-slate-500">Proveedores Registrados</p>
@@ -377,7 +544,7 @@
               <h4 class="font-extrabold text-slate-900 text-sm truncate">${esc(s.name)}</h4>
               <p class="text-[11px] text-slate-500">${esc(s.supplierType || 'Distribuidor')} • ${esc(s.category || 'Otro')}${s.rif ? ' • ' + esc(s.rif) : ''}</p>
             </div>
-            <span class="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-[10px] font-bold shrink-0">${esc(s.terms || 'Contado')}</span>
+            <span class="px-2 py-0.5 rounded-full ${(() => { const _a = getSupplierCreditAlert(s); return _a && _a.isDueSoon ? 'bg-rose-100 border border-rose-300 text-rose-800' : 'bg-blue-50 border border-blue-200 text-blue-800'; })()} text-[10px] font-bold shrink-0">${esc(s.terms || 'Contado')}${(() => { const _a = getSupplierCreditAlert(s); return _a && _a.isDueSoon ? (_a.isOverdue ? ' • VENCIDO' : (_a.daysLeft === 0 ? ' • VENCE HOY' : ` • ${ _a.daysLeft }d`)) : ''; })()}</span>
           </div>
           <div class="space-y-0.5 text-[11px] text-slate-700">
             ${s.contact ? `<p>👤 <strong>Asesor:</strong> ${esc(s.contact)}</p>` : ''}

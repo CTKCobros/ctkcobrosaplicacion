@@ -543,7 +543,7 @@
       const stamp = `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
       const payload = {
         app: 'CTK Cobros',
-        version: 'v10.14.4',
+        version: 'v10.14.6',
         usuario: owner,
         fecha: d.toISOString(),
         workspace: ws
@@ -1593,11 +1593,25 @@
       }
 
       const lowCount = state.products.filter(p => p.stock <= p.minStock).length;
-      const totalVal = state.products.reduce((acc, p) => acc + p.priceUsd * p.stock, 0);
+      const totalVal = state.products.reduce((acc, p) => acc + (Number(p.priceUsd) || 0) * Math.max(0, Number(p.stock) || 0), 0);
+      const totalCost = state.products.reduce((acc, p) => acc + (Number(p.costUsd) || 0) * Math.max(0, Number(p.stock) || 0), 0);
+      const totalProfit = totalVal - totalCost;
+      const marginPct = totalCost > 0 ? ((totalProfit / totalCost) * 100) : (totalVal > 0 ? 100 : 0);
+      const rateBsNow = Number((state.settings && state.settings.rateBs) || 1);
 
       document.getElementById('inv-kpi-count').textContent = state.products.length;
       document.getElementById('inv-kpi-value').textContent = fmtUsd(totalVal);
       document.getElementById('inv-kpi-low').textContent = lowCount;
+      const _kc = document.getElementById('inv-kpi-cost');
+      const _kcb = document.getElementById('inv-kpi-cost-bs');
+      const _kvb = document.getElementById('inv-kpi-value-bs');
+      const _kp = document.getElementById('inv-kpi-profit');
+      const _km = document.getElementById('inv-kpi-margin');
+      if (_kc) _kc.textContent = fmtUsd(totalCost);
+      if (_kcb) _kcb.textContent = 'Bs. ' + (totalCost * rateBsNow).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (_kvb) _kvb.textContent = 'Bs. ' + (totalVal * rateBsNow).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (_kp) _kp.textContent = fmtUsd(totalProfit);
+      if (_km) _km.textContent = `Margen s/costo: ${marginPct.toFixed(1)}%`;
 
       const filtered = state.products.filter(p => {
         const matchCat = invCategory === 'Todas' || p.category === invCategory;
@@ -1797,15 +1811,66 @@
     // RENDER: VENTAS Y CIERRE
     // =========================================================================
     function renderSales() {
-      const totalUsd = state.sales.reduce((a, s) => a + s.totalUsd, 0);
-      const totalBs = state.sales.reduce((a, s) => a + s.totalBs, 0);
-      const totalCost = state.sales.reduce((a, s) => a + (s.totalCostUsd || 0), 0);
-      const totalProfit = Math.max(0, totalUsd - totalCost);
+      const totalUsd = state.sales.reduce((a, s) => a + (Number(s.totalUsd) || 0), 0);
+      const totalBs = state.sales.reduce((a, s) => a + (Number(s.totalBs) || 0), 0);
+      const totalCost = state.sales.reduce((a, s) => a + (Number(s.totalCostUsd) || 0), 0);
+      const totalTax = state.sales.reduce((a, s) => a + (Number(s.ivaUsd) || 0) + (Number(s.igtfUsd) || 0), 0);
+      const totalProfit = totalUsd - totalCost - totalTax;
+
+      const _nowRate = Number((state.settings && state.settings.rateBs) || 1);
+      const _todayIso = new Date().toISOString().slice(0, 10);
+      const _todayLocal = new Date().toLocaleDateString('es-VE');
+      const _todaySales = state.sales.filter(s => {
+        const dStr = String(s.date || '');
+        if (dStr.startsWith(_todayIso) || dStr.includes(_todayLocal)) return true;
+        const parsed = new Date(dStr);
+        return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === _todayIso;
+      });
+      const dayGross = _todaySales.reduce((a, s) => a + (Number(s.totalUsd) || 0), 0);
+      const dayCost = _todaySales.reduce((a, s) => a + (Number(s.totalCostUsd) || 0), 0);
+      const dayTax = _todaySales.reduce((a, s) => a + (Number(s.ivaUsd) || 0) + (Number(s.igtfUsd) || 0), 0);
+      const dayNet = dayGross - dayCost - dayTax;
 
       document.getElementById('sales-kpi-count').textContent = state.sales.length;
       document.getElementById('sales-kpi-usd').textContent = fmtUsd(totalUsd);
       document.getElementById('sales-kpi-bs').textContent = fmtBs(totalBs);
       document.getElementById('sales-kpi-profit').textContent = fmtUsd(totalProfit);
+
+      const _setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      _setTxt('sales-profit-day-label', `Hoy: ${_todayLocal}`);
+      _setTxt('sales-day-net-usd', fmtUsd(dayNet));
+      _setTxt('sales-day-net-bs', fmtBs(dayNet * _nowRate));
+      _setTxt('sales-day-gross-usd', fmtUsd(dayGross));
+      _setTxt('sales-day-cost-usd', fmtUsd(dayCost));
+      _setTxt('sales-day-tax-usd', fmtUsd(dayTax));
+      _setTxt('sales-all-net-usd', fmtUsd(totalProfit));
+      _setTxt('sales-all-net-bs', fmtBs(totalProfit * _nowRate));
+      _setTxt('sales-all-gross-usd', fmtUsd(totalUsd));
+      _setTxt('sales-all-cost-usd', fmtUsd(totalCost));
+      _setTxt('sales-all-tax-usd', fmtUsd(totalTax));
+      _setTxt('sales-profit-count-lbl', `${state.sales.length} venta(s)`);
+
+      const _perBody = document.getElementById('sales-profit-per-sale-body');
+      if (_perBody) {
+        if (!state.sales.length) {
+          _perBody.innerHTML = '<tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">No hay ventas registradas todavía.</td></tr>';
+        } else {
+          _perBody.innerHTML = state.sales.slice(0, 100).map(s => {
+            const g = Number(s.totalUsd) || 0;
+            const c = Number(s.totalCostUsd) || 0;
+            const t = (Number(s.ivaUsd) || 0) + (Number(s.igtfUsd) || 0);
+            const net = g - c - t;
+            const cls = net >= 0 ? 'text-emerald-700' : 'text-rose-700';
+            return `<tr>
+              <td class="px-3 py-1.5 font-mono font-bold text-slate-800">#${s.number || '—'}</td>
+              <td class="px-3 py-1.5 text-right text-slate-700">${fmtUsd(g)}</td>
+              <td class="px-3 py-1.5 text-right text-indigo-700">${fmtUsd(c)}</td>
+              <td class="px-3 py-1.5 text-right text-amber-700">${fmtUsd(t)}</td>
+              <td class="px-3 py-1.5 text-right font-extrabold ${cls}">${fmtUsd(net)}</td>
+            </tr>`;
+          }).join('');
+        }
+      }
 
       // Breakdown by payment method
       const byMethod = {};
@@ -1925,7 +1990,7 @@
     }
 
     // =========================================================================
-    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.14.4)
+    // FACTURA DE CIERRE DE CAJA (REPORTE Z DETALLADO — v10.14.6)
     // =========================================================================
     function openClosingInvoiceModal() {
       const now = new Date();
@@ -3307,6 +3372,44 @@
       if (bRif) state.settings.bizRif = bRif;
       state.settings.rateBs = bRate;
       state.settings.ivaRate = bIva;
+      // Reflejar Nombre del Comercio y RIF aparte del nombre real del usuario en Admin
+      try {
+        const _ownerKey = String(state.activeWorkspaceOwner || (activeSessionUser && (activeSessionUser.ownerKey || activeSessionUser.username)) || '').toLowerCase();
+        const _uObj = (state.users || []).find(u => String(u.username || '').toLowerCase() === _ownerKey);
+        if (_uObj) {
+          if (bName) _uObj.bizName = bName;
+          if (bRif) _uObj.bizRif = bRif;
+        }
+        state.businesses = Array.isArray(state.businesses) ? state.businesses : [];
+        const _bMatch = state.businesses.find(b =>
+          (b.ownerUsername && String(b.ownerUsername).toLowerCase() === _ownerKey) ||
+          (_uObj && b.licenseKey && _uObj.licenseKey && b.licenseKey === _uObj.licenseKey) ||
+          (b.name && String(b.name).toLowerCase() === _ownerKey)
+        );
+        if (_bMatch) {
+          if (bName) { _bMatch.bizName = bName; _bMatch.name = bName; }
+          if (bRif) { _bMatch.bizRif = bRif; _bMatch.info = bRif; }
+          if (_uObj) {
+            _bMatch.ownerUsername = _uObj.username;
+            _bMatch.ownerName = _uObj.name || _uObj.username;
+          }
+        } else if (bName && _uObj) {
+          state.businesses.unshift({
+            id: 'BIZ-' + Date.now(),
+            name: bName,
+            bizName: bName,
+            bizRif: bRif || '',
+            info: bRif || 'Sin RIF',
+            ownerUsername: _uObj.username,
+            ownerName: _uObj.name || _uObj.username,
+            licenseKey: _uObj.licenseKey || '',
+            createdAt: new Date().toISOString().slice(0, 10),
+            activatedAt: new Date().toISOString().slice(0, 10),
+            status: 'Activa'
+          });
+        }
+        if (typeof pushMasterUsersToSupabase === 'function') pushMasterUsersToSupabase().catch(() => {});
+      } catch (_) {}
       if (typeof syncLiveWorkspaceToStore === 'function') syncLiveWorkspaceToStore();
       saveState();
       renderHeader();
@@ -3897,7 +4000,7 @@
     document.getElementById('btn-back-login-3').addEventListener('click', () => showAuthView('login'));
     document.getElementById('btn-go-admin-login')?.addEventListener('click', () => showAuthView('admin-login'));
 
-    // v10.14.4: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
+    // v10.14.6: Enlace privado de Administrador (/ctk-ad05) — /admin deshabilitado
     (function checkPrivateAdminRoute() {
       try {
         const path = (window.location.pathname || '').toLowerCase();
@@ -5890,15 +5993,30 @@
       document.getElementById('admin-kpi-users').textContent = usersList.length;
       document.getElementById('admin-kpi-sales').textContent = state.sales.length;
 
-      document.getElementById('admin-biz-list').innerHTML = bizList.map(b => `
-        <div class="flex items-center justify-between p-2 bg-slate-50 rounded-xl border border-slate-100">
-          <div>
-            <p class="font-bold text-slate-800">${b.name}</p>
-            <p class="text-[11px] text-slate-500">${b.info || 'Sin RIF'} • ${b.createdAt || ''}</p>
+      document.getElementById('admin-biz-list').innerHTML = bizList.map(b => {
+        const _ownerU = (state.users || []).find(u =>
+          (b.ownerUsername && String(u.username || '').toLowerCase() === String(b.ownerUsername).toLowerCase()) ||
+          (b.licenseKey && u.licenseKey === b.licenseKey) ||
+          (b.name && String(u.username || '').toLowerCase() === String(b.name).toLowerCase())
+        );
+        const _bizTitle = b.bizName || (_ownerU && _ownerU.bizName) || b.name || 'Comercio sin nombre';
+        const _ownerLbl = (_ownerU && _ownerU.name) || b.ownerName || b.assignedTo || '';
+        const _licKey = b.licenseKey || (_ownerU && _ownerU.licenseKey) || '';
+        const _licObj = _licKey ? (state.licenses || []).find(l => l && l.key === _licKey) : null;
+        const _actDate = b.activatedAt || b.createdAt || (_licObj && (_licObj.activatedAt || _licObj.createdAt)) || '';
+        const _rifTxt = b.bizRif || (_ownerU && _ownerU.bizRif) || b.info || 'Sin RIF';
+        return `
+        <div class="flex flex-wrap items-start justify-between gap-2 p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+          <div class="space-y-0.5 min-w-0">
+            <p class="font-extrabold text-slate-900">🏪 ${_bizTitle}</p>
+            ${_ownerLbl ? `<p class="text-[11px] text-slate-700">👤 <strong>Usuario:</strong> ${_ownerLbl}${_ownerU && _ownerU.username ? ' (' + _ownerU.username + ')' : ''}</p>` : ''}
+            <p class="text-[11px] text-slate-600">🪪 ${_rifTxt}${b.plan ? ' • ' + b.plan : ''}</p>
+            ${_licKey ? `<p class="text-[11px] font-mono font-bold text-emerald-700">🔑 Licencia: ${_licKey}</p>` : ''}
+            ${_actDate ? `<p class="text-[10px] text-slate-500">📅 Activada el: ${_actDate}</p>` : ''}
           </div>
-          <button data-del-biz="${b.id}" class="btn-del-biz text-rose-600 hover:text-rose-800 font-semibold">Quitar</button>
-        </div>
-      `).join('');
+          <button data-del-biz="${b.id}" class="btn-del-biz px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold cursor-pointer">Quitar</button>
+        </div>`;
+      }).join('');
 
       document.querySelectorAll('.btn-del-biz').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -5917,6 +6035,7 @@
             <p class="font-bold text-slate-800">
               ${u.name || u.username}
               <span class="font-mono text-blue-600">(${u.username})</span>
+              ${u.bizName ? `<span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold">🏪 ${u.bizName}</span>` : ''}
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 text-slate-700 font-semibold">${u.countryCode || 'VE'}</span>
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] ${u.syncedToSupabase ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${u.syncedToSupabase ? 'Supabase' : 'Local'}</span>
               <span class="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${licActive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${licActive ? 'Lic. Activa' : 'Sin Lic.'}</span>
@@ -6810,18 +6929,36 @@
       // Sincronizar automáticamente con Negocios / Licencias Activas
       state.businesses = Array.isArray(state.businesses) ? state.businesses : [];
       const _bizIdx = state.businesses.findIndex(b => String(b.name || '').toLowerCase() === assignedTo.toLowerCase());
+      const _todayIso = new Date().toISOString().slice(0, 10);
+      const _matchedU = (state.users || []).find(u =>
+        String(u.username || '').toLowerCase() === assignedTo.toLowerCase() ||
+        String(u.name || '').toLowerCase() === assignedTo.toLowerCase()
+      );
       if (_bizIdx !== -1) {
-        state.businesses[_bizIdx].rif = key;
         state.businesses[_bizIdx].plan = plan;
         state.businesses[_bizIdx].licenseKey = key;
+        state.businesses[_bizIdx].activatedAt = _todayIso;
+        state.businesses[_bizIdx].createdAt = state.businesses[_bizIdx].createdAt || _todayIso;
         state.businesses[_bizIdx].status = 'Activa';
+        if (_matchedU) {
+          state.businesses[_bizIdx].ownerUsername = _matchedU.username;
+          state.businesses[_bizIdx].ownerName = _matchedU.name || _matchedU.username;
+          if (_matchedU.bizName) state.businesses[_bizIdx].bizName = _matchedU.bizName;
+          if (_matchedU.bizRif) state.businesses[_bizIdx].bizRif = _matchedU.bizRif;
+        }
       } else {
         state.businesses.unshift({
           id: 'BIZ-' + Date.now(),
-          name: assignedTo,
-          rif: key,
+          name: (_matchedU && _matchedU.bizName) || assignedTo,
+          bizName: (_matchedU && _matchedU.bizName) || assignedTo,
+          bizRif: (_matchedU && _matchedU.bizRif) || '',
+          ownerUsername: (_matchedU && _matchedU.username) || '',
+          ownerName: (_matchedU && _matchedU.name) || assignedTo,
+          info: (_matchedU && _matchedU.bizRif) || 'Sin RIF',
           plan,
           licenseKey: key,
+          createdAt: _todayIso,
+          activatedAt: _todayIso,
           status: 'Activa'
         });
       }
@@ -8270,10 +8407,10 @@
 
 
     // =========================================================================
-    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.14.4)
+    // ACTUALIZADOR Y DESCARGAS (.EXE / .APK) — GITHUB RELEASES (v10.14.6)
     // =========================================================================
     (function setupAppUpdatesModal() {
-      const LOCAL_VER = 'v10.14.4';
+      const LOCAL_VER = 'v10.14.6';
       const RELEASES_PAGE = 'https://github.com/CTKCobros/ctkcobrosaplicacion/releases/latest';
       const RELEASES_API = 'https://api.github.com/repos/CTKCobros/ctkcobrosaplicacion/releases/latest';
 

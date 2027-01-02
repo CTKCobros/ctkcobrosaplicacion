@@ -9,7 +9,7 @@
   if (window.__ctkSoporteBotLoaded) return;
   window.__ctkSoporteBotLoaded = true;
 
-  const BOT_VERSION = 'v10.14.4';
+  const BOT_VERSION = 'v10.14.6';
   const SUPPORT_EMAIL = 'ctkcobros.aplicacion@gmail.com';
   const SUPPORT_WA = '584145884114';
   const EMAILJS_FALLBACK = {
