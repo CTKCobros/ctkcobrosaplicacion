@@ -16,7 +16,7 @@ import threading
 import urllib.request
 import webbrowser
 
-APP_VERSION = "v10.14.4"
+APP_VERSION = "v10.14.6"
 ADMIN_VAULT_HASH = "c790e7a01d8ae4d4a85e64f82ff0908d685bf345c197afb06332fe91c95e24e4"
 
 
@@ -493,7 +493,11 @@ class CTKDesktopAPI:
             saved_files = []
             if base64_data:
                 safe_name = sanitize_filename(filename or f"importacion_{day_folder_name}.xlsx")
+                time_stamp = now.strftime("%H%M%S")
+                stem, ext = os.path.splitext(safe_name)
                 dest_file = os.path.join(day_dir, safe_name)
+                if os.path.exists(dest_file):
+                    dest_file = os.path.join(day_dir, f"{stem}_{time_stamp}{ext}")
                 with open(dest_file, "wb") as fh:
                     fh.write(base64.b64decode(base64_data))
                 saved_files.append(dest_file)
@@ -507,6 +511,7 @@ class CTKDesktopAPI:
                 products = []
 
             day_json_path = os.path.join(day_dir, f"inventario_{day_folder_name}.json")
+            snap_json_path = os.path.join(day_dir, f"inventario_{day_folder_name}_{now.strftime('%H%M%S')}.json")
             payload = {
                 "version": APP_VERSION,
                 "fecha": now.strftime("%d/%m/%Y %H:%M:%S"),
@@ -517,7 +522,9 @@ class CTKDesktopAPI:
             }
             with open(day_json_path, "w", encoding="utf-8") as fh:
                 json.dump(payload, fh, ensure_ascii=False, indent=2)
-            saved_files.append(day_json_path)
+            with open(snap_json_path, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, ensure_ascii=False, indent=2)
+            saved_files.extend([day_json_path, snap_json_path])
 
             # Resumen legible
             summary_path = os.path.join(day_dir, f"resumen_{day_folder_name}.txt")
